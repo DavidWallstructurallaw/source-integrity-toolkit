@@ -1037,10 +1037,64 @@ def _empty_completed_trace(component, port):
     return True
 
 
-def _proof_metadata(component, view, port):
+def _comparison_terminal_trace(part, group, assembly):
+    """Only a retained M003 or corrective comparison with no eligible edge.
+
+    Match the actual owner anchor, not just the scope. A terminal is not a
+    frontier; an unexamined start or positive edge cannot use this projection.
+    """
+    port = assembly.port
+    port.charge(16)
+    starts = part['starts']
+    if (len(starts) < 2 or part['target'] is not None or part['frontiers'] or
+            part['examined_edges'] or part['edges'] or part['internal_edges'] or
+            part['exit_edges'] or part['nodes'] or part['members'] or
+            part['member_count'] != 3 * len(starts) + len(part['observations'])):
+        return False
+    for edge in part['observations']:
+        port.charge(2)
+        if edge['eligible'] is not False:
+            return False
+    def members(nodes):
+        port.charge(3 * len(nodes) + 1)
+        return assembly.keys.refs(tuple(node['ref'] for node in nodes))
+
+    keys = members(starts)
+    for nodes in (part['examined_nodes'], part['terminals']):
+        port.charge(2)
+        if len(nodes) != len(starts) or _compare_key(keys, members(nodes), port):
+            return False
+    for record, related, _, components in group['records']:
+        port.charge(6 + len(components))
+        if not any(component is part for component in components) or len(record.refs) != 1:
+            continue
+        ref = record.refs[0]
+        anchor = ref.anchor
+        family = 'SIT-M003'
+        if anchor[0] == 'corrective_comparison':
+            port.charge(2 + len(anchor))
+            family, anchor = 'SIT-M013', anchor[2:]
+        port.charge(6 + 2 * len(related))
+        if (ref.kind != 'member_set' or len(anchor) != len(starts) + 2 or
+                anchor[0] != 'complete_trace' or not related or
+                any(row.ref.diagnostic_id != family for row in related)):
+            return False
+        port.charge(2 + len(starts))
+        return (_has_key(assembly.keys.refs(ref.scope.claim_refs), assembly.keys.anchor(anchor[1]), port)
+                and not _compare_key(keys, assembly.keys.refs(anchor[2:]), port))
+    return False
+
+
+def _proof_metadata(component, view, port, *, terminal_comparison=False):
     port.charge(8)
     kind = component['kind']
     if kind == 'complete_trace':
+        if terminal_comparison:
+            return 'scoped_no_witness', 'no_witness_in_examined_view', (), (
+                'The completed comparison search found no eligible outgoing dependency edge '
+                'at its examined starting members.'), (
+                'This is confined to the supplied comparison view and its predicate set. '
+                'It does not certify coverage or independent processes.')
         _require(_empty_completed_trace(component, port))
         return 'scoped_no_witness', 'no_witness_in_examined_view', (), (
             'The completed typed search had no selected starting members in this examined supplied view.'), (
@@ -1164,13 +1218,18 @@ def _assemble_witnesses(assembly):
     for group in groups:
         scope, components = group['scope'], group['components']
         context = _proof_context(scope, assembly)
-        primaries, traces = [], []
+        primaries, traces, terminal = [], [], set()
         for part in components:
             port.charge(2)
             if part['kind'] in ('path', 'cycle', 'no_witness_in_examined_view') or _empty_completed_trace(part, port):
                 primaries.append(part)
             elif part['kind'] == 'complete_trace':
-                traces.append(part)
+                if _comparison_terminal_trace(part, group, assembly):
+                    port.charge(3)
+                    terminal.add(id(part))
+                    primaries.append(part)
+                else:
+                    traces.append(part)
         _require(len(primaries) + len(traces) == len(components))
         for trace in traces:
             candidates = []
@@ -1188,7 +1247,9 @@ def _assemble_witnesses(assembly):
         if not primaries:
             continue
         for primary in primaries:
-            code, observation, threats, statement, limit = _proof_metadata(primary, scope.graph_view, port)
+            port.charge(2)
+            code, observation, threats, statement, limit = _proof_metadata(
+                primary, scope.graph_view, port, terminal_comparison=id(primary) in terminal)
             selected_components = [primary]
             for trace in traces:
                 if primary['kind'] == 'path' and _component_matches_path(primary, trace, assembly):
@@ -1227,9 +1288,16 @@ def _assemble_witnesses(assembly):
                 basis.extend(result.basis_refs)
                 families.append(result.ref.diagnostic_id)
             inputs = assembly.ordered(tuple(_as_input(ref, port) for ref in input_rows))
-            for ref in inputs:
-                port.charge(2)
-                basis.append(_r._BasisRef(ref))
+            # A terminal comparison retains the exact basis of its owner
+            # Results. Observations (including excluded roles) remain explicit
+            # witness inputs; they are not new documentary basis assertions.
+            port.charge(2)
+            if id(primary) not in terminal:
+                for ref in inputs:
+                    port.charge(2)
+                    basis.append(_r._BasisRef(ref))
+            else:
+                _require(bool(basis))
             for ref in basis:
                 assembly.basis(ref)
             body = {'observation_kind': observation, 'condition_code': code,

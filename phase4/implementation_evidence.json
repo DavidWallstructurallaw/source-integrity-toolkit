@@ -8162,5 +8162,14 @@
     ],
     "reason": "M014 context selection shares one occurrence across the native disclosures and the links to M010. Accept only that same job and payload for the extra native basis; type-check and resolve an M010 stage Result as a Result, never as an input.",
     "checks": "N02 transition, context, unrelated Claim injection and independent reference: 3 tests passed."
+  },
+  "w09b_return_to_w03_comparison_trace": {
+    "unit": "P4-W03",
+    "owner_paths": [
+      "P03",
+      "N02"
+    ],
+    "reason": "Retain an exact terminal comparison search under the existing scoped_no_witness condition. Require M003 or corrective M013 comparison owner, matching claim, all starts examined as terminals, correct count, no frontier, eligible edge or unexamined start. Preserve excluded observations as witness material, not new documentary premises.",
+    "checks": "17 N02 trace, reference and same scope checks passed. First test design with missing coverage correctly retained an existing gap rather than demonstrating the missing-home path; the successful control supplies both documented boundaries."
   }
 }

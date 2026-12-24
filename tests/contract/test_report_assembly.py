@@ -1724,3 +1724,63 @@ def test_nonempty_trace_cannot_use_empty_search_projection(field):
     assert assemble._empty_completed_trace(component, RecordingPort()) is True
     component[field] = 1 if field == 'member_count' else (('one_retained_occurrence',),)
     assert assemble._empty_completed_trace(component, RecordingPort()) is False
+
+
+def test_comparison_trace_requires_all_examined_starts_and_no_eligible_edge():
+    dossier = _reference_dossier()
+    inquiry = dossier['inquiries'][0]
+    inquiry.update(seed_evidence_refs=[], seed_artifact_refs=[], coverage_assertion_refs=[])
+    origin = next(row for row in dossier['records'] if row['id'] == 'P4-O1')
+    other = dict(copy.deepcopy(origin), id='P4-O2')
+    other['data']['event_key'] = 'P4-O2'
+    dossier['records'].append(other)
+    assessment = next(row for row in dossier['assertions'] if row['id'] == 'P4-BOUND')
+    assessment['data'] = {'assessment_kind': 'independence', 'subject_refs': ['P4-O1', 'P4-O2'],
+        'details': {'dimension': 'acquisition', 'comparison_form': 'pairwise',
+                    'conclusion': 'independent_process', 'coverage_ref': None,
+                    'unexamined_dimensions': ['analytical_method', 'model_ancestry',
+                        'evaluation_rubric', 'organizational_control'],
+                    'examined_dependency_refs': [], 'scope_note': 'This pair alone.'}}
+    coverage = next(r for r in dossier['assertions'] if r['id'] == 'P4-COVER')
+    coverage['data']['subject_refs'] = ['P4-O1', 'P4-O2']
+    coverage['data']['details'].update(relation_types=['depends_on'], member_refs=['P4-O1', 'P4-O2'])
+    inquiry['coverage_assertion_refs'] = ['P4-COVER']
+    assessment['data']['details'].update(coverage_ref='P4-COVER',
+        examined_dependency_refs=['P4-COVER', 'first', 'second'])
+    boundaries = []
+    for name, identifier in (('first', 'P4-O1'), ('second', 'P4-O2')):
+        row = dict(copy.deepcopy(assessment), id=name)
+        row['data'] = {'assessment_kind': 'origin_boundary', 'subject_refs': [identifier],
+            'details': {'dimension': 'acquisition', 'boundary_role': 'documented_origin',
+                        'coverage_ref': 'P4-COVER', 'termination_reason': 'Finite origin.'}}
+        boundaries.append(row)
+    dossier['assertions'] = [assessment, coverage, *boundaries]
+    outcome = _analyze_value(dossier)
+    assert outcome.execution_state == 'completed'
+    port = RecordingPort()
+    selected = disclosure_runtime._select_report_disclosure(outcome, port)
+    state = assemble._Assembly(outcome, selected, port)
+    row = next(r for r in outcome.results if r.ref.field_key == 'qualified_process_set_member_count')
+    record, = [w for w in outcome.witnesses if w.refs[0] in row.witness_refs
+               and w.payload[0][0] == 'graph_witness']
+    trace = assemble._graph_component(record.payload[0], port)
+
+    def qualifies(component, links=(row,)):
+        group = {'records': [(record, links, None, [component])]}
+        return assemble._comparison_terminal_trace(component, group, state)
+
+    assert qualifies(trace)
+    assert not qualifies(trace, ())
+    assert not qualifies(dict(trace, frontiers=trace['starts'][:1]))
+    assert not qualifies(dict(trace, examined_nodes=trace['starts'][:1]))
+    assert not qualifies(dict(trace, terminals=(trace['starts'][0],) * 2))
+    assert not qualifies(dict(trace, observations=({'eligible': True},),
+                               member_count=trace['member_count'] + 1))
+    doc = _plain(_assemble(outcome, selected, port))
+    result = next(r for r in doc['results'] if r['field_key'] == row.ref.field_key)
+    witness, = [r for r in doc['findings'] if r['id'] in result['witness_refs']
+                and r['condition_code'] == 'scoped_no_witness']
+    assert witness['basis_refs'] and not witness['threat_family_refs']
+    assert witness['scope_ref'] == result['scope_ref']
+    assert 'does not certify coverage' in witness['interpretation_limit']
+    assert witness['witness']['components'][0]['member_count'] == 6
