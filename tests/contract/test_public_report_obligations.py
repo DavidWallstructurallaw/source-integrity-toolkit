@@ -177,6 +177,181 @@ def _inv_mutate(code, doc):
     row['value'] = {'001-N': 3, '002-N': 1, '003-N': 4, '004-N': 1, '005-N': 1}[code]
 
 
+def _mid_ext(kind):
+    owner = _module('tests/unit/test_presence.py')
+    source = owner.small_presence()
+    source['inquiries'][0].update(seed_evidence_refs=[], seed_artifact_refs=[], dependency_dimensions=[])
+    by_id = {r['id']: r for r in source['records']}
+    row = by_id['pa']
+    if kind in ('internal', 'stages'):
+        for key, stage, state in (('save', 'preservation', 'occurred'),
+                                  ('select', 'selection', 'did_not_occur'),
+                                  ('use', 'influence', 'did_not_occur')):
+            item = copy.deepcopy(row)
+            item['id'] = key
+            item['data'].update(stage_key=key, stage=stage, state=state,
+                                output_refs=['e'] if state == 'occurred' else [], detail=stage)
+            source['records'].append(item)
+    if kind == 'internal':
+        other = copy.deepcopy(by_id['e'])
+        other['id'] = 'e2'
+        extra = copy.deepcopy(row)
+        extra['id'] = 'extra'
+        extra['data']['subject_ref'] = 'e2'
+        internal = copy.deepcopy(source['assertions'][0])
+        internal['id'] = 'int'
+        internal['data']['subject_refs'] = ['e2']
+        internal['data']['details'].update(conclusion='internal', grounding_basis='Inside the declared boundary.')
+        source['assertions'].append(internal)
+        source['records'].extend([other, extra])
+    if kind == 'stages':
+        source['inquiries'][0].update(seed_evidence_refs=['e'], seed_artifact_refs=['artifact'])
+        source['assertions'] = []
+        by_id['artifact']['data'].update(locators=['https://example.invalid/new-external-source'],
+                                       published_at=owner.h.known('2026-01-10T08:00:00Z'))
+        by_id['actor']['data']['display_name'] = 'Independent human external reviewer'
+    if kind in ('repeat', 'retry'):
+        source['inquiries'][0].update(seed_evidence_refs=['e'], seed_artifact_refs=['artifact'])
+        row['data'].update(stage='influence', stage_key='use', detail='Supplied use')
+        for key, state in (('again', 'did_not_occur'), ('unclear', 'unknown')):
+            another = copy.deepcopy(row)
+            another['id'] = key
+            another['data'].update(state=state, output_refs=[],
+                                   stage_key='retry' if kind == 'retry' and key == 'again' else 'use',
+                                   linkage_kind='unspecified' if state == 'unknown' else 'use_record')
+            source['records'].append(another)
+    if kind == 'gap':
+        assessment = source['assertions'][0]
+        assessment['data']['details']['grounding_basis'] = None
+        assessment['gaps'] = [{'field': 'data.details.grounding_basis', 'reason': 'not_recorded',
+                               'detail': 'Grounding is missing.'}]
+        source['records'].remove(row)
+    return source
+
+
+def _mid_ids(refs):
+    return [r['identifier'] for r in refs]
+
+
+def _mid_target(doc, field, target):
+    scopes = {s['id'] for s in doc['scopes'] if target in _mid_ids(s['target_refs'])}
+    selected = [r for r in _rows(doc, field) if r['scope_ref'] in scopes]
+    assert len(selected) == 1
+    return selected[0]
+
+
+def _mid_fields(row):
+    assert row['execution_state'] == 'completed' and row['result_state'] == 'available'
+    records = row['value']['records']
+    fields = {rec['source']['identifier']: rec['fields'] for rec in records}
+    assert len(fields) == len(records)
+    return fields
+
+
+def _mid_null(doc, row, reason, state='unavailable'):
+    assert (row['execution_state'], row['result_state'], row['value']) == ('completed', state, None)
+    assert reason in _codes(doc, row)
+
+
+def _mid_ext_check(code, doc, case):
+    assessments = 'externality_assessment_disclosures'
+    links = 'externality_stage_links'
+    if code == '029-N':
+        _mid_null(doc, _one(doc, assessments), 'externality_unestablished')
+        return
+    source = MID_CASES[case]()
+    inputs = {r['id']: r for r in source['records'] + source['assertions']}
+    if case == 'mid-gap':
+        row = _one(doc, assessments)
+        fields = _mid_fields(row)
+        assert set(fields) == {'ext'} and fields['ext']['native_record'] == inputs['ext']
+        assert 'externality_unestablished' in _codes(doc, row)
+        assert fields['ext']['qualified_externality'] == 'unavailable'
+        assert _mid_fields(_one(doc, links)) == {}
+        return
+    if case == 'mid-internal':
+        assert len(_rows(doc, assessments)) == len(_rows(doc, links)) == 2
+        for key, subject, conclusion, expected in (
+            ('ext', 'e', 'external', {'pa', 'save', 'select', 'use'}),
+            ('int', 'e2', 'internal', {'extra'}),
+        ):
+            assessment = _mid_fields(_mid_target(doc, assessments, key))
+            assert set(assessment) == {key} and assessment[key]['qualified_externality'] == 'available'
+            native = assessment[key]['native_record']
+            assert native == inputs[key] and native['data']['subject_refs'] == [subject]
+            assert native['data']['details']['conclusion'] == conclusion
+            assert native['data']['details']['boundary_inquiry_ref'] == 'inquiry'
+            assert native['provenance']['evidence_ref_ids'] == ['support']
+            stages = _mid_fields(_mid_target(doc, links, key))
+            assert set(stages) == expected
+            for name, fields in stages.items():
+                assert _mid_ids(fields['externality_subject_refs']) == [subject]
+                assert fields['mapping_assertion_refs'] == []
+                assert fields['native_record'] == inputs[name]
+                assert fields['native_record']['data']['subject_ref'] == subject
+        return
+    expected = {
+        'mid-stages': [('pa',), ('save',), ('select',), ('use',)],
+        'mid-repeat': [('again', 'pa', 'unclear')],
+        'mid-retry': [('again',), ('pa', 'unclear')],
+    }[case]
+    groups = [_mid_fields(r) for r in _rows(doc, 'pipeline_stage_disclosures')]
+    assert sorted(tuple(sorted(g)) for g in groups) == expected
+    for group in groups:
+        for key, fields in group.items():
+            assert fields['native_record'] == inputs[key]
+    if code == '030-B':
+        direct = _mid_fields(_one(doc, links))
+        assert set(direct) == {'again', 'pa', 'unclear'}
+        for key, fields in direct.items():
+            assert fields['native_record'] == inputs[key]
+            assert fields['native_record']['data']['stage'] == 'influence'
+
+
+MID_CASES = {
+    **{'mid-' + key: (lambda key=key: _mid_ext(key))
+       for key in ('internal', 'gap', 'stages', 'repeat', 'retry')},
+}
+
+MID_ROWS = {
+    '029-P': ('mid-internal', 'Separate external e and internal e2 assessments retain boundary, time, grounding and support.'),
+    '029-N': ('mid-stages', 'A recent URL, named reviewer and admission give no externality assessment.'),
+    '029-M': ('mid-gap', 'Grounding gap preserves the assessment but withholds qualified externality.'),
+    '029-B': ('mid-internal', 'Explicit non-selection and non-use do not revoke external status.'),
+    '030-P': ('mid-internal', 'Only e links intake, preservation, negative selection and negative use for ext.'),
+    '030-N': ('mid-internal', 'Equal admission text cannot substitute subject e2 for e.'),
+    '030-M': ('mid-gap', 'Assessment retained with no invented stage links.'),
+    '030-B': ('mid-repeat', 'A supplied influence group cannot supply the other three stages.'),
+    '031-P': ('mid-stages', 'Four native stage keys retain exact subjects, times, states, outputs and linkage.'),
+    '031-N': ('mid-retry', 'Changing just one stage key separates attempts without dropping earlier logs.'),
+    '031-M': ('mid-repeat', 'Only influence is supplied; no synthetic earlier stages.'),
+    '031-B': ('mid-repeat', 'Positive, negative and unknown records on the same key all survive.'),
+}
+
+MID_DELTAS = {
+    '031-N': 'mid-repeat',
+}
+
+
+def _mid_check(code, doc, case):
+    if int(code[:3]) <= 31:
+        _mid_ext_check(code, doc, case)
+    else:
+        raise AssertionError(code)
+
+
+def _mid_mutate(code, doc):
+    if code == '029-N':
+        _one(doc, 'externality_assessment_disclosures')['value'] = {'records': [
+            {'source': {'collection': 'records', 'identifier': 'artifact', 'selector': None},
+             'fields': {'qualified_externality': 'available', 'conclusion': 'external'}}]}
+    elif code == '030-N':
+        row = _mid_target(doc, 'externality_stage_links', 'ext')
+        _mid_fields(row)['pa']['native_record']['data']['subject_ref'] = 'e2'
+    else:
+        raise AssertionError(code)
+
+
 # Field number, public field key, diagnostic and value kind (Reporting §17).
 _FIELD = {
     1: ('nominal_seed_artifact_record_count', 'SIT-M001', 'count'),
@@ -184,12 +359,39 @@ _FIELD = {
     3: ('seed_evidence_item_count', 'SIT-M001', 'count'),
     4: ('claim_artifact_record_count', 'SIT-M001', 'count'),
     5: ('claim_unassigned_seed_artifact_record_count', 'SIT-M001', 'count'),
+    6: ('reached_origin_record_count', 'SIT-M002', 'count'),
+    7: ('documentary_origin_boundary_record_count', 'SIT-M002', 'count'),
+    8: ('origin_boundary_disclosures', 'SIT-M002', 'record_disclosures'),
+    9: ('submitted_comparison_member_count', 'SIT-M003', 'count'),
+    10: ('qualified_process_set_member_count', 'SIT-M003', 'count'),
+    11: ('qualified_origin_set_member_count', 'SIT-M003', 'count'),
+    12: ('independence_assessment_disclosures', 'SIT-M003', 'record_disclosures'),
+    13: ('per_seed_origin_memberships', 'SIT-M004', 'incidence'),
+    14: ('origin_incidence_counts', 'SIT-M004', 'incidence'),
+    15: ('seed_origin_dispositions', 'SIT-M004', 'partition'),
+    16: ('documentary_origin_resolution_fraction', 'SIT-M004', 'fraction'),
+    17: ('single_origin_contribution_hhi', 'SIT-M005', 'fraction'),
+    18: ('immediate_evidence_layer_dispositions', 'SIT-M006', 'partition'),
+    19: ('inherited_only_seed_fraction', 'SIT-M006', 'fraction'),
+    20: ('inherited_only_completion_interval', 'SIT-M006', 'completion_interval'),
+    21: ('unresolved_frontier_reference_count', 'SIT-M007', 'count'),
+    22: ('unqualified_terminal_record_count', 'SIT-M007', 'count'),
+    23: ('seed_items_with_unresolved_ancestry_count', 'SIT-M007', 'count'),
+    24: ('ancestry_gap_disclosures', 'SIT-M007', 'record_disclosures'),
+    25: ('shared_recorded_ancestor_count', 'SIT-M008', 'count'),
+    26: ('matching_family_label_count', 'SIT-M008', 'count'),
+    27: ('evaluator_overlap_disclosures', 'SIT-M008', 'record_disclosures'),
+    28: ('evaluator_overlap_witnesses', 'SIT-M008', 'witness_collection'),
+    29: ('externality_assessment_disclosures', 'SIT-M009', 'record_disclosures'),
+    30: ('externality_stage_links', 'SIT-M009', 'record_disclosures'),
+    31: ('pipeline_stage_disclosures', 'SIT-M010', 'record_disclosures'),
 }
-_ROWS = {**INV_ROWS}
-_CASES = {**BASE_CASES}
-_DELTAS = {}
+_ROWS = {**INV_ROWS, **MID_ROWS}
+_CASES = {**BASE_CASES, **MID_CASES}
+_DELTAS = {**MID_DELTAS}
 _HANDLERS = {
     **dict.fromkeys(INV_ROWS, (_inv_check, _inv_mutate)),
+    **dict.fromkeys(MID_ROWS, (_mid_check, _mid_mutate)),
 }
 
 

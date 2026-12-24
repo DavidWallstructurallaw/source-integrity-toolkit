@@ -8107,5 +8107,13 @@
     "scope": "VF001-005: 20/228 finite public checks passed in N07 on Python 3.12.16, including five single-property output controls. D04 preserves all inherited field IDs and core references. No file/release credit.",
     "heroes": "N12: all four original inputs and logical oracles verified against manifest. Four public calls passed the stop controls on the same product bytes. M001 inventory committed before M002 job WU9-L11. H7-01/V01/V02/V03 final work 9999999/10000000/10000000/10000000. First cause preserved; accepted/interrupted AuditAbort only, no public report or rendering credit. tests/integration/test_public_audit.py::test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause.",
     "pending": "Remaining 208 field cells and registry/trace review; hosted verification remains separate."
+  },
+  "w09b_externality_and_stage_keys": {
+    "unit": "P4-W09",
+    "fields": "SIT-VF029 to SIT-VF031",
+    "passed": 12,
+    "scope": "Five synthetic dossiers, including separate public calls for the repeated influence key and its changed attempt. Negative subject replacement and inferred externality must both fail after a conforming baseline.",
+    "command": "pytest -q tests/contract/test_public_report_obligations.py -k \"VF029 or VF030 or VF031\"",
+    "cumulative": 32
   }
 }
