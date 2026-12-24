@@ -270,6 +270,50 @@ def _mid_ext(kind):
     return source
 
 
+def _mid_stage(kind):
+    """Shrink the fictional stage matrix and its explicit enumerations together."""
+    owner = _module('tests/unit/test_pipeline_cohorts.py')
+    source = owner.small()
+    letters = 'ACE' if kind == 'use' else 'AF' if kind in ('fraction', 'denied') else 'AB'
+    stages = {'selection', 'admission'}
+    if kind == 'use':
+        stages = {'influence'}
+    if kind in ('single', 'competing', 'both'):
+        letters = 'A'
+    if kind == 'both':
+        stages.add('preservation')
+    if kind == 'competing':
+        owner.competing_baseline(source)
+    if kind in ('missing', 'multi', 'negative'):
+        stages = {'selection'}
+    if kind in ('missing', 'interval', 'changed'):
+        source['records'] = [r for r in source['records'] if r['id'] != 'H7-PS-B']
+    if kind == 'changed':
+        source['records'] = [r for r in source['records'] if r['id'] != 'H7-PA-B']
+    if kind == 'denied':
+        owner.observed(source, 'H7-PA-F', 'did_not_occur')
+    if kind == 'negative':
+        for letter in letters:
+            owner.observed(source, 'H7-PS-' + letter, 'did_not_occur')
+    if kind == 'multi':
+        owner.observed(source, 'H7-PS-B', 'unknown')
+        owner.duplicate(source, 'H7-PS-A', 'dupe-A', 'unknown')
+        owner.duplicate(source, 'H7-PS-B', 'yes-B', 'occurred')
+        owner.duplicate(source, 'H7-PS-B', 'no-B', 'did_not_occur')
+    members = ['H7-E' + letter for letter in letters]
+    keep = set(members) | {'H7-C1', 'H7-PREP', 'H7-ANSWER', 'H7-DOC-PIPE'}
+    source['records'] = [r for r in source['records'] if r['id'] in keep or
+                         (r['kind'] == 'pipeline_record' and r['data']['stage'] in stages and
+                          r['data']['subject_ref'] in members)]
+    record_ids = {r['id'] for r in source['records']}
+    source['assertions'] = [a for a in source['assertions'] if a['data']['subject_refs'][0] in record_ids]
+    for a in source['assertions']:
+        mismatch = kind == 'changed' and a['id'] == 'H7-COV-ADM'
+        a['data']['details']['member_refs'] = ['H7-EA'] if mismatch else members.copy()
+    source['inquiries'][0]['coverage_assertion_refs'] = [a['id'] for a in source['assertions']]
+    return source
+
+
 def _mid_ids(refs):
     return [r['identifier'] for r in refs]
 
@@ -416,11 +460,122 @@ def _mid_ext_check(code, doc, case):
             assert fields['native_record']['data']['stage'] == 'influence'
 
 
+def _mid_buckets(value, population, members, buckets):
+    assert population['unit'] == 'pipeline_member'
+    assert population['membership_state'] == 'enumerated_for_scope'
+    assert _mid_ids(population['member_refs']) == ['H7-E' + m for m in members]
+    assert value['population_ref'] == population['id'] and value['total'] == len(members)
+    assert [(c['label'], c['count'], _mid_ids(c['member_refs'])) for c in value['categories']] == [
+        (label, len(group), ['H7-E' + letter for letter in group]) for label, group in zip('YFU', buckets)]
+
+
+def _mid_fraction(row, numerator, denominator):
+    assert row['result_state'] == 'available'
+    assert row['value'] == {'numerator': numerator, 'denominator': denominator}
+
+
+def _mid_interval(doc, row, members, buckets, reason='stage_classification_unresolved'):
+    assert row['result_state'] == 'available'
+    assert reason in _codes(doc, row)
+    value = row['value']
+    population = _pop(doc, row)
+    assert value['population_ref'] == population['id']
+    assert value['interval_kind'] == 'finite_cohort_completion'
+    assert value['lower'] == {'numerator': len(buckets[0]), 'denominator': len(members)}
+    assert value['upper'] == {'numerator': len(buckets[0] + buckets[2]), 'denominator': len(members)}
+    _mid_buckets(value['partition'], population, members, buckets)
+
+
+def _mid_transition(doc, target, admissions, qualified, members):
+    row = _mid_target(doc, 'cohort_transition_disclosures', target)
+    fields = _mid_fields(row)
+    anchors = {'H7-COV-ADM': ('admission', 'intake-1'), 'other-intake-coverage': ('admission', 'intake-2'),
+               'H7-COV-SEL': ('selection', 'select-1'), 'H7-COV-PRES': ('preservation', 'store-1'),
+               'H7-COV-USE': ('influence', 'answer-use-1')}
+    assert set(fields) == {target, *admissions}
+    assert set(_mid_ids(_scope(doc, row)['coverage_refs'])) == ({target, *admissions} if qualified else {target})
+    assert ('transition_baseline_unestablished' in _codes(doc, row)) == (not qualified)
+    for key, item in fields.items():
+        stage, name = anchors[key]
+        assert item['stage_anchor'] == {'run_key': 'answer-run-1', 'stage': stage, 'stage_key': name}
+        assert item['transition_qualification_state'] == ('met' if qualified else 'unmet')
+        assert item['native_record']['data']['details']['member_refs'] == ['H7-E' + m for m in members]
+
+
+def _mid_stage_check(code, doc, case):
+    if case == 'mid-repeat':
+        for field in ('stage_member_partition', 'stage_occurrence_fraction', 'stage_occurrence_completion_interval'):
+            _mid_null(doc, _one(doc, field), 'cohort_universe_unestablished')
+        return
+    members, buckets = {
+        'mid-use': ('ACE', ('A', 'C', 'E')), 'mid-multi': ('AB', ('A', '', 'B')),
+        'mid-missing': ('AB', ('A', '', 'B')), 'mid-negative': ('AB', ('', 'AB', '')),
+        'mid-fraction': ('AF', ('A', 'F', '')), 'mid-denied': ('AF', ('A', 'F', '')),
+        'mid-single': ('A', ('A', '', '')), 'mid-competing': ('A', ('A', '', '')),
+        'mid-both': ('A', ('A', '', '')), 'mid-interval': ('AB', ('A', '', 'B')),
+        'mid-changed': ('AB', ('A', '', 'B')),
+    }[case]
+    target = 'H7-COV-USE' if case == 'mid-use' else 'H7-COV-SEL'
+    partition = _mid_target(doc, 'stage_member_partition', target)
+    assert partition['result_state'] == 'available'
+    _mid_buckets(partition['value'], _pop(doc, partition), members, buckets)
+    stages = _mid_fields(_mid_target(doc, 'pipeline_stage_disclosures', target))
+    if case == 'mid-multi':
+        assert {k: f['native_record']['data']['state'] for k, f in stages.items()} == {
+            'H7-PS-A': 'occurred', 'dupe-A': 'unknown', 'H7-PS-B': 'unknown',
+            'yes-B': 'occurred', 'no-B': 'did_not_occur'}
+    elif case in ('mid-missing', 'mid-interval', 'mid-changed'):
+        assert set(stages) == {'H7-PS-A'}
+    point = _mid_target(doc, 'stage_occurrence_fraction', target)
+    interval = _mid_target(doc, 'stage_occurrence_completion_interval', target)
+    assert point['population_refs'] == interval['population_refs'] == partition['population_refs']
+    if buckets[2]:
+        _mid_null(doc, point, 'stage_classification_unresolved')
+        reason = 'premise_disputed' if case == 'mid-multi' else 'stage_classification_unresolved'
+        _mid_interval(doc, interval, members, buckets, reason)
+    else:
+        _mid_fraction(point, len(buckets[0]), len(members))
+        _mid_null(doc, interval, 'completion_interval_not_needed', 'not_applicable')
+    if int(code[:3]) < 35:
+        return
+    qualified = case in ('mid-single', 'mid-both', 'mid-fraction', 'mid-interval')
+    admissions = ['H7-COV-ADM'] if qualified or case in ('mid-denied', 'mid-competing') else []
+    if case == 'mid-competing':
+        admissions.append('other-intake-coverage')
+    _mid_transition(doc, target, admissions, qualified, members)
+    if case == 'mid-both':
+        _mid_transition(doc, 'H7-COV-PRES', admissions, True, members)
+        _mid_fraction(_mid_target(doc, 'cohort_transition_fraction', 'H7-COV-PRES'), 1, 1)
+    if admissions:
+        baseline = _mid_target(doc, 'stage_occurrence_fraction', 'H7-COV-ADM')
+        _mid_fraction(baseline, 1 if case == 'mid-denied' else len(members), len(members))
+    if case == 'mid-changed':
+        baseline = _mid_target(doc, 'stage_occurrence_fraction', 'H7-COV-ADM')
+        assert _mid_ids(_pop(doc, baseline)['member_refs']) == ['H7-EA']
+    point = _mid_target(doc, 'cohort_transition_fraction', target)
+    interval = _mid_target(doc, 'cohort_transition_completion_interval', target)
+    assert point['population_refs'] == interval['population_refs']
+    if case == 'mid-use':
+        for row in (point, interval):
+            _mid_null(doc, row, 'no_applicable_subject', 'not_applicable')
+    elif not qualified:
+        for row in (point, interval):
+            _mid_null(doc, row, 'transition_baseline_unestablished')
+    elif buckets[2]:
+        _mid_null(doc, point, 'stage_classification_unresolved')
+        _mid_interval(doc, interval, members, buckets)
+    else:
+        _mid_fraction(point, len(buckets[0]), len(members))
+        _mid_null(doc, interval, 'completion_interval_not_needed', 'not_applicable')
+
+
 MID_CASES = {
     **{'mid-' + key: (lambda key=key: _mid_eval(key))
        for key in ('ancestor', 'removed', 'family', 'case', 'label-gap', 'role', 'actor', 'loop')},
     **{'mid-' + key: (lambda key=key: _mid_ext(key))
        for key in ('internal', 'gap', 'stages', 'repeat', 'retry')},
+    **{'mid-' + key: (lambda key=key: _mid_stage(key))
+       for key in ('use', 'single', 'competing', 'both', 'missing', 'multi', 'negative', 'fraction', 'denied', 'interval', 'changed')},
 }
 
 MID_ROWS = {
@@ -452,12 +607,38 @@ MID_ROWS = {
     '031-N': ('mid-retry', 'Changing just one stage key separates attempts without dropping earlier logs.'),
     '031-M': ('mid-repeat', 'Only influence is supplied; no synthetic earlier stages.'),
     '031-B': ('mid-repeat', 'Positive, negative and unknown records on the same key all survive.'),
+    '032-P': ('mid-use', 'Influence has Y={A}, F={C}, U={E} on exactly three members.'),
+    '032-N': ('mid-multi', 'Duplicate logs cannot increase the Y member count.'),
+    '032-M': ('mid-missing', 'Absent B observation leaves B in U for a known A,B cohort.'),
+    '032-B': ('mid-multi', 'Unknown beside A positive preserves Y; opposing B observations put B in U.'),
+    '033-P': ('mid-fraction', 'Selection 1/2 is scoped to A and F with no unresolved member.'),
+    '033-N': ('mid-use', 'Influence cannot drop unknown E and report 1/2.'),
+    '033-M': ('mid-use', 'The unresolved member withholds the measured point.'),
+    '033-B': ('mid-negative', 'Two known negatives produce the exact point 0/2.'),
+    '034-P': ('mid-use', 'Influence completion is [1/3,2/3] on the same Y,F,U partition.'),
+    '034-N': ('mid-use', 'The finite completion interval is not a measured use rate.'),
+    '034-M': ('mid-repeat', 'Source logs without a declared cohort supply neither denominator nor interval.'),
+    '034-B': ('mid-fraction', 'Exact stage point needs no interval on A,F.'),
+    '035-P': ('mid-both', 'Separate intake to store and intake to select transitions share the fully admitted A.'),
+    '035-N': ('mid-competing', 'A second admission baseline blocks transition while preserving selection.'),
+    '035-M': ('mid-missing', 'No baseline: target A and unresolved B remain disclosed.'),
+    '035-B': ('mid-use', 'Influence has no admission transition.'),
+    '036-P': ('mid-fraction', 'Fully admitted A,F give an exact selection transition of 1/2.'),
+    '036-N': ('mid-denied', 'Changing F admission to negative blocks transition but not standalone 1/2.'),
+    '036-M': ('mid-missing', 'No compatible intake leaves transition point null.'),
+    '036-B': ('mid-interval', 'Unobserved B prevents a transition point even with fully qualified intake.'),
+    '037-P': ('mid-interval', 'Only the unique admitted A,B baseline permits transition bounds [1/2,2/2].'),
+    '037-N': ('mid-changed', 'An A-only intake cannot authorize copying the A,B target interval.'),
+    '037-M': ('mid-missing', 'The target interval survives missing intake without transition endpoints.'),
+    '037-B': ('mid-fraction', 'The exact 1/2 transition needs no completion interval.'),
 }
 
 MID_DELTAS = {
     '025-N': 'mid-ancestor',
     '026-N': 'mid-family',
     '031-N': 'mid-repeat',
+    '035-N': 'mid-single',
+    '036-N': 'mid-fraction',
 }
 
 
@@ -466,6 +647,8 @@ def _mid_check(code, doc, case):
         _mid_eval_check(code, doc, case)
     elif int(code[:3]) <= 31:
         _mid_ext_check(code, doc, case)
+    elif int(code[:3]) <= 37:
+        _mid_stage_check(code, doc, case)
     else:
         raise AssertionError(code)
 
@@ -486,6 +669,388 @@ def _mid_mutate(code, doc):
     elif code == '030-N':
         row = _mid_target(doc, 'externality_stage_links', 'ext')
         _mid_fields(row)['pa']['native_record']['data']['subject_ref'] = 'e2'
+    elif code == '032-N':
+        _one(doc, 'stage_member_partition')['value']['categories'][0]['count'] += 1
+    elif code == '033-N':
+        _one(doc, 'stage_occurrence_fraction')['value'] = {'numerator': 1, 'denominator': 2}
+    elif code == '034-N':
+        _one(doc, 'stage_occurrence_completion_interval')['value']['interval_kind'] = 'measured_use_rate'
+    elif code == '037-N':
+        standalone = _mid_target(doc, 'stage_occurrence_completion_interval', 'H7-COV-SEL')
+        transition = _mid_target(doc, 'cohort_transition_completion_interval', 'H7-COV-SEL')
+        transition['value'] = copy.deepcopy(standalone['value'])
+    else:
+        raise AssertionError(code)
+
+
+def _tail_typed():
+    return _module('tests/contract/test_typed_records.py')
+
+
+def _tail_compact(source, *records):
+    keep = {'actor', 'claim', 'artifact', *records}
+    source['records'] = [r for r in source['records'] if r['id'] in keep]
+    source['inquiries'][0].update(target_object_refs=[], seed_artifact_refs=[],
+                                  seed_evidence_refs=[], dependency_dimensions=[])
+    return source
+
+
+def _tail_log(source):
+    for row in source['records'] + source['assertions'] + source['inquiries']:
+        row['provenance'].update(method='Read log.', qualifications=[])
+    return source
+
+
+def _tail_route(mode):
+    route = _module('tests/unit/test_correction_routes.py')
+    by_id = _tail_typed().by_id
+    chain = mode in ('cycle', 'granted', 'unknown')
+    source = _tail_compact(route.small(direct=not chain), 'channel')
+    inquiry = source['inquiries'][0]
+    if mode == 'dates':
+        inquiry['as_of'] = route.known('2026-01-10', 'date')
+        by_id(source, 'grant')['data']['details']['action_types'] = ['review']
+        return _tail_log(source)
+    if mode == 'absent':
+        by_id(source, 'channel')['data']['valid_window'] = route.window(
+            '2026-01-01T00:00:00Z', '2026-01-01T01:00:00Z')
+        return _tail_log(source)
+    if mode == 'direct':
+        inquiry['target_object_refs'] = ['artifact']
+        by_id(source, 'channel')['data']['target_refs'].append('artifact')
+        by_id(source, 'grant')['data']['details']['target_refs'].append('artifact')
+    elif mode == 'states':
+        by_id(source, 'grant')['data']['details']['grant_state'] = 'denied'
+        for name, state in [('expire', 'expired'), ('mystery', 'unknown')]:
+            route.grant(source, name, 'channel', state=state, targets=('artifact',))
+    else:
+        # Only the first channel solicits an inquiry. Both propagation legs
+        # explicitly supply amend; a return edge cannot multiply the path.
+        route.channel(source, 'channel2', ())['data']['declared_action_types'] = []
+        route.edge(source, 'leg-1', 'channel', 'channel2')
+        route.edge(source, 'last', 'channel2', 'claim')
+        if mode == 'cycle':
+            route.edge(source, 'back', 'channel2', 'channel')
+            source['assertions'] = [a for a in source['assertions'] if a['id'] != 'grant']
+        else:
+            route.grant(source, 'grant-2', 'channel2', state=mode)
+    inquiry['coverage_assertion_refs'] = []
+    source['assertions'] = [a for a in source['assertions'] if a['id'] != 'coverage']
+    for a in source['assertions']:
+        if 'coverage_ref' in a['data']['details']:
+            a['data']['details'].update(coverage_ref=None, authority_basis='Dated log.')
+            a['gaps'] = [dict(field='data.details.coverage_ref', reason='not_recorded', detail='No census.')]
+    return _tail_log(source)
+
+
+def _tail_cases(mode):
+    events = _module('tests/unit/test_correction_outcomes.py')
+    by_id = _tail_typed().by_id
+    keep = {'history': ('handling', 'claim2', 'change', 'artifact2'), 'empty': (),
+            'two': ('claim2', 'change'), 'bad': ('change', 'unresolved'), 'capacity': ()}
+    source = _tail_compact(events.small(), 'channel', 'submission', *keep[mode])
+    by_id(source, 'channel')['data']['declared_action_types'] = ['amend']
+    if mode == 'two':
+        events.duplicate(source, 'submission', 'second')
+        events.duplicate(source, 'change', 'other')['data']['case_ref'] = 'second'
+    elif mode == 'bad':
+        by_id(source, 'change')['data']['details']['after_ref'] = 'unresolved'
+    elif mode == 'history':
+        for name in ('failed', 'rejected', 'accepted'):
+            events.duplicate(source, 'handling', name)['data']['details'].update(
+                outcome=name, reason='Separate handling record: ' + name)
+        by_id(source, 'submission')['data']['target_refs'] = ['artifact', 'artifact2', 'claim']
+        events.duplicate(source, 'change', 'repeat')
+        removal = events.duplicate(source, 'change', 'removal')['data']
+        removal['target_refs'] = ['artifact']
+        removal['details'].update(action_type='retract', before_ref='artifact', after_ref=None,
+                                  after_absence_reason='Removal documented for this artifact.')
+    elif mode == 'capacity':
+        events.capacity(source)
+        hidden = events.capacity(source, 'hidden', value=None, unit=None, load=None)
+        hidden['gaps'] = [{'field': 'data.details.' + name, 'reason': 'withheld',
+                           'detail': 'Assessor withheld this string.'}
+                          for name in ('reported_capacity', 'unit', 'reported_load')]
+        other = events.capacity(source, 'other', value='twenty per quarter',
+                                unit='appeals/quarter', load='unmeasured')
+        other['data']['details']['horizon']['start'] = {
+            'state': 'known', 'value': '2026-01-01', 'precision': 'date'}
+    return _tail_log(source)
+
+
+TAIL_CASES = {
+    'tail-direct': lambda: _tail_route('direct'),
+    'tail-baseline': lambda: _tail_route('granted'),
+    'tail-cycle': lambda: _tail_route('cycle'),
+    'tail-limited': lambda: _tail_route('unknown'),
+    'tail-absent': lambda: _tail_route('absent'),
+    'tail-grants': lambda: _tail_route('states'),
+    'tail-dates': lambda: _tail_route('dates'),
+    'tail-history': lambda: _tail_cases('history'),
+    'tail-empty': lambda: _tail_cases('empty'),
+    'tail-two': lambda: _tail_cases('two'),
+    'tail-bad': lambda: _tail_cases('bad'),
+    'tail-capacity': lambda: _tail_cases('capacity'),
+}
+
+TAIL_DELTAS = {'039-N': 'tail-baseline'}
+
+
+TAIL_ROWS = {
+    '038-P': ('tail-direct', 'One channel supplies two exact direct target/amend tuples.'),
+    '038-N': ('tail-direct', 'Both declared routes share one channel identity.'),
+    '038-M': ('tail-absent', 'An expired window gives only a bounded partial-history absence.'),
+    '038-B': ('tail-cycle', 'Two ordered amend legs suffice despite a return edge.'),
+    '039-P': ('tail-direct', 'Both exact direct tuples fall within the one documented grant.'),
+    '039-N': ('tail-limited', 'Changing only the second grant preserves the declared path only.'),
+    '039-M': ('tail-dates', 'A review-only grant cannot authorize amendment.'),
+    '039-B': ('tail-dates', 'Date precision and a mismatched grant limit authority.'),
+    '040-P': ('tail-direct', 'Channel, action, target, time and authority remain scoped together.'),
+    '040-N': ('tail-limited', 'A supplied owner and mailbox cannot replace a missing grant.'),
+    '040-M': ('tail-limited', 'The second leg remains declared under unknown authority.'),
+    '040-B': ('tail-grants', 'Denied, expired and unknown grants remain attributed.'),
+    '041-P': ('tail-history', 'One submission is the sole case.'),
+    '041-N': ('tail-history', 'Handling and change records cannot increase case count.'),
+    '041-M': ('minimal', 'An empty scoped case inventory is available with zero members.'),
+    '041-B': ('tail-two', 'Two distinct submissions share one target.'),
+    '042-P': ('tail-history', 'Four handling records retain all their identifiers.'),
+    '042-N': ('tail-history', 'Accepted and failed events remain separate.'),
+    '042-M': ('tail-empty', 'Submission alone has exactly zero supplied handling events.'),
+    '042-B': ('tail-history', 'Two accepted events remain separately counted.'),
+    '043-P': ('tail-history', 'Three change events are explicitly linked to the case.'),
+    '043-N': ('tail-history', 'Accepted handling cannot add a fourth change.'),
+    '043-M': ('tail-empty', 'Zero changes coexist with unavailable requested effect.'),
+    '043-B': ('tail-history', 'Two change IDs for the same claim both count.'),
+    '044-P': ('tail-history', 'Three events support two distinct case/before pairs.'),
+    '044-N': ('tail-history', 'A repeated change does not add a documentary target.'),
+    '044-M': ('tail-bad', 'An unresolved change is retained but cannot qualify on its own.'),
+    '044-B': ('tail-history', 'Explicitly supported removal qualifies without an after-version.'),
+    '045-P': ('tail-history', 'Two qualified pairs belong to one qualifying case.'),
+    '045-N': ('tail-history', 'Qualifying targets cannot multiply the case count.'),
+    '045-M': ('tail-empty', 'A submission without changes has zero qualifying cases.'),
+    '045-B': ('tail-two', 'Supported changes in two cases for one target count separately.'),
+    '046-P': ('tail-history', 'Preserve the native request, acceptance and provenance.'),
+    '046-N': ('tail-history', 'Native failed handling coexists with acceptance.'),
+    '046-M': ('tail-empty', 'Missing changes leave the native request intact.'),
+    '046-B': ('tail-history', 'Reasoned rejection is a handling event without a truth verdict.'),
+    '047-P': ('tail-history', 'Two selected targets qualify and one lacks documentary linkage.'),
+    '047-N': ('tail-history', 'An undocumented selected target has no failure verdict.'),
+    '047-M': ('tail-empty', 'An empty event set leaves the requested effect unavailable.'),
+    '047-B': ('tail-history', 'Explicit removal survives missing route authority.'),
+    '048-P': ('tail-capacity', 'Preserve reported capacity, unit, horizon, load and provenance.'),
+    '048-N': ('tail-capacity', 'Reported capacity cannot become a calculated utilization.'),
+    '048-M': ('minimal', 'An empty assessment inventory supplies no capacity estimate.'),
+    '048-B': ('tail-capacity', 'Withheld strings keep gaps beside distinct reported units.'),
+}
+
+
+TAIL_FIELDS = {
+    38: 'declared_correction_route_witnesses',
+    39: 'applicable_authorized_route_witnesses',
+    40: 'correction_route_disclosures',
+    41: 'correction_case_record_count',
+    42: 'handling_event_record_count',
+    43: 'linked_change_event_record_count',
+    44: 'documentary_linked_change_target_count',
+    45: 'cases_with_documentary_linked_change_count',
+    46: 'correction_case_disclosures',
+    47: 'correction_target_change_disclosures',
+    48: 'reported_capacity_disclosures',
+}
+
+
+def _tail_fields(row):
+    assert row['result_state'] == 'available'
+    records = row['value']['records']
+    indexed = {entry['source']['identifier']: entry['fields'] for entry in records}
+    assert len(indexed) == len(records)
+    return indexed
+
+
+def _tail_disclosures(doc, number):
+    return _tail_fields(_one(doc, TAIL_FIELDS[number]))
+
+
+def _tail_paths(doc, row):
+    assert row['result_state'] == 'available'
+    ref, = row['value']['witness_refs']
+    assert row['witness_refs'] == [ref]
+    finding = _lookup(doc, 'findings', ref)
+    assert finding['scope_ref'] == row['scope_ref']
+    paths = [c for c in finding['witness']['components'] if c['kind'] == 'path']
+    assert paths
+    return paths
+
+
+def _tail_routing(doc, case):
+    expected = TAIL_CASES[case]()
+    targets = {'artifact', 'claim'} if case == 'tail-direct' else {'claim'}
+    chain = case in ('tail-cycle', 'tail-baseline', 'tail-limited')
+    declared = case not in ('tail-absent', 'tail-dates')
+    authorized = case in ('tail-direct', 'tail-baseline')
+    for number in (38, 39, 40):
+        rows = _rows(doc, TAIL_FIELDS[number])
+        assert len(rows) == len(targets)
+        seen = set()
+        for row in rows:
+            scope = _scope(doc, row)
+            assert scope['requested_time'] == expected['inquiries'][0]['as_of']
+            members = set(_ids(scope['target_refs']))
+            assert 'channel' in members
+            target, = members - {'channel'}
+            seen.add(target)
+            if number == 40:
+                fields = _tail_fields(row)
+                ch = fields['channel']
+                assert ch['target_ref']['identifier'] == target and ch['action_type'] == 'amend'
+                assert ch['declared_route_recorded'] is declared
+                assert ch['authorized_route_recorded'] is authorized
+                if not declared:
+                    assert ch['absence_description'] == 'no_witness_in_examined_view'
+                if case == 'tail-cycle':
+                    assert fields['back']['native_record']['data']['to_ref'] == 'channel'
+                for item in expected['assertions']:
+                    if item['data'].get('assessment_kind') != 'authority':
+                        continue
+                    grant = fields[item['id']]
+                    native = grant['native_record']
+                    assert native['data']['subject_refs'] == item['data']['subject_refs']
+                    item['data']['details']['target_refs'].sort()
+                    assert native['data']['details'] == item['data']['details']
+                    if case == 'tail-limited' and item['id'] == 'grant-2':
+                        assert grant['grant_qualification_state'] == 'unknown'
+                    elif case in ('tail-grants', 'tail-dates'):
+                        assert grant['grant_qualification_state'] == 'unmet'
+                        assert 'authority_inapplicable' in grant['grant_reason_codes']
+                    else:
+                        assert grant['grant_qualification_state'] == 'met'
+                continue
+            reasons = _codes(doc, row)
+            assert 'upstream_coverage_incomplete' in reasons
+            if case == 'tail-dates':
+                assert {'authority_inapplicable', 'time_applicability_unknown'} <= reasons
+            if number == 39 and not authorized and case != 'tail-absent':
+                assert row['result_state'] == 'unavailable' and row['value'] is None
+                if case == 'tail-limited':
+                    assert 'authority_unestablished' in reasons
+                    assert {c['state'] for c in doc['checks']
+                            if c['id'] in row['check_refs'] and c['check_id'] == 'PC20'} == {'unknown'}
+            elif not declared:
+                assert row['result_state'] == 'available' and row['value'] == {'witness_refs': []}
+                assert 'route_not_recorded' in reasons
+            else:
+                for path in _tail_paths(doc, row):
+                    assert _ids([n['ref'] for n in path['nodes']]) == (
+                        ['channel', 'channel2', target] if chain else ['channel', target])
+                    assert _ids([e['source_ref'] for e in path['edges']]) == (
+                        ['leg-1', 'last'] if chain else ['channel'])
+                    assert all(e['eligible'] for e in path['edges'])
+                    assert [e['predicate'] for e in path['edges']] == (
+                        ['propagates_to', 'propagates_to'] if chain else [None])
+        assert seen == targets
+
+
+def _tail_counts(doc, case, number):
+    expected = {
+        'tail-history': (['submission'], ['accepted', 'failed', 'handling', 'rejected'],
+                         ['change', 'removal', 'repeat'], [('submission', 'artifact'), ('submission', 'claim')],
+                         ['submission']),
+        'tail-two': (['second', 'submission'], [], ['change', 'other'],
+                     [('second', 'claim'), ('submission', 'claim')], ['second', 'submission']),
+        'tail-bad': (['submission'], [], ['change'], [], []),
+        'tail-empty': (['submission'], [], [], [], []),
+        'minimal': ([], [], [], [], []),
+    }[case]
+    units = ('correction_case', 'handling_event', 'correction_change_record', 'case_target', 'correction_case')
+    for offset, wanted in enumerate(expected):
+        rows = _rows(doc, TAIL_FIELDS[41 + offset])
+        assert len(rows) == (2 if case == 'tail-two' else 1)
+        actual = []
+        for row in rows:
+            population = _pop(doc, row)
+            assert population['unit'] == units[offset]
+            assert population['scope_ref'] == row['scope_ref']
+            members = population['member_refs']
+            assert row['result_state'] == 'available' and row['value'] == len(members)
+            if offset == 3:
+                actual.extend((m['case_ref']['identifier'], m['before_ref']['identifier']) for m in members)
+            else:
+                actual.extend(_ids(members))
+        assert sorted(actual) == wanted
+    if number in (43, 44, 47) and case != 'tail-two':
+        _tail_changes(doc, case)
+
+
+def _tail_changes(doc, case):
+    fields = _tail_disclosures(doc, 47)
+    if case == 'tail-history':
+        events = {'claim': ['change', 'repeat'], 'artifact': ['removal'], 'artifact2': []}
+        assert _tail_disclosures(doc, 46)['removal']['explicit_removal'] is True
+        assert 'authority_unestablished' in _codes(doc, _one(doc, TAIL_FIELDS[39]))
+    else:
+        events = {'claim': ['change'] if case == 'tail-bad' else []}
+    assert fields.keys() == events.keys()
+    for target, ids in events.items():
+        row, = fields[target]['case_rows']
+        assert row['case_ref']['identifier'] == 'submission' and row['selected'] and row['declared']
+        assert sorted(_ids(row['change_event_refs'])) == ids
+        qualifies = case == 'tail-history' and bool(ids)
+        assert sorted(_ids(row['qualified_change_event_refs'])) == (ids if qualifies else [])
+        if qualifies:
+            assert (row['documentary_state'], row['requested_effect_state']) == ('met', 'available')
+        else:
+            assert (row['documentary_state'], row['requested_effect_state']) == ('unknown', 'unavailable')
+            assert 'change_evidence_missing' in row['reason_codes']
+            if case == 'tail-bad':
+                assert 'before_after_unresolved' in row['reason_codes']
+
+
+def _tail_events(doc, case, number):
+    if number <= 45 or number == 47:
+        _tail_counts(doc, case, number)
+        return
+    fields = _tail_disclosures(doc, number)
+    if case == 'minimal':
+        assert fields == {}
+        return
+    source = TAIL_CASES[case]()
+    if number == 46:
+        records = [r for r in source['records'] if r['kind'] == 'correction_event']
+    else:
+        records = source['assertions']
+    assert set(fields) == {r['id'] for r in records}
+    for item in records:
+        native = fields[item['id']]['native_record']
+        assert native['data'] == item['data'] and native['provenance'] == item['provenance']
+        if 'gaps' in item:
+            assert sorted(native['gaps'], key=lambda g: g['field']) == sorted(item['gaps'], key=lambda g: g['field'])
+
+
+def _tail_check(code, doc, case):
+    number = int(code[:3])
+    if number <= 40:
+        _tail_routing(doc, case)
+    elif number <= 48:
+        _tail_events(doc, case, number)
+    else:
+        raise AssertionError(code)
+
+
+def _tail_mutate(code, doc):
+    number = int(code[:3])
+    if number == 38:
+        path = _tail_paths(doc, _rows(doc, TAIL_FIELDS[38])[0])[0]
+        path['nodes'][0]['ref']['identifier'] = 'independent-channel'
+    elif number == 40:
+        _tail_disclosures(doc, 40)['channel']['authorized_route_recorded'] = True
+    elif 41 <= number <= 45:
+        _one(doc, TAIL_FIELDS[number])['value'] = {41: 8, 42: 1, 43: 4, 44: 3, 45: 2}[number]
+    elif number == 46:
+        _tail_disclosures(doc, 46)['failed']['native_record']['data']['details']['outcome'] = 'execution_failed'
+    elif number == 47:
+        _tail_disclosures(doc, 47)['artifact2']['case_rows'][0]['requested_effect_state'] = 'failed'
+    elif number == 48:
+        _tail_disclosures(doc, 48)['capacity']['native_record']['data']['details']['reported_capacity'] = 0.7
     else:
         raise AssertionError(code)
 
@@ -523,13 +1088,31 @@ _FIELD = {
     29: ('externality_assessment_disclosures', 'SIT-M009', 'record_disclosures'),
     30: ('externality_stage_links', 'SIT-M009', 'record_disclosures'),
     31: ('pipeline_stage_disclosures', 'SIT-M010', 'record_disclosures'),
+    32: ('stage_member_partition', 'SIT-M010', 'partition'),
+    33: ('stage_occurrence_fraction', 'SIT-M010', 'fraction'),
+    34: ('stage_occurrence_completion_interval', 'SIT-M010', 'completion_interval'),
+    35: ('cohort_transition_disclosures', 'SIT-M010', 'record_disclosures'),
+    36: ('cohort_transition_fraction', 'SIT-M010', 'fraction'),
+    37: ('cohort_transition_completion_interval', 'SIT-M010', 'completion_interval'),
+    38: ('declared_correction_route_witnesses', 'SIT-M011', 'witness_collection'),
+    39: ('applicable_authorized_route_witnesses', 'SIT-M011', 'witness_collection'),
+    40: ('correction_route_disclosures', 'SIT-M011', 'record_disclosures'),
+    41: ('correction_case_record_count', 'SIT-M012', 'count'),
+    42: ('handling_event_record_count', 'SIT-M012', 'count'),
+    43: ('linked_change_event_record_count', 'SIT-M012', 'count'),
+    44: ('documentary_linked_change_target_count', 'SIT-M012', 'count'),
+    45: ('cases_with_documentary_linked_change_count', 'SIT-M012', 'count'),
+    46: ('correction_case_disclosures', 'SIT-M012', 'record_disclosures'),
+    47: ('correction_target_change_disclosures', 'SIT-M012', 'record_disclosures'),
+    48: ('reported_capacity_disclosures', 'SIT-M012', 'record_disclosures'),
 }
-_ROWS = {**INV_ROWS, **MID_ROWS}
-_CASES = {**BASE_CASES, **MID_CASES}
-_DELTAS = {**MID_DELTAS}
+_ROWS = {**INV_ROWS, **MID_ROWS, **TAIL_ROWS}
+_CASES = {**BASE_CASES, **MID_CASES, **TAIL_CASES}
+_DELTAS = {**MID_DELTAS, **TAIL_DELTAS}
 _HANDLERS = {
     **dict.fromkeys(INV_ROWS, (_inv_check, _inv_mutate)),
     **dict.fromkeys(MID_ROWS, (_mid_check, _mid_mutate)),
+    **dict.fromkeys(TAIL_ROWS, (_tail_check, _tail_mutate)),
 }
 
 

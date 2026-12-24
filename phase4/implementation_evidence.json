@@ -8132,5 +8132,26 @@
     ],
     "reason": "A stage and a transition share one selected_members occurrence but a stage alone does not establish the earlier admission. On a missing material home, require that exact occurrence and the linked available transition in the same M010 job. Do not add admission refs to the stage.",
     "checks": "N02: two_stage_owner, runtime_disclosure_assembles_exact_independent_reference, empty_seed_dimension and unrelated_same_scope, 4 passed. Detached payload, missing admission basis, missing owner job and bounded stop covered."
+  },
+  "w09b_stages_and_corrections": {
+    "unit": "P4-W09",
+    "passed": 68,
+    "cumulative": 116,
+    "groups": [
+      {
+        "fields": "SIT-VF032 to SIT-VF037",
+        "passed": 24,
+        "scope": "Partitions, exact cohort fractions, completion intervals and transition links on shared occurrence with admission baselines."
+      },
+      {
+        "fields": "SIT-VF038 to SIT-VF048",
+        "passed": 44,
+        "scope": "Routes and case histories. Two-target route companions retain the exact two-hop grant delta. Original larger cases remain separate."
+      }
+    ],
+    "separate_defect": {
+      "scope": "An extra denied propagates_to assertion, no grants, partial route coverage; corroborated under complete coverage.",
+      "outcome": "accepted/failed/execution_failed in the frozen analysis/findings.py _graph_findings provider.state check. The parameterized route omission uses a separate legitimate out-of-window edge. No credit for either failed probe. Requires a separate authorized private-owner revision."
+    }
   }
 }
