@@ -180,6 +180,8 @@ def _inv_mutate(code, doc):
 def _lineage(case):
     """Single-claim seed with a finite parent, boundary or withheld endpoint."""
     h = _module('tests/unit/test_origins.py')
+    if case in ('two-seeds', 'two-origins'):
+        return _origin_pair(case)
     endpoint = {'opaque-one': 'unresolved', 'parent': 'e2', 'baseline': 'origin',
                 'unqualified': 'origin', 'absent': None}[case]
     source = _pool('artifact', 'e', endpoint)
@@ -202,9 +204,28 @@ def _lineage(case):
     return source
 
 
-def _compact_origin(*, frontier=False, unsupported=False):
+def _origin_pair(case):
+    h = _module('tests/unit/test_origins.py')
+    shared = case == 'two-seeds'
+    source = _pool('artifact', 'e', 'origin', 'e2' if shared else 'origin2')
+    source['inquiries'][0].update(dependency_dimensions=['acquisition'], seed_evidence_refs=(
+        ['e', 'e2'] if shared else ['e']), seed_artifact_refs=['artifact'])
+    source['evidence_references'] = h.cases.pool()['evidence_references']
+    if shared:
+        h.cases.by_id(source, 'e2')['data']['artifact_ref'] = 'artifact'
+    source['assertions'].append(h.relation('edge0', 'originates_from', 'e', 'origin'))
+    source['assertions'].append(h.relation('edge1', 'originates_from',
+                                            'e2' if shared else 'e', 'origin' if shared else 'origin2'))
+    h.add_coverage(source, ['e', 'e2', 'origin'] if shared else ['e', 'origin', 'origin2'])
+    h.add_boundary(source)
+    if not shared:
+        h.add_boundary(source, origin='origin2', identifier='boundary2')
+    return source
+
+
+def _compact_origin(*, frontier=False, unsupported=False, pair=None):
     """One identified seed and a withheld endpoint or an unsupported documentary claim."""
-    source = _lineage('opaque-one' if frontier else 'baseline')
+    source = _lineage(pair or ('opaque-one' if frontier else 'baseline'))
     q = source['inquiries'][0]
     q['seed_artifact_refs'] = []
     q['boundary'].update(description='Run', criterion='All')
@@ -228,7 +249,8 @@ def _compact_origin(*, frontier=False, unsupported=False):
                 row['provenance'].update(basis_kind='declaration', evidence_ref_ids=[])
     source['evidence_references'][0].update(excerpt='Supplied log.', scope_note='Run')
     names = {'inquiry': 'I', 'actor': 'a', 'claim': 'C', 'artifact': 'A', 'origin': 'O',
-             'support': 's', 'coverage': 'K', 'boundary': 'b', 'edge0': 'x', 'unresolved': 'u'}
+             'support': 's', 'coverage': 'K', 'boundary': 'b', 'edge0': 'x', 'unresolved': 'u',
+             'edge1': 'y', 'boundary2': 'd', 'origin2': 'P', 'e2': 'f'}
 
     def small(item, key=''):
         if type(item) is list:
@@ -247,6 +269,8 @@ ORIGIN_CASES = {
     'parent': lambda: _lineage('parent'),
     'unqualified': lambda: _lineage('unqualified'),
     'baseline': lambda: _lineage('baseline'),
+    'two-seeds': lambda: _compact_origin(pair='two-seeds'),
+    'two-origins': lambda: _compact_origin(pair='two-origins'),
     'frontier': lambda: _compact_origin(frontier=True),
     'documented': _compact_origin,
     'unsupported': lambda: _compact_origin(unsupported=True),
@@ -254,36 +278,36 @@ ORIGIN_CASES = {
 
 
 ORIGIN_ROWS = {
-    '006-P': ('reference', 'Count the reached OriginEvent with the exact typed path.'),
+    '006-P': ('two-origins', 'Two reached origin IDs backed by the two distinct paths.'),
     '006-N': ('frontier', 'A withheld expected OriginEvent cannot increment the reached count.'),
     '006-M': ('frontier', 'Zero reached with one supplied frontier and an unresolved branch.'),
-    '006-B': ('unqualified', 'Reaching a real ID and qualifying its boundary are distinct.'),
-    '007-P': ('documented', 'One qualified terminal with the exact coverage and support.'),
+    '006-B': ('two-seeds', 'Two paths converge on one origin, counted once.'),
+    '007-P': ('two-origins', 'Both supplied boundaries independently qualify.'),
     '007-N': ('unsupported', 'Withdrawing documentary support leaves the label but zero qualified boundaries.'),
     '007-M': ('unqualified', 'Available zero despite a reached OriginEvent lacking an assessment.'),
     '007-B': ('baseline', 'A qualified reference baseline is not a documentary origin.'),
-    '008-P': ('reference', 'The exact subject, role, dimension and coverage are attributable.'),
+    '008-P': ('two-origins', 'Both native origin boundaries retain scope, coverage and support.'),
     '008-N': ('baseline', 'Relabeling a baseline as a documentary origin is rejected.'),
     '008-M': ('absent', 'The explicit empty boundary inventory creates no root.'),
     '008-B': ('unsupported', 'The native label remains visible beside its failed qualification.'),
-    '013-P': ('reference', 'One selected seed maps to its single documentary origin and path.'),
+    '013-P': ('two-seeds', 'Both seed rows retain a path to the shared origin.'),
     '013-N': ('absent', 'An Artifact binding without an acquisition edge cannot create a membership.'),
     '013-M': ('frontier', 'Retain the unresolved seed with an empty origin list.'),
-    '013-B': ('unqualified', 'A reached but unqualified origin does not enter documentary incidence.'),
-    '014-P': ('documented', 'One origin incidence and the exact inverse seed set.'),
-    '014-N': ('reference', 'Nonexclusive incidence cannot be converted into an exclusive weighting.'),
+    '013-B': ('two-origins', 'The same seed reaches two distinct documentary parents.'),
+    '014-P': ('two-seeds', 'The one bucket has exactly two distinct contributions.'),
+    '014-N': ('two-origins', 'Reject normalizing overlapping root counts into exclusive shares.'),
     '014-M': ('frontier', 'Full N is one, with no documentary incidence, never a known-only N.'),
-    '014-B': ('parent', 'Count origins rather than copy edges, even with a nonempty seed set.'),
+    '014-B': ('two-origins', 'Two incidences on a single seed are nonexclusive and sum to 2/1.'),
     '015-P': ('reference', 'All five categories and the unique single-origin membership.'),
     '015-N': ('frontier', 'Reject a documentary single-origin assignment for the unresolved seed.'),
     '015-M': ('absent', 'Keep the seed with no parent in the unresolved category.'),
-    '015-B': ('baseline', 'Baseline disposition precedes a single-root inference.'),
-    '016-P': ('documented', 'One documentary-resolved seed out of one.'),
+    '015-B': ('two-origins', 'The unique seed occupies only the multiple documentary origin bucket.'),
+    '016-P': ('two-origins', 'A fully known multi-origin seed is resolved.'),
     '016-N': ('frontier', 'Dropping the unresolved seed changes the full denominator.'),
     '016-M': ('pair', 'With no seed contributions there is no point fraction.'),
-    '016-B': ('frontier', 'Zero of one measures documentary resolution only.'),
-    '017-P': ('reference', 'One exposed bucket, HHI is exactly one over one.'),
-    '017-N': ('frontier', 'Reject a point HHI inferred by ignoring the unknown branch.'),
+    '016-B': ('two-origins', 'Documentary resolution 1/1 coexists with unavailable HHI.'),
+    '017-P': ('two-seeds', 'Two sources of contribution in one bucket give the unreduced ratio 4/4.'),
+    '017-N': ('two-origins', 'Reject an invented fractional allocation to obtain an HHI.'),
     '017-M': ('frontier', 'Unknown endpoint and incomplete upstream coverage withhold HHI.'),
     '017-B': ('pair', 'A submitted pair is not the missing seed denominator.'),
     '018-P': ('parent', 'A documentary copy has one inherited-only seed.'),
@@ -318,6 +342,58 @@ ORIGIN_ROWS = {
 ORIGIN_DELTAS = {'007-N': 'documented'}
 
 
+def _check_origin_pair(doc, case):
+    """Transposed two-by-one versus one-by-two finite incidence tables."""
+    shared = case == 'two-seeds'
+    seeds, origins = (['e', 'f'], ['O']) if shared else (['e'], ['O', 'P'])
+    n = len(seeds)
+
+    def row(i):
+        r = _one(doc, _FIELD[i][0])
+        assert _scope(doc, r)['dependency_dimension'] == 'acquisition'
+        assert _ids(_scope(doc, r)['claim_refs']) == ['C']
+        return r
+
+    for index in (6, 7):
+        count = row(index)
+        assert count['value'] == len(origins)
+        _origin_population(doc, count, origins)
+        paths = {tuple(_ids([node['ref'] for node in c['nodes']]))
+                 for ref in count['witness_refs'] for c in _lookup(doc, 'findings', ref)['witness']['components']
+                 if c.get('kind') == 'path'}
+        assert paths == {(seed, origin) for seed in seeds for origin in origins}
+    boundaries = row(8)['value']['records']
+    assert _ids([e['source'] for e in boundaries]) == (['b'] if shared else ['b', 'd'])
+    for boundary, origin in zip(boundaries, origins):
+        assert boundary['fields']['qualification_state'] == 'met'
+        native = boundary['fields']['native_record']
+        assert native['data']['subject_refs'] == [origin]
+        assert native['data']['details']['boundary_role'] == 'documented_origin'
+        assert native['data']['details']['coverage_ref'] == 'K'
+        assert native['provenance']['evidence_ref_ids'] == ['s']
+    for index in (13, 14):
+        incidence = row(index)
+        value = incidence['value']
+        assert value['total'] == n and value['nonexclusive'] is True
+        assert value['population_ref'] == _origin_population(doc, incidence, seeds)
+        assert [(m['member_ref']['identifier'], _ids(m['origin_refs']))
+                for m in value['memberships']] == [(seed, origins) for seed in seeds]
+        assert [(b['origin_ref']['identifier'], b['count'], _ids(b['member_refs']))
+                for b in value['origin_counts']] == [(origin, n, seeds) for origin in origins]
+        assert sum(b['count'] for b in value['origin_counts']) == 2
+    labels = ['unresolved_or_conflicted', 'contains_baseline_or_scope_cut', 'contains_declared_origin',
+              'multiple_documented_origins', 'single_documented_origin']
+    _origin_partition(row(15)['value'], labels, labels[4 if shared else 3],
+                      _origin_population(doc, row(15), seeds), seeds)
+    assert row(16)['value'] == {'numerator': n, 'denominator': n}
+    _origin_population(doc, row(17), seeds)
+    if shared:
+        assert row(17)['value'] == {'numerator': 4, 'denominator': 4}
+    else:
+        assert row(17)['value'] is None and row(17)['result_state'] == 'unavailable'
+        assert 'multi_origin_unallocated' in _codes(doc, row(17))
+
+
 def _origin_population(doc, row, members):
     pop = _pop(doc, row)
     assert pop['membership_state'] == 'enumerated_for_scope'
@@ -336,6 +412,9 @@ def _origin_partition(value, labels, assigned, population, seeds):
 
 
 def _origin_check(code, doc, case):
+    if case in ('two-seeds', 'two-origins'):
+        _check_origin_pair(doc, case)
+        return
     number = int(code[:3])
 
     def result(index):
@@ -490,7 +569,7 @@ def _origin_mutate(code, doc):
     elif number == 16:
         value['denominator'] = 0
     elif number == 17:
-        row['value'] = {'numerator': 1, 'denominator': 1}
+        row['value'] = {'numerator': 1, 'denominator': 2}
     elif number == 19:
         value['numerator'] += 1
     elif number == 20:
@@ -2112,3 +2191,322 @@ def test_public_field_obligation(code, reports):
         assert _changed_properties(document, changed) == 1
         with pytest.raises(AssertionError):
             check(code, changed, case)
+
+
+
+def _time_case():
+    source = _case('P4-DECLARED-ORIGIN-PAIR')
+    known = _module('tests/unit/test_process_comparison.py').known
+    source['inquiries'][0]['as_of'] = known('2026-01-10T13:00:00Z')
+    source['assertions'][0]['scope']['effective_window'].update(
+        start=known('2026-01-10T15:00:00Z'), end=known('2026-01-10T11:00:00Z'))
+    return source
+
+
+def _registry_case(kind):
+    """Validation §§14.2-3: distinct typed premises, no taxonomy by source prose."""
+    owner = _module('tests/unit/test_findings.py')
+    if kind == 'declared':
+        source = _case('P4-REFERENCE-ONE-ORIGIN')
+        boundary = next(r for r in source['assertions'] if r['data'].get('assessment_kind') == 'origin_boundary')
+        boundary['data']['details']['boundary_role'] = 'declared_origin'
+        return source
+    if kind == 'ambiguous':
+        source = _mid_stage('missing')
+        extra = copy.deepcopy(owner.h.cases.by_id(source, 'H7-PS-A'))
+        extra['id'] = 'other'
+        extra['data']['stage_key'] = 'other'
+        source['records'].append(extra)
+        source['assertions'][0]['data']['subject_refs'].append('other')
+        return source
+    if kind == 'closed':
+        source = owner.r.small(direct=False, coverage='complete_for_scope', authority=False)
+        leg = owner.r.edge(source, 'denied-leg', 'channel', 'claim')
+        leg['data']['polarity'] = 'denied'
+        leg['provenance'].update(basis_kind='declaration', evidence_ref_ids=[])
+        return _tail_compact(source, 'channel')
+    if kind == 'control':
+        source = _tail_compact(owner.corrective_control(), 'channel', 'model', 'unrelated-provider')
+        source['inquiries'][0].update(target_object_refs=['model'], dependency_dimensions=['organizational_control'],
+                                      coverage_assertion_refs=[])
+        source['assertions'] = [r for r in source['assertions'] if r['id'] != 'coverage']
+        return source
+    source = _pool('artifact', 'artifact2', 'model', 'anomaly')
+    row = owner.relation(source, 'cites')
+    owner.assessment(source, 'classification')
+    if kind == 'pointer':
+        source['evidence_references'] = owner.h.cases.pool()['evidence_references']
+        source['evidence_references'][0].update(reference_kind='record_pointer',
+                                               record_ref='r-cites', artifact_ref=None, excerpt=None)
+        row['provenance'].update(basis_kind='documented_record', evidence_ref_ids=['support'])
+    else:
+        assert kind == 'joint'
+        data = owner.relation(source, 'derived_from')['data']
+        data.update(from_ref='artifact', to_ref='artifact2', dimension=None)
+        del data['details']['transformer_ref']
+        owner.relation(source, 'generated_by')
+    return source
+
+
+_REGISTRY_CASES = {
+    'reg-' + key: (lambda key=key: _registry_case(key))
+    for key in ('joint', 'pointer', 'control', 'closed', 'ambiguous', 'declared')
+}
+_CASES.update(_REGISTRY_CASES)
+_CASES['time-reversed'] = _time_case
+
+# Independent branch choices from Validation §14.1. Each PC is checked on its
+# own public field, not inferred from a global capability or registry count.
+_PC_BRANCHES = {
+    **{pc: ('reference', 'seed_evidence_item_count') for pc in ('PC01', 'PC02', 'PC03', 'PC24')},
+    **{pc: ('reference', 'documentary_origin_boundary_record_count')
+       for pc in ('PC04', 'PC05', 'PC06', 'PC07', 'PC08', 'PC09', 'PC10')},
+    'PC11': ('strong', 'independence_assessment_disclosures'),
+    'PC12': ('reference', 'single_origin_contribution_hhi'),
+    'PC13': ('reference', 'immediate_evidence_layer_dispositions'),
+    'PC14': ('mid-ancestor', 'evaluator_overlap_disclosures'),
+    'PC15': ('mid-internal', 'externality_assessment_disclosures'),
+    'PC16': ('mid-fraction', 'stage_occurrence_fraction'),
+    'PC17': ('mid-fraction', 'stage_occurrence_fraction'),
+    'PC18': ('mid-fraction', 'cohort_transition_fraction'),
+    'PC19': ('tail-baseline', 'applicable_authorized_route_witnesses'),
+    'PC20': ('tail-baseline', 'applicable_authorized_route_witnesses'),
+    'PC21': ('tail-two', 'cases_with_documentary_linked_change_count'),
+    'PC22': ('tail-review', 'human_contribution_disclosures'),
+    'PC23': ('reg-joint', 'anomaly_context_disclosures'),
+}
+
+# Validation §14.2. Each tuple identifies the narrow Result field on which
+# the reason applies and a completed control on which that premise is absent.
+_REASON_BRANCHES = {
+    'multi_origin_unallocated': ('two-origins', 'two-seeds', 'single_origin_contribution_hhi'),
+    'temporal_inconsistency': ('time-reversed', 'strong', 'qualified_process_set_member_count'),
+    'no_seed_contributions': ('minimal', 'reference', 'seed_evidence_item_count'),
+    'zero_denominator': ('strong', 'reference', 'documentary_origin_resolution_fraction'),
+    'missing_comparison_assessment': ('reference', 'strong', 'independence_assessment_disclosures'),
+    'scope_unestablished': ('contrary', 'strong', 'independence_assessment_disclosures'),
+    'dimension_not_selected': ('minimal', 'reference', 'documentary_origin_boundary_record_count'),
+    'unknown_endpoint': ('unresolved', 'versions', 'unresolved_seed_artifact_reference_count'),
+    'upstream_coverage_incomplete': ('mid-ancestor', 'reference', 'evaluator_overlap_disclosures'),
+    'unqualified_origin_boundary': ('unqualified', 'reference', 'documentary_origin_resolution_fraction'),
+    'baseline_or_scope_cut': ('baseline', 'reference', 'documentary_origin_resolution_fraction'),
+    'declared_origin_only': ('reg-declared', 'reference', 'documentary_origin_resolution_fraction'),
+    'identity_unresolved': ('tail-bad', 'tail-two', 'correction_case_disclosures'),
+    'premise_disputed': ('mid-multi', 'mid-fraction', 'stage_member_partition'),
+    'lineage_cycle': ('mid-loop', 'mid-ancestor', 'evaluator_overlap_witnesses'),
+    'support_uninspectable': ('mid-ancestor', 'reference', 'human_contribution_disclosures'),
+    'documentary_basis_incomplete': ('mid-ancestor', 'reference', 'human_contribution_disclosures'),
+    'self_supporting_assurance': ('reg-pointer', 'reg-joint', 'documentary_basis_gap_disclosures'),
+    'time_applicability_unknown': ('tail-dates', 'tail-baseline', 'coverage_disclosures'),
+    'roles_incomplete': ('mid-role', 'mid-ancestor', 'evaluator_overlap_disclosures'),
+    'externality_unestablished': ('mid-gap', 'mid-internal', 'externality_assessment_disclosures'),
+    'cohort_anchor_missing': ('minimal', 'mid-fraction', 'stage_member_partition'),
+    'cohort_anchor_ambiguous': ('reg-ambiguous', 'mid-fraction', 'stage_member_partition'),
+    'cohort_universe_unestablished': ('mid-repeat', 'mid-fraction', 'stage_member_partition'),
+    'stage_classification_unresolved': ('mid-use', 'mid-fraction', 'stage_occurrence_fraction'),
+    'transition_baseline_unestablished': ('mid-missing', 'mid-fraction', 'cohort_transition_completion_interval'),
+    'route_not_recorded': ('tail-absent', 'tail-direct', 'correction_route_disclosures'),
+    'authority_unestablished': ('tail-limited', 'tail-baseline', 'correction_route_disclosures'),
+    'authority_inapplicable': ('tail-dates', 'tail-baseline', 'correction_route_disclosures'),
+    'change_evidence_missing': ('tail-bad', 'tail-two', 'correction_case_disclosures'),
+    'before_after_unresolved': ('tail-bad', 'tail-two', 'correction_case_disclosures'),
+    'context_withheld_or_unavailable': ('mid-label-gap', 'mid-family', 'evaluator_overlap_disclosures'),
+    'no_applicable_subject': ('mid-use', 'mid-fraction', 'cohort_transition_fraction'),
+    'completion_interval_not_needed': ('mid-fraction', 'mid-use', 'stage_occurrence_completion_interval'),
+}
+_DORMANT_REASONS = ('outside_v01', 'analysis_not_selected', 'comparison_scope_mismatch')
+_STOP_REASONS = ('input_not_accepted', 'resource_limit_reached', 'execution_failed')
+
+# Validation §14.3. Witness inputs are literal source IDs; only the listed
+# evidentiary form and narrow associations are expected for each finite case.
+_FINDING_BRANCHES = {
+    'shared_origin_witness': ('two-seeds', 'positive_witness', (1,), ('e', 'f', 'O', 'x', 'y')),
+    'citation_path_witness': ('reg-joint', 'positive_witness', (2,), ('r-cites',)),
+    'transformation_path_witness': ('reg-joint', 'positive_witness', (2,), ('r-derived_from',)),
+    'model_mediated_derivation_witness': ('reg-joint', 'positive_witness', (4,),
+                                          ('r-generated_by', 'r-derived_from', 'model')),
+    'view_cycle_witness': ('mid-loop', 'positive_witness', (5,), ('model', 'left')),
+    'assurance_loop_limitation': ('reg-pointer', 'qualification_gap', (5,), ('r-cites', 'support')),
+    'evaluator_overlap_witness': ('mid-ancestor', 'positive_witness', (6,), ('evaluation', 'model3')),
+    'family_label_match': ('mid-family', 'attributed_observation', (6,), ('evaluation', 'model2')),
+    'provenance_gap': ('unqualified', 'qualification_gap', (8,), ('e', 'origin')),
+    'verification_scope_limitation': ('reg-joint', 'qualification_gap', (9,), ('a-classification',)),
+    'independence_record_conflict': ('contrary', 'recorded_conflict', (), ('comparison', 'second')),
+    'correction_dependency_witness': ('reg-control', 'positive_witness', (10,), ('target-owner', 'channel')),
+    'correction_route_limitation': ('tail-dates', 'qualification_gap', (10, 11), ('channel',)),
+    'case_handling_disclosure': ('tail-two', 'attributed_observation', (11,), ('submission',)),
+    'linked_change_disclosure': ('tail-two', 'attributed_observation', (), ('submission', 'change')),
+    'downstream_change_undocumented': ('tail-bad', 'qualification_gap', (11,), ('submission',)),
+    'externality_stage_limitation': ('mid-gap', 'qualification_gap', (12,), ('ext',)),
+    'recorded_stage_exclusion': ('mid-fraction', 'attributed_observation', (14,), ('H7-EF', 'H7-PS-F')),
+    'anomaly_or_contestation_disclosure': ('reg-joint', 'attributed_observation', (), ('anomaly',)),
+    'attributed_external_observation': ('mid-role', 'attributed_observation', (), ('evaluation',)),
+    'scoped_no_witness': ('reg-closed', 'bounded_absence_under_declared_coverage', (), ('coverage', 'channel')),
+    'recorded_data_conflict': ('mid-multi', 'recorded_conflict', (), ('yes-B', 'no-B')),
+}
+_OBSERVATION_BRANCHES = {
+    'positive_witness': 'citation_path_witness',
+    'no_witness_in_examined_view': 'scoped_no_witness',
+    'bounded_absence_under_declared_coverage': 'scoped_no_witness',
+    'attributed_observation': 'family_label_match',
+    'qualification_gap': 'assurance_loop_limitation',
+    'recorded_conflict': 'recorded_data_conflict',
+}
+
+
+def _registry_contract(item, shape, member):
+    # N01 checks both the closed structural schema and the independent Python
+    # component boundary. No component-only sample counts as a public trigger.
+    contract = _module('tests/contract/test_report_contract.py')
+    contract.assert_component(item, shape)
+    changed = copy.deepcopy(item)
+    changed[member] = 'UNREGISTERED_' + item[member]
+    contract.reject_component(changed, shape)
+
+
+@pytest.mark.parametrize('code', sorted(_PC_BRANCHES))
+def test_public_prerequisite_scope(code, reports):
+    case, field = _PC_BRANCHES[code]
+    doc = reports(case)
+    rows = _rows(doc, field)
+    if code == 'PC18':
+        rows = [_mid_target(doc, field, 'H7-COV-SEL')]
+    assert rows
+    for result in rows:
+        checks = [_lookup(doc, 'checks', key) for key in result['check_refs']]
+        selected = [c for c in checks if c['check_id'] == code]
+        assert len(selected) == 1
+        check = selected[0]
+        assert check['scope_ref'] == result['scope_ref']
+        assert check['state'] == 'met' and check['note'].strip()
+        _registry_contract(check, 'PrerequisiteCheck', 'check_id')
+
+
+def _registry_stop(code, monkeypatch):
+    public = _module('tests/integration/test_public_audit.py')
+    if code == 'input_not_accepted':
+        doc = public._assert_complete_formats(audit_bundle({}))
+        assert doc['input_validation']['state'] == 'rejected'
+        assert doc['run']['processing_state'] == 'rejected'
+    else:
+        from source_integrity_toolkit import AuditAbort
+        from source_integrity_toolkit.runtime import boundary
+
+        def stop(prepared, plan, budget):
+            if code == 'resource_limit_reached':
+                budget.charge(budget.remaining + 1)
+            raise RuntimeError('fictional execution fault')
+
+        monkeypatch.setattr(boundary, '_complete_analysis', stop)
+        if code == 'resource_limit_reached':
+            with pytest.raises(AuditAbort) as stopped:
+                audit_bundle(_minimal())
+            error = stopped.value
+            assert (error.reason_code, error.input_validation_state) == (code, 'accepted')
+            assert (error.processing_state, error.publication_state) == ('interrupted', 'not_published')
+            assert not hasattr(error, 'report')
+            return
+        doc = public._assert_complete_formats(audit_bundle(_minimal()))
+        assert doc['input_validation']['state'] == 'accepted' and doc['run']['processing_state'] == 'failed'
+    for key in ('results', 'checks', 'scopes', 'populations', 'basis_index', 'capabilities',
+                'observability_domains', 'findings'):
+        assert doc[key] == []
+    assert {r['code'] for r in doc['reasons']} == {code}
+    for reason in doc['reasons']:
+        assert reason['classification'] == 'execution' and reason['scope_ref'] is None
+        assert not reason['affected_result_refs'] and not reason['input_refs']
+        _registry_contract(reason, 'Reason', 'code')
+
+
+@pytest.mark.parametrize('code', (*_REASON_BRANCHES, *_DORMANT_REASONS, *_STOP_REASONS))
+def test_public_reason_branch(code, reports, monkeypatch):
+    if code in _REASON_BRANCHES:
+        case, control, field = _REASON_BRANCHES[code]
+        doc = reports(case)
+        matched = [(result, reason) for result in _rows(doc, field) for reason in doc['reasons']
+                   if reason['code'] == code and reason['id'] in result['reason_refs']]
+        assert matched
+        # Case-specific categories only, never a global code-to-class rule.
+        expected = 'evidence_gap'
+        if code in ('dimension_not_selected', 'completion_interval_not_needed', 'no_applicable_subject'):
+            expected = 'structural_inapplicability'
+        if code == 'premise_disputed':
+            expected = 'conflict'
+        for result, reason in matched:
+            assert reason['classification'] == expected and reason['detail'].strip()
+            assert reason['scope_ref'] == result['scope_ref']
+            assert result['id'] in reason['affected_result_refs']
+            _registry_contract(reason, 'Reason', 'code')
+        other = reports(control)
+        rows = _rows(other, field)
+        if code in ('transition_baseline_unestablished', 'no_applicable_subject'):
+            rows = [_mid_target(other, field, 'H7-COV-SEL')]
+        assert rows and all(code not in _codes(other, r) for r in rows)
+        return
+    reference = reports('reference')
+    assert code not in {r['code'] for r in reference['reasons']}
+    if code in _STOP_REASONS:
+        _registry_stop(code, monkeypatch)
+        if code != 'resource_limit_reached':
+            return
+    sample = _module('tests/contract/test_report_contract.py').component_examples()['Reason']
+    sample['code'] = code
+    if code == 'resource_limit_reached':
+        sample.update(classification='execution', scope_ref=None, affected_result_refs=[], input_refs=[])
+    elif code in _DORMANT_REASONS:
+        sample['classification'] = 'release_boundary'
+        for case in ('minimal', 'mid-ancestor', 'reg-joint'):
+            doc = reports(case)
+            assert {c['diagnostic_id'] for c in doc['capabilities']} == {f'SIT-M{i:03d}' for i in range(1, 16)}
+            assert {r['field_key'] for r in doc['results']} == {row[0] for row in _FIELD.values()}
+            assert code not in {r['code'] for r in doc['reasons']}
+            assert any('detection' in limit for limit in doc['release_limits'])
+    _registry_contract(sample, 'Reason', 'code')
+
+
+def _registry_findings(doc, code, kind, inputs):
+    return [f for f in doc['findings'] if f['condition_code'] == code and f['observation_kind'] == kind
+            and set(inputs) <= set(_ids(f['witness']['input_refs']))]
+
+
+@pytest.mark.parametrize('code', tuple(_FINDING_BRANCHES))
+def test_public_finding_condition(code, reports):
+    case, kind, threats, inputs = _FINDING_BRANCHES[code]
+    doc = reports(case)
+    rows = _registry_findings(doc, code, kind, inputs)
+    assert rows
+    for finding in rows:
+        assert set(finding['threat_family_refs']) == {f'SIT-TH{t:03d}' for t in threats}
+        assert finding['statement'].strip() and finding['interpretation_limit'].strip()
+        assert _scope(doc, finding)['inquiry_ref'] == doc['capabilities'][0]['inquiry_ref']
+        if code == 'independence_record_conflict':
+            assert 'second' in _ids(finding['contrary_input_refs'])
+        _registry_contract(finding, 'Finding', 'condition_code')
+    control = {'shared_origin_witness': 'reference', 'evaluator_overlap_witness': 'mid-family', 'family_label_match': 'mid-case',
+               'view_cycle_witness': 'mid-ancestor', 'assurance_loop_limitation': 'reg-joint',
+               'externality_stage_limitation': 'mid-internal', 'recorded_stage_exclusion': 'mid-single',
+               'correction_route_limitation': 'tail-baseline', 'downstream_change_undocumented': 'tail-two',
+               'independence_record_conflict': 'strong', 'recorded_data_conflict': 'mid-fraction',
+               'scoped_no_witness': 'tail-absent'}.get(code, 'minimal')
+    assert not _registry_findings(reports(control), code, kind, inputs)
+
+
+@pytest.mark.parametrize('kind', tuple(_OBSERVATION_BRANCHES))
+def test_public_observation_kind(kind, reports):
+    code = _OBSERVATION_BRANCHES[kind]
+    case, _, _, inputs = _FINDING_BRANCHES[code]
+    if kind == 'no_witness_in_examined_view':
+        case = 'tail-absent'
+    doc = reports(case)
+    rows = _registry_findings(doc, code, kind, inputs)
+    assert rows
+    for finding in rows:
+        _registry_contract(finding, 'Finding', 'observation_kind')
+        if code == 'scoped_no_witness':
+            assert finding['population_refs'] and not finding['threat_family_refs']
+            assert 'coverage' in _ids(_scope(doc, finding)['coverage_refs'])
+            components = finding['witness']['components']
+            assert components and all(c['kind'] != 'path' for c in components)
+            coverage = _mid_fields(_one(doc, 'correction_route_disclosures'))['coverage']['native_record']
+            status = 'complete_for_scope' if kind == 'bounded_absence_under_declared_coverage' else 'partial'
+            assert coverage['data']['details']['state'] == status

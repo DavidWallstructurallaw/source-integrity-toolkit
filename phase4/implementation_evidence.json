@@ -8213,5 +8213,93 @@
     ],
     "reason": "Bounded stable bottom-up merges use known runs, check identifiers are grouped before full result keys, exact immutable reference fragments are reused within assembly, and trusted tuples are captured without a second mutable tree. Shape and reference passes share only immutable member lookups.",
     "checks": "216 tests across N02 assembly, N03 identity and report resource limits passed. Includes stable tie handling across odd runs, reference bytes, mutation rejection and interruption. Shared and multi-origin companions are run through the complete public path."
+  },
+  "w09b_final_validation": {
+    "unit": "P4-W09",
+    "scope": "In-memory field and registry verification, local Python only. The product tree identifies the exact parent; only N07, D04 and this evidence change at this checkpoint.",
+    "product_commit": "f1992de2a0d83f26b03d02d6a2480756ab6cddee",
+    "product_tree": "165d74f13c2417101f1a447d7bfe3ed715f1099a",
+    "python": "3.12.16",
+    "n07_sha256": "13d2ace017c899cbc88d9aa0ed6676a5e1cc49ec0d03f5a9c36e82935b91685a",
+    "receipts": [
+      {
+        "suite": "final0",
+        "passed": 130,
+        "seconds": 202.262,
+        "junit_sha256": "ca061182c86cb8af50658e9d0958eae23d94289e8d7555090066d9c1b3eff473",
+        "selection_sha256": "85c5279abc547b4380a49bad6b3e3155a245204aba60cf95dba28c0488ab91c1"
+      },
+      {
+        "suite": "final1",
+        "passed": 79,
+        "seconds": 229.274,
+        "junit_sha256": "a8a50fa0ed7276916319ac26eb861a928d0ea7e6887f1dd39611bf920a4732fd",
+        "selection_sha256": "d015caab45ad46ecc20f844124ce14610a013d8632aeed5848f0b596e3adac03"
+      },
+      {
+        "suite": "final2",
+        "passed": 89,
+        "seconds": 199.974,
+        "junit_sha256": "c3ef1467991fd9bac3cc3c9943900f6d40dde42a9b50eba4ba2ac70b9e25ee5a",
+        "selection_sha256": "3dae7023d0703fe1b6c34de414dbd4f8e462cde49407ee26ad72cb11408ae7a2"
+      },
+      {
+        "suite": "final3",
+        "passed": 22,
+        "seconds": 120.645,
+        "junit_sha256": "bdac2ba858a17e17f2462c0f6fc259c430340d0804bd8cbcb5684ee36976491b",
+        "selection_sha256": "9c2dc6b7bebc0112a07d45b9598ba4cb9e6732fa102cebbf59922c8455254cf3"
+      },
+      {
+        "suite": "herofinal",
+        "passed": 4,
+        "seconds": 49.687,
+        "junit_sha256": "d07e43f0e0f7b32ddc79e03631309385725501b0c43fb0d7cf7dae3a7e4d962e"
+      },
+      {
+        "suite": "nativefinal",
+        "passed": 9,
+        "seconds": 1.088,
+        "junit_sha256": "86bc56f58554c15985b0e7144f4226beb16880d866b8084f0ac90d6215c7e646"
+      },
+      {
+        "suite": "apifinal",
+        "passed": 32,
+        "seconds": 12.432,
+        "junit_sha256": "b003a58c778d0d6e7d612bd595961b67d637f8066b6488fd3069a70cf924fc5c"
+      }
+    ],
+    "unique_N07_nodes": 320,
+    "by_test": {
+      "test_public_field_obligation": 228,
+      "test_public_finding_condition": 22,
+      "test_public_observation_kind": 6,
+      "test_public_prerequisite_scope": 24,
+      "test_public_reason_branch": 40
+    },
+    "original_H7_stops": 4,
+    "coverage_sha256": "2e9f93e1c78100de07479115a3440d53db1544e9714c8e054e4f0fd531c794a4",
+    "execution": "PYTHONPATH=src PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -Bu -m pytest -p no:cacheprovider -v @<selection.txt> --junitxml=<suite.xml>. Four disjoint node lists by case locality. Each list matched its JUnit tests exactly, no duplicate, skipped, failed or errored nodes. The 320 nodes can also be selected by running tests/contract/test_public_report_obligations.py in full.",
+    "field_assertions": "57 fields x positive, negative, missing and boundary. All public baselines exercise audit_bundle with unchanged input, independent schema, compact JSON, decoded Markdown, reference and case assertions. 49 single-property mutants rejected only after baseline acceptance; 8 distinct input deltas. Earlier runs are checkpoints, never additive.",
+    "registry": "24 scoped checks; 34 analytical reasons with negative controls, 3 execution contracts (including no-report abort), 3 interface-only prohibitions. All 22 conditions and six observation kinds. Two-seed sharing, two unallocated origins and reversed time now have completed positive public cases. D04 links all 26 shared families and 35 trace scopes to finite assertions, not full governing clauses.",
+    "adjacent": "Separate 9 native outcome component checks and 32 option, immutability, caching and refusal controls. Four unchanged H7 inputs passed their original stop controls again (accepted, interrupted, resource_limit_reached; no partial delivery). No full H7 completion. Earlier first-cause details in w09b_inventory_batch.",
+    "prior_failures": "V02 stale pre-activation probe repaired under W01; M014 and comparison-trace test assumptions corrected and rerun. VF049-B superseded by the four review controls and the final exact rerun. N01 shape01 hit current_product_boundary_failed in the combined run; shape02 and the isolated boundary rerun shape03 passed separately. No claim of a full suite or hosted pass.",
+    "additional_probes": [
+      {
+        "input": "w09b-tail-denied.json",
+        "sha256": "1bba9259ff8741515a42d81797e94f083bac6636ec65cdf4a75bc0ebc6b93cc5",
+        "admission": "accepted",
+        "processing": "failed",
+        "code": "execution_failed"
+      },
+      {
+        "input": "w09b-mid-census.json",
+        "sha256": "a5d5e6da6fb418dbe68ce8a97cd3d183cb4361261022f27131939c816b8e7fe6",
+        "admission": "accepted",
+        "processing": "failed",
+        "code": "execution_failed"
+      }
+    ],
+    "open_issue": "These two out-of-matrix denied propagates_to probes still fail on the product above. See w09b_stages_and_corrections. No coverage credit. P3-W12 analysis/findings.py is frozen; a narrow plan revision under PHASE_4_PLAN.md §9 is required before repair. W10, installed acceptance, file/CLI and release remain open."
   }
 }
