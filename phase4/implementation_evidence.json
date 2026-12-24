@@ -7945,5 +7945,12 @@
       }
     }
   },
-  "historical_top_level_scope": "All pre-existing checkpoint changes, validation, package_boundary, failures, remaining, unchanged_boundaries, timestamps, publication note and original-owner repair fields retain their original historical scope. Current W08 facts are in w08_checkpoint; no previous record is recursively copied or erased."
+  "historical_top_level_scope": "All pre-existing checkpoint changes, validation, package_boundary, failures, remaining, unchanged_boundaries, timestamps, publication note and original-owner repair fields retain their original historical scope. Current W08 facts are in w08_checkpoint; no previous record is recursively copied or erased.",
+  "w09a_w08_collection_repair": {
+    "base": "7102222dc62461ce44d3a32c46f1a947b4baea59",
+    "owner": "P4-W08 N14/D05",
+    "failure": "Run 40273272046 failed in the current verification matrix. Reproduced locally: 10107 nodes; only tests/integration/test_public_installed_runtime.py was absent among 86 files (current_test_file_omitted).",
+    "change": "Exercise the generated installed witness's independent byte comparison against the W02 reference and reject truncation in either format, a changed report ID and a removed Reason details marker. The existing installed invocations still use the same checks.",
+    "verification": "Python 3.12: the initial negative test caught its own unchanged escaped marker; corrected to actual line feeds and reran (1 passed). Five-scope collection: 10108 distinct nodes, all 86 files, current_collection passed. No workflow, gate or runtime change; neither full suite nor hosted success claimed."
+  }
 }

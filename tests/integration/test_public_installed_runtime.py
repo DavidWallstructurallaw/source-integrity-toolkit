@@ -124,6 +124,15 @@ def _public_markdown(document):
     return text.encode('utf-8')
 
 
+def _public_encoding_pair(document, json_raw, markdown_raw):
+    json_expected = (_public_json(document) + '\n').encode('utf-8')
+    markdown_expected = _public_markdown(document)
+    assert type(json_raw) is type(markdown_raw) is bytes
+    assert json_raw == json_expected and markdown_raw == markdown_expected
+    assert json.loads(json_raw) == document
+    return json_expected, markdown_expected
+
+
 def _public_witness(source, expected):
     before = copy.deepcopy(source)
     input_bytes = json.dumps(source, sort_keys=True, separators=(',', ':')).encode('utf-8')
@@ -171,11 +180,7 @@ def _public_witness(source, expected):
         assert row['result_state'] == 'unavailable' and row['value'] is None
         assert expected['unavailable_reason'] in {reasons[ref]['code'] for ref in row['reason_refs']}
     json_raw, markdown_raw = report.to_json_bytes(), report.to_markdown_bytes()
-    json_expected = (_public_json(document) + '\n').encode('utf-8')
-    markdown_expected = _public_markdown(document)
-    assert type(json_raw) is type(markdown_raw) is bytes
-    assert json_raw == json_expected and markdown_raw == markdown_expected
-    assert json.loads(json_raw) == document
+    json_expected, markdown_expected = _public_encoding_pair(document, json_raw, markdown_raw)
     assert expected['excluded_canary'].encode() not in json_raw + markdown_raw
     for unused in range(3):
         assert report.to_json_bytes() is json_raw and report.to_markdown_bytes() is markdown_raw
@@ -212,9 +217,32 @@ def _public_witness(source, expected):
 def public_script():
     imports = ('import copy,hashlib,json,re\nfrom collections.abc import Mapping\n'
                'from decimal import Decimal,localcontext,ROUND_HALF_UP\n')
-    functions = (_public_plain, _public_json, _public_markdown, _public_witness)
+    functions = (_public_plain, _public_json, _public_markdown, _public_encoding_pair, _public_witness)
     return imports + 'PUBLIC_ROOTS = ' + repr(PUBLIC_ROOTS) + '\n' + '\n'.join(
         inspect.getsource(function) for function in functions) + '\n'
+
+
+def test_installed_public_encoding_pair_rejects_incomplete_and_altered_bytes():
+    import pytest
+
+    namespace = {}
+    exec(public_script(), namespace)
+    check_pair = namespace['_public_encoding_pair']
+    golden = Path(__file__).resolve().parents[1] / 'golden'
+    raw = (golden / 'phase4_reference_report.json').read_bytes()
+    markdown = (golden / 'phase4_reference_report.md').read_bytes()
+    document = json.loads(raw)
+    assert check_pair(document, raw, markdown) == (raw, markdown)
+    for bad_json, bad_markdown in (
+        (raw[:-1], markdown),
+        (raw.replace(b'SIT-RPT-000001', b'SIT-RPT-000002', 1), markdown),
+        (raw, markdown[:-1]),
+        (raw, markdown.replace(b'Reason details\n\n', b'', 1)),
+    ):
+        assert (bad_json, bad_markdown) != (raw, markdown)
+        with pytest.raises(AssertionError):
+            check_pair(document, bad_json, bad_markdown)
+    assert check_pair(document, raw, markdown) == (raw, markdown)
 
 
 def additional_installed_public_witnesses(work, distributions, modules):
