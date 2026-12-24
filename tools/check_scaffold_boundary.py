@@ -18,6 +18,7 @@ import re
 import stat
 import subprocess
 import xml.etree.ElementTree as ET
+from functools import cache
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
@@ -663,14 +664,21 @@ def current_commit_metadata(root, commits):
 def _current_snapshot(root, commit):
     """Parse hash-verified tree objects, never trust a pretty tree listing."""
     require(_current_oid(commit), "current_invalid_commit")
-    root_tree = current_commit_metadata(root, [commit])[commit]["tree"]
-    pending, result, directories = [("", root_tree)], {}, set()
+    return _current_snapshots(root, current_commit_metadata(root, [commit]))[commit]
+
+
+def _current_snapshots(root, metadata):
+    """Batch by depth, but expand every path in each verified commit tree."""
+    pending = [(commit, "", meta["tree"]) for commit, meta in metadata.items()]
+    snapshots = {commit: {} for commit in metadata}
+    directories = set()
     while pending:
-        objects = _current_objects(root, sorted({oid for prefix, oid in pending}), "tree")
+        objects = _current_objects(root, sorted({oid for _, _, oid in pending}), "tree")
         following = []
-        for prefix, oid in pending:
-            require(prefix not in directories, "current_duplicate_tree_path")
-            directories.add(prefix)
+        for commit, prefix, oid in pending:
+            result = snapshots[commit]
+            require((commit, prefix) not in directories, "current_duplicate_tree_path")
+            directories.add((commit, prefix))
             raw, offset, names = objects[oid], 0, set()
             require(raw or prefix, "current_empty_or_malformed_tree")
             while offset < len(raw):
@@ -685,14 +693,14 @@ def _current_snapshot(root, commit):
                 path = prefix + name
                 offset = end + 21
                 if mode == b"40000":
-                    following.append((path + "/", child))
+                    following.append((commit, path + "/", child))
                 else:
                     require(mode in (b"100644", b"100755") and path not in result,
                             "current_non_regular_tree_entry")
                     result[path] = (mode.decode("ascii"), child)
         pending = following
-    require(result, "current_empty_or_malformed_tree")
-    return result
+    require(all(snapshots.values()), "current_empty_or_malformed_tree")
+    return snapshots
 
 
 def current_authority(root):
@@ -802,6 +810,10 @@ def _current_retained_parts(path, raw, stage):
 
 def current_scope(baseline, actual, read_blob, stage=1, *, repaired=False):
     """Cumulative path/byte ceiling; per-commit ownership is checked separately."""
+    _check_scope(baseline, actual, read_blob, stage, repaired, current_live_issues, _current_retained_parts)
+
+
+def _check_scope(baseline, actual, read_blob, stage, repaired, live_issues, retained_parts):
     current_active(stage)
     allowed = frozenset().union(*(P4_UNIT_PATHS[n] for n in range(1, stage + 1)))
     require(all(_current_path(p) for p in actual), "current_path_alias")
@@ -833,13 +845,13 @@ def current_scope(baseline, actual, read_blob, stage=1, *, repaired=False):
         path = "src/" + PACKAGE + "/" + relative
         if actual[path] != baseline[path]:
             raw = read_blob(actual[path][1])
-            require(len(raw) <= 262144 and not current_live_issues(relative, raw.decode("utf-8"), stage),
+            require(len(raw) <= 262144 and not live_issues(relative, raw.decode("utf-8"), stage),
                     "current_product_boundary_failed")
     for path in ("tests/security/test_preparation_inertness.py", "tests/contract/test_phase2_transition.py",
                  "tests/integration/test_analytical_installed_runtime.py"):
         if actual[path] != baseline[path]:
-            require(_current_retained_parts(path, read_blob(baseline[path][1]), stage) ==
-                    _current_retained_parts(path, read_blob(actual[path][1]), stage), "current_mixed_semantics_changed")
+            require(retained_parts(path, read_blob(baseline[path][1]), stage) ==
+                    retained_parts(path, read_blob(actual[path][1]), stage), "current_mixed_semantics_changed")
     expected_plan = P4_REVISED_PLAN_SHA256 if repaired else P4_PLAN_SHA256
     require(hashlib.sha256(read_blob(actual[P4_PLAN][1])).hexdigest() == expected_plan,
             "current_approved_plan_changed")
@@ -861,12 +873,15 @@ def current_history(root, base, head, authority=None):
     require(bool(commits) and all(_current_oid(c) for c in commits) and len(set(commits)) == len(commits),
             "current_empty_or_malformed_history")
     metadata = current_commit_metadata(root, commits)
-    snapshots, stages, rows = {P4_ACCEPTED_HEAD: baseline}, {P4_ACCEPTED_HEAD: 0}, []
+    snapshots = _current_snapshots(root, metadata)
+    missing = {oid for tree in snapshots.values() for _, oid in tree.values()} - set(known_blobs)
+    known_blobs.update(_current_objects(root, sorted(missing), "blob"))
+    snapshots[P4_ACCEPTED_HEAD] = baseline
+    stages, rows = {P4_ACCEPTED_HEAD: 0}, []
     repaired = set()
-    def read_blob(oid):
-        if oid not in known_blobs:
-            known_blobs.update(_current_objects(root, [oid], "blob"))
-        return known_blobs[oid]
+    # Only pure source analyses keyed by path, exact content and stage are
+    # shared inside this history walk. No checkout or edge verdict is cached.
+    live_issues, retained_parts = cache(current_live_issues), cache(_current_retained_parts)
     for commit in commits:
         meta = metadata[commit]
         parents = meta["parents"]
@@ -876,15 +891,14 @@ def current_history(root, base, head, authority=None):
         previous = max(stages[p] for p in parents)
         require(owner <= previous + 1, "current_unit_out_of_order")
         stage = max(previous, owner)
-        actual = _current_snapshot(root, commit)
-        missing = sorted({row[1] for row in actual.values()} - set(known_blobs))
-        known_blobs.update(_current_objects(root, missing, "blob"))
+        actual = snapshots[commit]
         transition = parents == [P4_REPAIR_PARENT]
         if transition:
             require(owner == 1 and previous == 9, "current_findings_repair_owner")
         if transition or repaired.intersection(parents):
             repaired.add(commit)
-        current_scope(baseline, actual, read_blob, stage, repaired=commit in repaired)
+        _check_scope(baseline, actual, known_blobs.__getitem__, stage, commit in repaired,
+                     live_issues, retained_parts)
         edges = []
         for parent in parents:
             before = snapshots[parent]
@@ -900,7 +914,7 @@ def current_history(root, base, head, authority=None):
                     require(path in P4_UNIT_PATHS[owner] or (transition and path in P4_REPAIR_BLOBS),
                             "current_unit_path_not_allowed")
             edges.append({"parent": parent, "changed_paths": changed, "inherited_paths": inherited})
-        snapshots[commit], stages[commit] = actual, stage
+        stages[commit] = stage
         rows.append({"commit": commit, **meta, "unit": unit, "owner_unit": unit, "activation_stage": stage,
                      "parent_changes": edges,
                      "changed_from_anchor": sorted(p for p in set(actual) | set(baseline)
@@ -940,12 +954,8 @@ def current_risk(root, base, head, authority=None):
     head_ancestors, base_ancestors = ancestors(head), ancestors(base)
     require(base in head_ancestors, "current_risk_base_not_ancestor")
     included = head_ancestors - base_ancestors
-    snapshots = {P4_ACCEPTED_HEAD: authority[0]}
-
     def snapshot(commit):
-        if commit not in snapshots:
-            snapshots[commit] = _current_snapshot(root, commit)
-        return snapshots[commit]
+        return authority[0] if commit == P4_ACCEPTED_HEAD else _current_snapshot(root, commit)
 
     def changed(left, right):
         return sorted(path for path in set(left) | set(right)
@@ -956,11 +966,11 @@ def current_risk(root, base, head, authority=None):
     for row in rows:
         if row["commit"] not in included:
             continue
-        actual, parents = snapshot(row["commit"]), []
-        for parent in row["parents"]:
-            paths = changed(snapshot(parent), actual)
+        parents = []
+        for edge in row["parent_changes"]:
+            paths = edge["changed_paths"]
             all_paths.update(paths)
-            parents.append({"parent": parent, "changed_paths": paths})
+            parents.append({"parent": edge["parent"], "changed_paths": paths})
         changes.append({"commit": row["commit"], "tree": row["tree"], "parents": parents})
     require(set(net) <= all_paths, "current_incomplete_risk_changes")
     if all_paths - P4_DOCUMENTATION_PATHS:
@@ -1028,8 +1038,10 @@ def current_checkout(root, head, authority=None, *, require_clean=True, stage=No
                         if snapshot.get(path) != committed.get(path)), "current_unit_path_not_allowed")
     if require_clean:
         require(index == committed and actual == committed, "current_dirty_checkout")
+    fixed = set(P4_REPAIR_BLOBS) if repaired else set()
     return {"tracked_files": len(index), "worktree_files": len(actual),
-            "clean": index == committed == actual, "frozen_files": len(set(baseline) - P4_PATHS)}
+            "clean": index == committed == actual, "frozen_files": len(set(baseline) - P4_PATHS - fixed),
+            "refrozen_files": sorted(fixed)}
 
 
 def current_live_issues(path, source, stage=1):
