@@ -493,6 +493,13 @@ def test_current_module_ceiling_and_protected_slots(case, code, current_stage):
     elif case == "public_report":
         path = "api.py"
         sources[path] = b'def audit_bundle(x):\n    return {"report_kind": "audit_report"}\n'
+        if current_stage >= ACTIVATION[path]:
+            # The same replacement is still forbidden: it removes audit_file.
+            # Preserve the pre-activation control and probe effects on the live API.
+            assert (path, code) in guard.current_module_issues(sources, stage=ACTIVATION[path] - 1)
+            effect = 'def audit_bundle(x):\n    return open("x")\n'
+            assert "forbidden_effect" in guard.current_live_issues(path, effect, stage=current_stage)
+            code = "accepted_audit_file_changed"
     elif case == "syntax": sources[path] = b"def (\n"
     elif case == "encoding": sources[path] = b"\xff"
     else:
