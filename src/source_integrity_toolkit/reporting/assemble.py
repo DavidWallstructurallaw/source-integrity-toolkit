@@ -36,6 +36,12 @@ class _WitnessLinks:
     result_ref: object
 
 
+@dataclass(frozen=True, slots=True, repr=False, eq=False)
+class _CheckLinks:
+    """Already registered checks, awaiting semantic or final-ID ordering."""
+    refs: tuple
+
+
 def _require(ok):
     _c._report_require(ok)
 
@@ -148,6 +154,8 @@ def _groups(entries, port):
     """Group equal finite keys after one stable sort, without hashing bodies."""
     port.charge(len(entries) + 1)
     if len(entries) < 2:
+        # Visit the pair, retain both fields and create the pair and inner list.
+        port.charge(5 * len(entries))
         return [(key, [item]) for key, item in entries]
     port.charge(2 * len(entries) + 1)
     order = _sort([(key, i) for i, (key, _) in enumerate(entries)], port)
@@ -222,32 +230,50 @@ class _AssemblyKeys:
 
 
 def _j_key(value, keys):
-    """J of an ID-free semantic key, never an exported report encoding."""
+    """One J copy of an ID-free semantic key, never a report encoding."""
     port = keys.port
     port.charge(1)
+    pieces = []
+    _j_parts(value, keys, pieces)
+    port.charge(2 * len(pieces) + 1)
+    length = sum(len(part) for part in pieces)
+    _byte_work(port, length, len(pieces) + 1)
+    result = b''.join(pieces)
+    port.check()
+    return result
+
+
+def _j_parts(value, keys, pieces):
+    """Append paid token references; no intermediate container copies."""
+    port = keys.port
+    port.charge(2)
     if type(value) is str:
-        return keys.scalar(value)
-    if value is None or type(value) is bool:
-        return _j_scalar(value, port)
-    if type(value) is int:
+        pieces.append(keys.scalar(value))
+    elif value is None or type(value) is bool:
+        pieces.append(_j_scalar(value, port))
+    elif type(value) is int:
         _require(-9007199254740991 <= value <= 9007199254740991)
         _byte_work(port, 17, 3)
-        return str(value).encode('ascii')
-    if type(value) is tuple:
-        pieces = [_j_key(child, keys) for child in value]
-        port.charge(len(pieces) + 2)
-        length = sum(len(part) for part in pieces) + len(pieces) + 2
-        _byte_work(port, length, len(pieces) + 2)
-        return b'[' + b','.join(pieces) + b']'
-    _require(type(value) is dict)
-    names = _sort(list(value), port)
-    pieces = []
-    for name in names:
-        port.charge(3)
-        pieces.append(keys.scalar(name) + b':' + _j_key(value[name], keys))
-    length = sum(len(part) for part in pieces) + len(pieces) + 2
-    _byte_work(port, length, len(pieces) + 2)
-    return b'{' + b','.join(pieces) + b'}'
+        pieces.append(str(value).encode('ascii'))
+    elif type(value) is tuple:
+        port.charge(2 * len(value) + 1)
+        pieces.append(b'[')
+        for index, child in enumerate(value):
+            if index:
+                pieces.append(b',')
+            _j_parts(child, keys, pieces)
+        pieces.append(b']')
+    else:
+        _require(type(value) is dict)
+        port.charge(5 * len(value) + 1)
+        pieces.append(b'{')
+        for index, name in enumerate(_sort(list(value), port)):
+            if index:
+                pieces.append(b',')
+            pieces.append(keys.scalar(name))
+            pieces.append(b':')
+            _j_parts(value[name], keys, pieces)
+        pieces.append(b'}')
 
 
 def _input(ref, port):
@@ -495,7 +521,7 @@ class _Assembly:
             'scope_ref': value.ref.scope, 'population_refs': self.ordered(value.population_refs),
             'execution_state': value.execution_state, 'result_state': value.result_state,
             'result_origin': value.result_origin, 'value_kind': value.value_kind,
-            'value': self.value(value), 'check_refs': self.ordered(value.check_refs),
+            'value': self.value(value), 'check_refs': _CheckLinks(value.check_refs),
             'basis_refs': self.ordered(value.basis_refs),
             'witness_refs': _WitnessLinks(value.witness_refs, value.ref),
             'reason_refs': self.ordered(value.reason_refs), 'interpretation_limit': value.interpretation_limit})
@@ -542,6 +568,9 @@ class _Assembly:
             return {name: self.semantic(child) for name, child in value.items()}
         if type(value) is _WitnessLinks:
             return tuple(self.keys.anchor(ref) for ref in self.ordered(value.refs))
+        if type(value) is _CheckLinks:
+            # Duplicate slots and tied bodies need the original ID-free order.
+            return self.semantic(self.ordered(value.refs))
         if type(value) is tuple:
             return tuple(self.semantic(child) for child in value)
         if type(value) not in (_r._ResultRef, _r._WitnessRef) and id(value) in self.objects:
@@ -706,6 +735,11 @@ class _Assembly:
             return {key: self.resolve(child, key) for key, child in value.items()}
         if type(value) is _WitnessLinks:
             return self.witness_links(value.refs, value.result_ref)
+        if type(value) is _CheckLinks:
+            # Every check was registered before row naming. Resolve every
+            # occurrence and sort/deduplicate by final ID exactly once.
+            self.port.charge(2 * len(value.refs) + 1)
+            return self.strings([self.resolve_link(ref) for ref in value.refs])
         if type(value) is tuple:
             values = tuple(self.resolve(child) for child in value)
             if name in ('scope_refs', 'population_refs', 'basis_refs', 'check_refs', 'result_refs',
@@ -726,7 +760,7 @@ class _Assembly:
             self.add('capabilities', cap, self.keys.anchor(cap), {
                 'diagnostic_id': cap.family,
                 'inquiry_ref': _r._InputRef('inquiries', cap.inquiry_ref),
-                'scope_refs': scopes, 'check_refs': self.ordered(cap.check_refs),
+                'scope_refs': scopes, 'check_refs': _CheckLinks(cap.check_refs),
                 'result_refs': self.ordered(cap.result_refs),
                 'available_result_refs': self.ordered(cap.available_result_refs),
                 'unavailable_result_refs': self.ordered(cap.unavailable_result_refs),
@@ -865,10 +899,60 @@ def _check_disclosure_sources(result, selected, assembly):
             _require(_compare_key(assembly.keys.anchor(_as_input(chosen, port)),
                                   assembly.keys.anchor(source), port) == 0)
 
+def _check_semantic(value, keys):
+    """Retain all J leaf checks, including tails after a first mismatch."""
+    port = keys.port
+    port.charge(1)
+    if type(value) is str:
+        keys.scalar(value)
+    elif type(value) is int:
+        port.charge(2)
+        _require(-9007199254740991 <= value <= 9007199254740991)
+    elif type(value) is tuple:
+        for child in value:
+            _check_semantic(child, keys)
+    elif type(value) is dict:
+        for name, child in value.items():
+            port.charge(2)
+            keys.scalar(name)
+            _check_semantic(child, keys)
+    else:
+        _require(value is None or type(value) is bool)
+
+
+def _semantic_equal(left, right, port):
+    """Exact J equality: typed leaves, ordered arrays, unordered objects."""
+    port.charge(2)
+    if left is right:
+        return True
+    if type(left) is not type(right):
+        return False
+    if type(left) is tuple:
+        port.charge(2)
+        return len(left) == len(right) and all(
+            _semantic_equal(a, b, port) for a, b in zip(left, right))
+    if type(left) is dict:
+        port.charge(2)
+        if len(left) != len(right):
+            return False
+        missing = object()
+        for name, child in left.items():
+            # Both are freshly projected exact dicts with exact str keys.
+            # Pay the whole key for hashing and a possible equality pass.
+            _byte_work(port, 4 * len(name), 2)
+            _byte_work(port, 8 * len(name), 4)
+            other = right.get(name, missing)
+            if other is missing or not _semantic_equal(child, other, port):
+                return False
+        return True
+    return _compare_key(left, right, port) == 0
+
+
 def _same(left, right, assembly):
-    a, b = _j_key(assembly.semantic(left), assembly.keys), _j_key(assembly.semantic(right), assembly.keys)
-    _byte_work(assembly.port, len(a) + len(b), 1)
-    return a == b
+    a, b = assembly.semantic(left), assembly.semantic(right)
+    _check_semantic(a, assembly.keys)
+    _check_semantic(b, assembly.keys)
+    return _semantic_equal(a, b, assembly.port)
 
 
 def _ref_keys(refs, port):
@@ -1069,11 +1153,12 @@ def _assemble_witnesses(assembly):
                 group = old
                 break
         if group is None:
-            group = {'scope': scope, 'records': [], 'related': [], 'components': [], 'inputs': []}
+            group = {'scope': scope, 'records': [], 'components': [], 'inputs': []}
             groups.append(group)
-        port.charge(len(related) + len(components) + 5)
-        group['records'].append(record)
-        group['related'].extend(related)
+        port.charge(len(components) + 8)
+        # Reuse this exact owner's already checked projection, never another
+        # owner's equal component or its quota credit.
+        group['records'].append((record, related, selected, components))
         group['components'].extend(components)
         group['inputs'].extend(_field(selected, 'input_refs', port))
     for group in groups:
@@ -1109,27 +1194,26 @@ def _assemble_witnesses(assembly):
                 if primary['kind'] == 'path' and _component_matches_path(primary, trace, assembly):
                     selected_components.append(trace)
             supporting, related, input_rows = [], [], []
-            for record in group['records']:
-                selected = assembly.choose('owner', record)
-                actual = tuple(_owner_component(assembly, payload) for payload in record.payload)
-                contributes = any(_same(part, primary, assembly) or
-                    (part['kind'] == 'complete_trace' and
-                     primary['kind'] == 'path' and _component_matches_path(primary, part, assembly))
-                    for part in actual)
-                if contributes:
-                    if any(_same(part, primary, assembly) for part in actual):
+            for record, result_links, selected, actual in group['records']:
+                port.charge(5)
+                direct = any(_same(part, primary, assembly) for part in actual)
+                if direct or any(part['kind'] == 'complete_trace' and
+                        primary['kind'] == 'path' and _component_matches_path(primary, part, assembly)
+                        for part in actual):
+                    if direct:
                         # Components retained by one exact owner keep their
                         # direct association; another Scope peer cannot add it.
                         selected_components.extend(part for part in actual if part['kind'] == 'complete_trace')
-                    supporting.append(record)
-                    related.extend(_related(record, assembly))
+                    port.charge(len(result_links) + 4)
+                    supporting.append((record, actual))
+                    related.extend(result_links)
                     input_rows.extend(_field(selected, 'input_refs', port))
             _require(bool(supporting))
             selected_components = _dedup_components(selected_components, assembly)
-            for record in supporting:
-                for index, payload in enumerate(record.payload):
-                    actual = _graph_component(payload, port)
-                    if any(_same(actual, item, assembly) for item in selected_components):
+            for record, actual in supporting:
+                port.charge(2 + len(actual))
+                for index, component in enumerate(actual):
+                    if any(_same(component, item, assembly) for item in selected_components):
                         consumed[id(record)].add(index)
             basis, families = [], []
             if primary['kind'] == 'path':
@@ -1160,7 +1244,7 @@ def _assemble_witnesses(assembly):
             # order never enters the semantic key or emitted identifier.
             owner = object()
             assembly.add('findings', owner, anchor, body)
-            for record in supporting:
+            for record, _ in supporting:
                 for ref in record.refs:
                     key = assembly.keys.anchor(ref)
                     _charge_key(key, port)

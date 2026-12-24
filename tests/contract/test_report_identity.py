@@ -688,3 +688,68 @@ def test_witness_lookup_uses_full_anchors_deduplicates_positions_and_preserves_r
     port.stop_after = port.units + 100
     with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
         assembly_product._has_key(keys, wanted, port)
+
+
+def test_check_links_preserve_semantic_ties_and_sort_only_distinct_final_ids(reference):
+    original = next(row for row in reference[0].results if len(row.check_refs) > 1)
+    first, second = original.check_refs[:2]
+    alias = replace(first)
+    altered = replace(first, note=first.note + ' Distinct check explanation.')
+    port = RecordingPort()
+    state = _identity_state((), port)
+    for check in (second, altered, alias, first):
+        state.check(check)
+    state.identities_for_rows()
+    links = assembly_product._CheckLinks
+    left = links((second, first, alias, first))
+    right = links((alias, second))
+    assert state.semantic(left) == state.semantic(right)
+    assert state.semantic(left) != state.semantic(links((second, altered)))
+    assert state.resolve(left) == state.resolve(right)
+    assert state.resolve(links((second, altered, alias, first))) == (
+        'SIT-CHK-000001', 'SIT-CHK-000002', 'SIT-CHK-000003')
+
+
+def test_semantic_j_nested_framing_and_last_copy_are_paid():
+    value = {'z': ('😀', {'a': True, 'b': 123}), 'a': (None, {}, ())}
+    expected = '{"a":[null,{},[]],"z":["😀",{"a":true,"b":123}]}'.encode('utf-8')
+    port = RecordingPort()
+    keys = assembly_product._AssemblyKeys(port)
+    assert assembly_product._j_key(value, keys) == expected
+    before = port.units
+    assert assembly_product._j_key(value, keys) == expected
+    port.stop_after = port.units + (port.units - before) - 1
+    with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+        assembly_product._j_key(value, keys)
+
+
+@pytest.mark.parametrize('other,equal', [
+    ({'slots': ('A', None), 'flag': True}, True),
+    ({'flag': 1, 'slots': ('A', None)}, False),
+    ({'flag': True, 'slots': (None, 'A')}, False),
+    ({'flag': True, 'slots': ('A',)}, False),
+    ({'flag': True, 'other': ('A', None)}, False),
+    ({'flag': True, 'slots': ('A', False)}, False),
+])
+def test_witness_equality_respects_exact_types_order_and_null_fields(other, equal):
+    state = _identity_state((), RecordingPort())
+    original = {'flag': True, 'slots': ('A', None)}
+    assert assembly_product._same(original, other, state) is equal
+
+
+def test_witness_equality_checks_invalid_tail_even_after_an_early_mismatch():
+    state = _identity_state((), RecordingPort())
+    with pytest.raises(report._ReportContractError):
+        assembly_product._same((False, None), (True, 9007199254740992), state)
+    invalid = (True, 9007199254740992)
+    with pytest.raises(report._ReportContractError):
+        assembly_product._same(invalid, invalid, state)
+
+
+def test_deep_witness_equality_pays_for_long_shared_prefix():
+    prefix = 'q' * 2048
+    left, right = ({'x': (prefix + suffix,)} for suffix in ('A', 'B'))
+    port = RecordingPort(stop_after=100)
+    with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+        assembly_product._semantic_equal(left, right, port)
+    assert not assembly_product._semantic_equal(left, right, RecordingPort())
