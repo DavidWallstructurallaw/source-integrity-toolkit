@@ -8123,5 +8123,14 @@
     "command": "pytest -q tests/contract/test_public_report_obligations.py -k \"VF025 or VF026 or VF027 or VF028\"",
     "scope": "Bound evaluator roles, shared models, strictly positive ancestry and explicit cycle versus absent lineage. Same shared public envelope and rendering checks.",
     "cumulative": 48
+  },
+  "w09b_return_to_w03_stage_basis": {
+    "unit": "P4-W03",
+    "owner_paths": [
+      "P03",
+      "N02"
+    ],
+    "reason": "A stage and a transition share one selected_members occurrence but a stage alone does not establish the earlier admission. On a missing material home, require that exact occurrence and the linked available transition in the same M010 job. Do not add admission refs to the stage.",
+    "checks": "N02: two_stage_owner, runtime_disclosure_assembles_exact_independent_reference, empty_seed_dimension and unrelated_same_scope, 4 passed. Detached payload, missing admission basis, missing owner job and bounded stop covered."
   }
 }

@@ -1297,6 +1297,39 @@ def _material_refs(value, port):
     return tuple(refs)
 
 
+def _transition_basis_keys(record, related, assembly):
+    """M010 retains one selection for both stage and transition Results.
+
+    Only the other link to that same retained occurrence in the same job
+    can supply its extra basis. Do not widen either Result's own Scope.
+    """
+    port = assembly.port
+    port.charge(8 + 2 * len(related))
+    _require(len(record.payload) == len(record.refs) == 1 and
+             record.payload[0][0] == 'selected_members' and
+             record.refs[0].kind == 'member_set' and
+             record.refs[0].anchor == ('presence_selection',))
+    stage = next((row for row in related if row.ref.field_key == 'pipeline_stage_disclosures'), None)
+    _require(stage is not None and stage.result_state == 'available')
+    for peer in assembly.outcome.witnesses:
+        port.charge(5)
+        if (peer is record or len(peer.payload) != 1 or peer.payload[0] is not record.payload[0]
+                or len(peer.refs) != 1 or peer.refs[0].kind != 'member_set'
+                or peer.refs[0].anchor != ('presence_selection',)):
+            continue
+        for row in _related(peer, assembly):
+            port.charge(4)
+            if row.ref.field_key != 'cohort_transition_disclosures' or row.result_state != 'available':
+                continue
+            for job in assembly.outcome.jobs:
+                port.charge(4 + 2 * len(job.result_refs))
+                if (job.job.family == 'SIT-M010' and stage.ref in job.result_refs and
+                        row.ref in job.result_refs):
+                    port.charge(2 * len(row.basis_refs) + 1)
+                    return assembly.keys.refs([basis.source for basis in row.basis_refs])
+    return ()
+
+
 def _witness_home(record, related, assembly, represented=()):
     """Owner material has explicit homes, without inventing carrier Findings."""
     port = assembly.port
@@ -1320,6 +1353,7 @@ def _witness_home(record, related, assembly, represented=()):
             for row in _field(selected, 'records', port):
                 homes.append(_as_input(_field(row, 'source', port), port))
     keys = assembly.keys.refs(homes)
+    transition = None
     for index, payload in enumerate(record.payload):
         port.charge(2)
         # These indices come from exact same-Scope matches to owner components
@@ -1330,7 +1364,10 @@ def _witness_home(record, related, assembly, represented=()):
             continue
         for ref in _material_refs((payload,), port):
             key = assembly.keys.anchor(ref)
-            _require(_has_key(keys, key, port))
+            if not _has_key(keys, key, port):
+                if transition is None:
+                    transition = _transition_basis_keys(record, related, assembly)
+                _require(_has_key(transition, key, port))
 
 
 def _trace_home(group, assembly):

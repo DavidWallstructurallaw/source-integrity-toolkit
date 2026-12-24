@@ -942,6 +942,79 @@ def test_runtime_disclosure_retains_actual_two_hop_owner_proof():
     assert 0 < port.units <= 10_000_000
 
 
+def _stage_pair():
+    dossier = _reference_dossier()
+    inquiry = dossier['inquiries'][0]
+    inquiry.update(dependency_dimensions=[], coverage_assertion_refs=[])
+    dossier['records'] = [row for row in dossier['records'] if row['id'] != 'P4-O1']
+    template = next(row for row in dossier['assertions'] if row['id'] == 'P4-COVER')
+    dossier['assertions'] = []
+    for stage, minute in (('admission', '10'), ('selection', '20')):
+        observation = 'P4-' + stage
+        coverage = copy.deepcopy(template)
+        coverage['id'] = observation + '-coverage'
+        coverage['data']['subject_refs'] = [observation]
+        coverage['data']['details'].update(coverage_kind='pipeline_universe', relation_types=[],
+            dimensions=[], member_refs=['P4-E1'], scope_note='Single supplied pipeline member.')
+        inquiry['coverage_assertion_refs'].append(coverage['id'])
+        dossier['assertions'].append(coverage)
+        dossier['records'].append({'id': observation, 'kind': 'pipeline_record',
+            'provenance': copy.deepcopy(coverage['provenance']), 'data': {
+                'subject_ref': 'P4-E1', 'run_key': 'pair', 'stage_key': stage, 'stage': stage,
+                'state': 'occurred', 'output_refs': ['P4-ART'], 'linkage_kind': 'use_record',
+                'observed_at': {'state': 'known', 'precision': 'instant',
+                                'value': '2026-01-10T11:' + minute + ':00Z'},
+                'detail': 'Supplied observation for one member.'}})
+    return _analyze_value(dossier)
+
+
+def test_two_stage_owner_uses_only_its_own_transition_basis():
+    outcome = _stage_pair()
+    assert outcome.execution_state == 'completed'
+    port = RecordingPort()
+    selected = disclosure_runtime._select_report_disclosure(outcome, port)
+    document = _plain(_assemble(outcome, selected, port))
+    sources = {row['id']: row['source']['identifier'] for row in document['basis_index']}
+    scopes = {row['id']: {ref['identifier'] for ref in row['coverage_refs']}
+              for row in document['scopes']}
+    covered = {row['field_key']: row for row in document['results']
+               if 'P4-selection-coverage' in scopes[row['scope_ref']]}
+    stage = covered['pipeline_stage_disclosures']
+    transition = covered['cohort_transition_disclosures']
+    assert scopes[stage['scope_ref']] == {'P4-selection-coverage'}
+    assert scopes[transition['scope_ref']] == {'P4-selection-coverage', 'P4-admission-coverage'}
+    target = {'P4-I001', 'P4-SUPPORT', 'P4-selection', 'P4-selection-coverage'}
+    assert {sources[key] for key in stage['basis_refs']} == target
+    assert {sources[key] for key in transition['basis_refs']} == target | {
+        'P4-admission', 'P4-admission-coverage'}
+
+    # Isolate witness closure: the admission record also occurs in another
+    # job, but only this exact owner and its linked transition may supply it.
+    row = next(r for r in outcome.results if r.ref.field_key == 'cohort_transition_disclosures'
+               and len(r.ref.scope.coverage_refs) == 2)
+    peer = next(w for w in outcome.witnesses if row.witness_refs[0] in w.refs)
+    owner = next(w for w in outcome.witnesses
+                 if w is not peer and w.payload[0] is peer.payload[0])
+
+    def check(candidate, budget):
+        state = assemble._Assembly(candidate, selected, budget)
+        assemble._witness_home(owner, assemble._related(owner, state), state)
+
+    control = RecordingPort()
+    check(outcome, control)
+    with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+        check(outcome, RecordingPort(control.units - 1))
+    missing = replace(row, basis_refs=tuple(b for b in row.basis_refs
+                                            if b.source.identifier != 'P4-admission'))
+    detached = replace(peer, payload=(tuple(list(peer.payload[0])),))
+    for changed in (
+            replace(outcome, results=tuple(missing if r is row else r for r in outcome.results)),
+            replace(outcome, witnesses=tuple(detached if w is peer else w for w in outcome.witnesses)),
+            replace(outcome, jobs=tuple(j for j in outcome.jobs if row.ref not in j.result_refs))):
+        with pytest.raises(contract._ReportContractError):
+            check(changed, RecordingPort())
+
+
 # The following are explicitly constructed trusted component controls. They
 # exercise value projection and linking, not a complete analytical envelope.
 def _interval_component(reference_outcome):
