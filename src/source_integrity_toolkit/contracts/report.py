@@ -1907,6 +1907,40 @@ def _report_matches(value, specification, port, fields=None):
     return True
 
 
+def _report_conjunction(specification, fields, port):
+    """Route only the pinned Result allOf by its required field discriminator.
+
+    A different literal on field_key makes that if/then (without else)
+    vacuously true. Keep every other branch, in declaration order. Both
+    grammar validation and reference closure use the same selection. Only
+    the immutable shape is indexed; every value still pays its own lookup.
+    """
+    port.charge(2)
+    branches = specification.get('allOf', ())
+    if specification is not _REPORT_SHAPES['Result'] or fields is None:
+        return branches
+    port.charge(3)
+    key = fields.get('field_key')
+    if type(key) is not str:
+        return branches
+    lo, hi = 0, len(_RESULT_ROUTES)
+    while lo < hi:
+        port.charge(9)
+        mid = (lo + hi) // 2
+        route = _RESULT_ROUTES[mid]
+        name = branches[route[0]]['if']['properties']['field_key']['const']
+        if _report_equal(key, name, port):
+            port.charge(25)
+            common = (0, 1, route[0], 59, 60, 61, 62, 63, 64, 65)
+            return tuple(branches[i] for i in common + route[1:])
+        _byte_work(port, 4 * (len(key) + len(name)), 2)
+        if key < name:
+            hi = mid
+        else:
+            lo = mid + 1
+    return branches
+
+
 def _report_schema(value, specification, port, fields=None):
     """Interpret only the compiled local report grammar, never supplied schemas.
 
@@ -1949,7 +1983,8 @@ def _report_schema(value, specification, port, fields=None):
     for key in ('allOf', 'anyOf', 'oneOf'):
         if key in specification:
             successes = 0
-            for branch in specification[key]:
+            branches = _report_conjunction(specification, fields, port) if key == 'allOf' else specification[key]
+            for branch in branches:
                 port.charge(1)
                 matched = _report_matches(value, branch, port, fields)
                 successes += int(matched)
@@ -1959,7 +1994,7 @@ def _report_schema(value, specification, port, fields=None):
                     break
                 if key == 'oneOf' and successes > 1:
                     _report_require(False)
-            _report_require(successes == len(specification[key]) if key == 'allOf' else
+            _report_require(successes == len(branches) if key == 'allOf' else
                             successes >= 1 if key == 'anyOf' else successes == 1)
     if 'not' in specification:
         _report_require(not _report_matches(value, specification['not'], port, fields))
@@ -2592,6 +2627,19 @@ _REPORT_SHAPES = {
     'Finding': {'type': 'object', 'properties': {'id': {'$ref': '#/$defs/FindingId'}, 'observation_kind': {'type': 'string', 'enum': ['positive_witness', 'no_witness_in_examined_view', 'bounded_absence_under_declared_coverage', 'attributed_observation', 'qualification_gap', 'recorded_conflict']}, 'condition_code': {'type': 'string', 'enum': ['shared_origin_witness', 'citation_path_witness', 'transformation_path_witness', 'model_mediated_derivation_witness', 'view_cycle_witness', 'assurance_loop_limitation', 'evaluator_overlap_witness', 'family_label_match', 'provenance_gap', 'verification_scope_limitation', 'independence_record_conflict', 'correction_dependency_witness', 'correction_route_limitation', 'case_handling_disclosure', 'linked_change_disclosure', 'downstream_change_undocumented', 'externality_stage_limitation', 'recorded_stage_exclusion', 'anomaly_or_contestation_disclosure', 'attributed_external_observation', 'scoped_no_witness', 'recorded_data_conflict']}, 'diagnostic_refs': {'type': 'array', 'items': {'$ref': '#/$defs/DiagnosticId'}, 'uniqueItems': True}, 'threat_family_refs': {'type': 'array', 'items': {'type': 'string', 'enum': ['SIT-TH001', 'SIT-TH002', 'SIT-TH003', 'SIT-TH004', 'SIT-TH005', 'SIT-TH006', 'SIT-TH007', 'SIT-TH008', 'SIT-TH009', 'SIT-TH010', 'SIT-TH011', 'SIT-TH012', 'SIT-TH013', 'SIT-TH014']}, 'uniqueItems': True}, 'scope_ref': {'$ref': '#/$defs/ScopeId'}, 'population_refs': {'type': 'array', 'items': {'$ref': '#/$defs/PopulationId'}, 'uniqueItems': True}, 'basis_refs': {'type': 'array', 'items': {'$ref': '#/$defs/BasisId'}, 'uniqueItems': True}, 'witness': {'$ref': '#/$defs/FindingWitness'}, 'contrary_input_refs': {'type': 'array', 'items': {'$ref': '#/$defs/InputRef'}, 'uniqueItems': True}, 'reason_refs': {'type': 'array', 'items': {'$ref': '#/$defs/ReasonId'}, 'uniqueItems': True}, 'statement': {'type': 'string', 'minLength': 1}, 'interpretation_limit': {'type': 'string', 'minLength': 1}}, 'additionalProperties': False, 'required': ['id', 'observation_kind', 'condition_code', 'diagnostic_refs', 'threat_family_refs', 'scope_ref', 'population_refs', 'basis_refs', 'witness', 'contrary_input_refs', 'reason_refs', 'statement', 'interpretation_limit']},
 }
 
+
+# Indices in the compiled Result declaration, sorted by field_key. Optional
+# second positions guard the available native disclosure for that field.
+_RESULT_ROUTES = (
+    (25, 70), (52, 82), (40,), (46,), (5,), (6,), (38,), (36, 75), (37,), (53, 83),
+    (47, 77), (42,), (41, 76), (48, 78), (50, 81), (55, 67), (57,), (39,), (56, 68), (45,),
+    (8,), (17,), (28, 71), (29,), (30, 72), (31, 74), (43,), (51, 80), (19,), (13, 69),
+    (21,), (20,), (44,), (27,), (2,), (9, 66), (15,), (14,), (32, 73), (12,),
+    (11,), (7,), (58,), (49, 79), (4,), (24,), (16,), (26,), (18,), (33,),
+    (35,), (34,), (10,), (54, 84), (23,), (22,), (3,),
+)
+
+
 # W03 selected projection and reference closure. These are internal, charged
 # construction seams. They do not select source fields, run an audit, or create
 # a deliverable AuditReport. Disclosure selection remains the runtime owner.
@@ -2984,9 +3032,11 @@ def _walk_report_references(document, indexes, inputs, source_ids, port):
                                 source.kind == node['kind'])
             _report_native_references(value, name, source_ids, port)
             pending.append((value, _REPORT_SHAPES[name]))
-        for branch in specification.get('allOf', ()):
-            port.charge(1)
-            pending.append((value, branch))
+        if 'allOf' in specification:
+            fields = _report_fields(value, port) if specification is _REPORT_SHAPES['Result'] else None
+            for branch in _report_conjunction(specification, fields, port):
+                port.charge(1)
+                pending.append((value, branch))
         for choice in ('anyOf', 'oneOf'):
             for branch in specification.get(choice, ()):
                 port.charge(1)

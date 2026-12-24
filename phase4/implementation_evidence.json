@@ -8178,5 +8178,14 @@
     "cumulative": 168,
     "scope": "VF009 to VF012: explicit pairs, set, conflicting native assessments, typed origins, models and evaluations. VF049 to VF057: corrective review, anomaly, stance, tail linkage and provenance.",
     "checks": "16 comparison tests passed. Context run: 35 passed and VF049-B failed its test assumption about snapshot eligibility. All four VF049 tests passed on rerun asserting unknown_endpoint in each of two preserved observations and unmet process qualification. The other 32 tests were unchanged. Do not count duplicate tests."
+  },
+  "w09b_return_to_w03_field_routes": {
+    "unit": "P4-W03",
+    "owner_paths": [
+      "P01",
+      "N01"
+    ],
+    "reason": "Select the applicable Result conjunction for shape and reference verification by charged binary search. The original grammar is unchanged. Fall back to every branch for unknown, missing and non-string keys. No result cache, extra budget, restart or admission change.",
+    "checks": "477 field binding, state, disclosure, reference and exact literal branch membership tests passed. Frontier: 9,992,918 units with complete reports, unsupported boundary: 9,968,736. Limits unchanged."
   }
 }

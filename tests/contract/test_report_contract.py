@@ -2994,3 +2994,21 @@ def test_unique_checks_reject_duplicates_across_runs_and_reordered_members():
         duplicate = keys[0] if type(keys[0]) is str else dict(reversed(list(keys[0].items())))
         with pytest.raises(c._ReportContractError):
             c._report_unique(c._copy_report_value([*keys, duplicate], RecordingPort()), RecordingPort())
+
+
+def test_result_dispatch_omits_only_inactive_required_field_guards():
+    specification = report_contract._REPORT_SHAPES['Result']
+    branches = specification['allOf']
+    port = RecordingPort()
+    for _, key, _ in FIELD_CASES:
+        active = report_contract._report_conjunction(specification, {'field_key': key}, port)
+
+        def required(branch):
+            guard = branch.get('if', {})
+            if set(branch) != {'if', 'then'} or 'field_key' not in guard.get('required', ()):
+                return True
+            return guard.get('properties', {}).get('field_key', {}).get('const', key) == key
+
+        assert active == tuple(branch for branch in branches if required(branch))
+    for malformed in ({}, {'field_key': 0}, {'field_key': 'unregistered'}):
+        assert report_contract._report_conjunction(specification, malformed, port) is branches
