@@ -8629,5 +8629,75 @@
       "details": "Windows regression exercised locally, ten checkout rejection cases, full frozen-byte probes, fresh parsing after changes and restoration, and mixed syntax/effect/dependency diagnostics. Each of 36 frozen paths was mutated independently in two batches. All 72 full diagnostic lists matched separate standalone package checks. Clean controls passed before and after.",
       "scope": "No product, workflow, dependency, platform or time limit changes. No skip or expected failure. New full run and raw receipts required on all four profiles; record the exact candidate and results on PR #36."
     }
+  },
+  "w10_suite_deadline_repair": {
+    "head": "d94466d184f482da46767a658983530048b9fc1c",
+    "run_id": 51670680983,
+    "attempt": 1,
+    "profiles": [
+      {
+        "profile": "windows-2025-py3.11",
+        "artifact": 17805272194,
+        "digest": "sha256:13f320bd679d0d3b1deaf0e9d916d77eeb120de19f8c202ae82a762e3071c7aa",
+        "error": "TimeoutExpired",
+        "timeout_seconds": 2400,
+        "incomplete": true,
+        "junit": false
+      },
+      {
+        "profile": "windows-2025-py3.13",
+        "artifact": 17805115686,
+        "digest": "sha256:843448e42ab069324628f9511136bed06abdbac453cdc4dea767aa295c044502",
+        "pytest_seconds": 2156.06,
+        "passed": 10489,
+        "subtests": 565,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "installed_modes": 3,
+        "archives": 6,
+        "modules": 48,
+        "tracked_files": 237
+      },
+      {
+        "profile": "ubuntu-24.04-py3.11",
+        "artifact": 17804472449,
+        "digest": "sha256:75f9afd7e33800a3dd665c3b329c3cb77e7a2d139e7a525ad175c0dc0b1fcef7",
+        "pytest_seconds": 1647.41,
+        "passed": 10489,
+        "subtests": 565,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "installed_modes": 3,
+        "archives": 6,
+        "modules": 48,
+        "tracked_files": 237
+      },
+      {
+        "profile": "ubuntu-24.04-py3.13",
+        "artifact": 17804301647,
+        "digest": "sha256:fd336f789ee50dffeab9db2c47561f781e14ad358a63b4947f4a296d4b518b94",
+        "pytest_seconds": 1544.91,
+        "passed": 10489,
+        "subtests": 565,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "installed_modes": 3,
+        "archives": 6,
+        "modules": 48,
+        "tracked_files": 237
+      }
+    ],
+    "local": "Python 3.12.16 also timed out at 2400 seconds in integration. Neither incomplete run has a final JUnit or pass count. The prior CRLF failure is absent from the three successful profiles. The timed-out Windows trace is inconclusive.",
+    "repair": {
+      "owner": "P4-W01",
+      "file": "tests/scaffold/test_ci_contract.py",
+      "commit": "c5e1bb746d0dd99dbf99e0abda8bbf21852fedd9",
+      "scope": "V03: distribute the five directories across two pytest processes in the same existing job. One full collection and one shared 2400-second wall-clock deadline. Separate basetemps, no shared pytest cache, raw logs, exits and XML per group. Reconcile subtest counts and exact identities per group and globally, including both installed witnesses. Recheck the aggregate against original records. No product, audit execution, dependency, workflow, platform or budget change.",
+      "checks": "47 CI driver checks and 145 subtests passed including two new independent controls. A separate real two-process smoke run used these same 47 checks plus the repaired synthetic history probe. Both groups and all 48 identities plus 145 subtests reconciled. No full-run credit."
+    },
+    "next": "Require all four full profiles for the new candidate. Prior results are historical only."
   }
 }
