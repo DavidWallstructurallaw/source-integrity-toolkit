@@ -509,15 +509,17 @@ def test_current_package_frozen_preparation_bytes_have_positive_and_negative_con
     # The anchor test still checks all 48 original hashes. Current bytes remain
     # pinned only until their independently transcribed activation boundary.
     assert guard.current_module_issues(sources, stage=current_stage) == []
-    for path in frozen:
-        changed = dict(sources)
-        changed[path] += b'\n# unauthorized byte change\n'
-        assert (path, 'accepted_blob_changed') in guard.current_module_issues(changed, stage=current_stage)
-    for path in set(SOURCE_SHA256) - set(ACTIVATION):
-        changed = dict(sources)
-        changed[path] += b'\n# permanently frozen byte change\n'
-        assert (path, 'accepted_blob_changed') in guard.current_module_issues(changed, stage=10)
-    assert len(set(SOURCE_SHA256) - set(ACTIVATION)) == 36
+    permanent = set(SOURCE_SHA256) - set(ACTIVATION)
+    assert len(permanent) == 36
+    for stage, paths, suffix in (
+        (current_stage, sorted(frozen), b'\n# unauthorized byte change\n'),
+        (10, sorted(permanent), b'\n# permanently frozen byte change\n'),
+    ):
+        variants = (sources | {path: sources[path] + suffix} for path in paths)
+        results = guard._module_variant_issues(variants, stage)
+        for path, issues in zip(paths, results, strict=True):
+            assert (path, 'accepted_blob_changed') in issues
+            assert {p for p, code in issues if code == 'accepted_blob_changed'} == {path}
     assert guard.current_module_issues(sources, stage=current_stage) == []
 
 

@@ -988,6 +988,12 @@ def current_risk(root, base, head, authority=None):
 
 def current_checkout(root, head, authority=None, *, require_clean=True, stage=None):
     """Read index and worktree separately; do not trust assume-unchanged flags."""
+    checkout, _ = _checkout_with_history(root, head, authority, require_clean=require_clean, stage=stage)
+    return checkout
+
+
+def _checkout_with_history(root, head, authority, *, require_clean, stage=None):
+    """Keep the verified rows with the checkout that derived its stage from them."""
     baseline, blobs = current_authority(root) if authority is None else authority
     require(_current_git(root, "rev-parse", "HEAD").decode("ascii").strip() == head,
             "current_checkout_head_mismatch")
@@ -1041,7 +1047,7 @@ def current_checkout(root, head, authority=None, *, require_clean=True, stage=No
     fixed = set(P4_REPAIR_BLOBS) if repaired else set()
     return {"tracked_files": len(index), "worktree_files": len(actual),
             "clean": index == committed == actual, "frozen_files": len(set(baseline) - P4_PATHS - fixed),
-            "refrozen_files": sorted(fixed)}
+            "refrozen_files": sorted(fixed)}, history
 
 
 def current_live_issues(path, source, stage=1):
@@ -1061,11 +1067,37 @@ def current_layer_issues(path, source, stage=1):
     return (_dependency_issues(path, source, active, stage=stage) if path in active
             else _phase2_layer_issues(path, source))
 
-def current_module_issues(sources, stage=1):
-    """All 48 baseline bodies stay pinned until their explicit activation stage."""
+def _module_analysis(path, source, stage):
+    """Return immutable import targets and diagnostics for one exact source."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError):
+        return None, ("invalid_python",)
+    targets, import_issues = phase3_import_targets(path, tree)
     active = current_active(stage)
-    # Trees and targets exist only within this call. Every source is read and
-    # parsed anew on the next invocation; no authorization verdict is cached.
+    if path in active:
+        codes = (_dependency_target_issues(path, targets, import_issues, active, stage=stage)
+                 + _source_tree_effect_issues(path, tree))
+    else:
+        # Scaffold comparison removes docstrings from its own parse.
+        codes = _phase2_layer_issues(path, source) + form_issues(path, source)
+    return tuple(targets), tuple(codes)
+
+
+def current_module_issues(sources, stage=1):
+    """Always parse a standalone package check afresh."""
+    return _module_issues(sources, stage, _module_analysis)
+
+
+def _module_variant_issues(variants, stage):
+    """Share only identical source analyses within one set of independent probes."""
+    analyze = cache(_module_analysis)
+    return [_module_issues(sources, stage, analyze) for sources in variants]
+
+
+def _module_issues(sources, stage, analyze):
+    """Recheck each package's inventory, pins, public surface and import graph."""
+    active = current_active(stage)
     issues, decoded, targets_by_path = [], {}, {}
     invalid_cycle_source = False
     for path in sorted(set(sources) | set(EXPECTED_PATHS)):
@@ -1086,21 +1118,11 @@ def current_module_issues(sources, stage=1):
         except UnicodeDecodeError:
             issues.append((path, "invalid_utf8")); continue
         decoded[path] = source
-        try:
-            tree = ast.parse(source)
-        except (SyntaxError, ValueError, RecursionError):
+        targets, codes = analyze(path, source, stage)
+        if targets is None:
             invalid_cycle_source = True
-            codes = ["invalid_python"]
         else:
-            targets, import_issues = phase3_import_targets(path, tree)
             targets_by_path[path] = targets
-            if path in active:
-                codes = (_dependency_target_issues(path, targets, import_issues, active, stage=stage)
-                         + _source_tree_effect_issues(path, tree))
-            else:
-                # Scaffold comparison removes docstrings from its own parse;
-                # never let it mutate the tree used for dependency inspection.
-                codes = _phase2_layer_issues(path, source) + form_issues(path, source)
         issues.extend((path, code) for code in codes)
     if stage >= 8 and "__init__.py" in decoded:
         try:
@@ -1275,8 +1297,7 @@ def current_local_state(root):
     """Read actual local commit provenance, allowing only its owned worktree edits."""
     head = _current_git(root, "rev-parse", "HEAD").decode("ascii").strip()
     authority = current_authority(root)
-    rows = current_history(root, P4_ACCEPTED_HEAD, head, authority)
-    checkout = current_checkout(root, head, authority, require_clean=False, stage=rows[-1]["activation_stage"])
+    checkout, rows = _checkout_with_history(root, head, authority, require_clean=False)
     return {"clean": checkout["clean"], "unit": rows[-1]["unit"], "activation_stage": rows[-1]["activation_stage"],
             "head": head, "base": P4_ACCEPTED_HEAD}
 
