@@ -353,3 +353,60 @@ def test_independent_check_still_decodes_actual_bytes_after_reuse():
     with pytest.raises(_ReportContractError):
         _verify_json_report(document, b'{"name":"some"}\n', port)
     assert real.output == {'json': 16, 'markdown': 0}
+
+
+def test_checker_never_trusts_encoded_cache_and_compares_every_repeated_token():
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.reporting.json_report import _verify_json_report
+
+    real = JsonPort()
+    port = escaping._CachedEncodingPort(real)
+    scalar = 'line\n文'
+    document = _ReportMapping((('marker', (scalar, scalar)),))
+    token = b'"line\\u000a' + '文'.encode() + b'"'
+    expected = b'{"marker":[' + token + b',' + token + b']}\n'
+    assert _encode_json_report(document, port) == expected
+    # Deliberately corrupt only the rendering cache. Verification must first
+    # decode actual bytes and reject even a same-length substituted scalar.
+    corrupt = token.replace(b'line', b'lime')
+    port._strings[id(scalar)] = (scalar, corrupt)
+    assert port._checked == {}
+    with pytest.raises(_ReportContractError):
+        _verify_json_report(document, expected.replace(token, corrupt, 1), port)
+    assert id(scalar) not in port._checked
+    _verify_json_report(document, expected, port)
+    assert port._checked[id(scalar)] == (scalar, token)
+    before = real.units
+    offset = expected.rindex(token)
+    for suffix in (corrupt + b']}\n', token[:-1], token + b',}\n', token + b']}\n\n'):
+        with pytest.raises(_ReportContractError):
+            _verify_json_report(document, expected[:offset] + suffix, port)
+    assert real.units > before
+    assert real.output == {'json': len(expected), 'markdown': 0}
+
+
+def test_checker_validates_identity_and_obeys_real_stop_on_a_verified_hit():
+    from source_integrity_toolkit.contracts.execution import _AuditCancelled
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.runtime import resources
+
+    owner = resources._new_analysis_budget()
+    owner.record_input_acceptance()
+    finalizer = owner.begin_finalization()
+    port = escaping._CachedEncodingPort(owner.begin_report_encoding(finalizer))
+    scalar = 'exact-scalar'
+    token = b'"exact-scalar"'
+    writer = escaping._CheckingWriter(port, 'json', token * 2)
+    writer.string(scalar)
+    clone = scalar.encode().decode()
+    assert scalar == clone and scalar is not clone
+    port._checked[id(clone)] = port._checked[id(scalar)]
+    with pytest.raises(_ReportContractError):
+        writer.string(clone)
+    with pytest.raises(_AuditCancelled) as first:
+        owner.cancel()
+    with pytest.raises(_AuditCancelled) as repeated:
+        writer.string(scalar)
+    assert repeated.value is first.value
+    assert writer._length == len(token)
+    assert (owner._json_output_bytes, owner._markdown_output_bytes) == (0, 0)

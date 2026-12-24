@@ -189,13 +189,14 @@ class _CachedEncodingPort:
     Every consumption and all actual encoding/comparison still debit the same
     original restricted port. This object cannot start a budget or a job.
     """
-    __slots__ = ('_port', '_pairs', '_strings', '_fences')
+    __slots__ = ('_port', '_pairs', '_strings', '_checked', '_fences')
 
     def __init__(self, port):
-        port.charge(5)
+        port.charge(6)
         self._port = port
         self._pairs = {}
         self._strings = {}
+        self._checked = {}
         self._fences = {}
 
     @property
@@ -303,7 +304,7 @@ class _JWriter:
 
         Strong references guard against identity reuse. Misses retain the
         original reservation order; hits still reserve every emitted byte.
-        The independent checking writer decodes actual output on every visit.
+        The independent checker verifies actual output on every visit.
         """
         port = self._port
         if type(port) is not _CachedEncodingPort:
@@ -505,20 +506,53 @@ class _CheckingWriter(_JWriter):
         self._port.charge(3)
         _require(type(length) is int and 0 <= length <= len(self._expected) - self._length)
 
+    def literal(self, fragment):
+        # Fixed bytes already exist. Check in place without first allocating
+        # or reserving a temporary slice of the completed document.
+        self._retain(fragment)
+
     def _retain(self, fragment):
         port = self._port
         port.charge(3)
         _require(type(fragment) is bytes)
         end = self._length + len(fragment)
         _require(end <= len(self._expected))
-        _byte_work(port, len(fragment), 2)
-        expected = self._expected[self._length:end]
         _byte_work(port, 2 * len(fragment), 1)
-        _require(fragment == expected)
+        _require(self._expected.startswith(fragment, self._length))
         self._length = end
         port.check()
 
     def string(self, value):
+        """Remember only independently decoded, verified short J tokens.
+
+        The checker's dictionary is separate from the encoder's. Every hit
+        compares the complete quoted token to the actual remaining bytes;
+        no scalar identity alone can advance the checking cursor.
+        """
+        port = self._port
+        if type(port) is not _CachedEncodingPort:
+            self._decode_string(value)
+            return
+        port.charge(3)
+        _require(type(value) is str)
+        if len(value) > 64:
+            self._decode_string(value)
+            return
+        identity = id(value)
+        existing = port._checked.get(identity)
+        if existing is not None:
+            port.charge(2)
+            _require(existing[0] is value)
+            self._retain(existing[1])
+            return
+        token = self._decode_string(value)
+        port.charge(1)
+        if len(port._checked) < 4096:
+            port.charge(4)
+            port.check()
+            port._checked[identity] = (value, token)
+
+    def _decode_string(self, value):
         """Decode one bounded existing scalar instead of re-encoding it.
 
         Framing is still checked against the fixed document walk. Only a JSON
@@ -566,6 +600,7 @@ class _CheckingWriter(_JWriter):
         port.charge(1)
         self._length = end
         port.check()
+        return token
 
     def finish(self):
         self._port.charge(2)
