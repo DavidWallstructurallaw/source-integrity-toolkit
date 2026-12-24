@@ -177,6 +177,492 @@ def _inv_mutate(code, doc):
     row['value'] = {'001-N': 3, '002-N': 1, '003-N': 4, '004-N': 1, '005-N': 1}[code]
 
 
+def _lineage(case):
+    """Single-claim seed with a finite parent, boundary or withheld endpoint."""
+    h = _module('tests/unit/test_origins.py')
+    endpoint = {'opaque-one': 'unresolved', 'parent': 'e2', 'baseline': 'origin',
+                'unqualified': 'origin', 'absent': None}[case]
+    source = _pool('artifact', 'e', endpoint)
+    q = source['inquiries'][0]
+    q.update(dependency_dimensions=['acquisition'], seed_evidence_refs=['e'], seed_artifact_refs=['artifact'])
+    source['evidence_references'] = h.cases.pool()['evidence_references']
+    if case == 'absent':
+        return source
+    record = h.cases.by_id(source, endpoint)
+    if case == 'parent':
+        record['data']['artifact_ref'] = 'artifact'
+    if case == 'opaque-one':
+        record['data']['expected_kinds'] = ['origin_event']
+    predicate = 'copies' if case == 'parent' else 'originates_from'
+    source['assertions'].append(h.relation('edge0', predicate, 'e', endpoint))
+    if case != 'opaque-one':
+        h.add_coverage(source, ['e', endpoint])
+    if case == 'baseline':
+        h.add_boundary(source, role='reference_baseline')
+    return source
+
+
+def _compact_origin(*, frontier=False, unsupported=False):
+    """One identified seed and a withheld endpoint or an unsupported documentary claim."""
+    source = _lineage('opaque-one' if frontier else 'baseline')
+    q = source['inquiries'][0]
+    q['seed_artifact_refs'] = []
+    q['boundary'].update(description='Run', criterion='All')
+    if frontier:
+        source['records'].append({
+            'id': 'z', 'kind': 'pipeline_record', 'provenance': copy.deepcopy(q['provenance']),
+            'data': {'subject_ref': 'e', 'run_key': 'r', 'stage_key': 't', 'stage': 'admission',
+                     'state': 'occurred', 'output_refs': ['artifact'], 'linkage_kind': 'use_record',
+                     'observed_at': {'state': 'known', 'precision': 'instant', 'value': '2026-01-01T00:00:00Z'},
+                     'detail': 'Admitted.'}})
+    for row in source['inquiries'] + source['records'] + source['assertions']:
+        row['provenance'].update(method='Log', qualifications=[])
+        data = row.get('data', {})
+        if row.get('kind') == 'artifact':
+            data['checksums'] = []
+        if data.get('assessment_kind') == 'coverage':
+            data['details']['scope_note'] = 'Run'
+        if data.get('assessment_kind') == 'origin_boundary':
+            data['details'].update(boundary_role='documented_origin', termination_reason='End')
+            if unsupported:
+                row['provenance'].update(basis_kind='declaration', evidence_ref_ids=[])
+    source['evidence_references'][0].update(excerpt='Supplied log.', scope_note='Run')
+    names = {'inquiry': 'I', 'actor': 'a', 'claim': 'C', 'artifact': 'A', 'origin': 'O',
+             'support': 's', 'coverage': 'K', 'boundary': 'b', 'edge0': 'x', 'unresolved': 'u'}
+
+    def small(item, key=''):
+        if type(item) is list:
+            return [small(x, key) for x in item]
+        if type(item) is dict:
+            return {k: small(v, k) for k, v in item.items()}
+        if key == 'id' or key.endswith(('_ref', '_refs', '_ref_ids')):
+            return names.get(item, item)
+        return item
+
+    return small(source)
+
+
+ORIGIN_CASES = {
+    'absent': lambda: _lineage('absent'),
+    'parent': lambda: _lineage('parent'),
+    'unqualified': lambda: _lineage('unqualified'),
+    'baseline': lambda: _lineage('baseline'),
+    'frontier': lambda: _compact_origin(frontier=True),
+    'documented': _compact_origin,
+    'unsupported': lambda: _compact_origin(unsupported=True),
+}
+
+
+ORIGIN_ROWS = {
+    '006-P': ('reference', 'Count the reached OriginEvent with the exact typed path.'),
+    '006-N': ('frontier', 'A withheld expected OriginEvent cannot increment the reached count.'),
+    '006-M': ('frontier', 'Zero reached with one supplied frontier and an unresolved branch.'),
+    '006-B': ('unqualified', 'Reaching a real ID and qualifying its boundary are distinct.'),
+    '007-P': ('documented', 'One qualified terminal with the exact coverage and support.'),
+    '007-N': ('unsupported', 'Withdrawing documentary support leaves the label but zero qualified boundaries.'),
+    '007-M': ('unqualified', 'Available zero despite a reached OriginEvent lacking an assessment.'),
+    '007-B': ('baseline', 'A qualified reference baseline is not a documentary origin.'),
+    '008-P': ('reference', 'The exact subject, role, dimension and coverage are attributable.'),
+    '008-N': ('baseline', 'Relabeling a baseline as a documentary origin is rejected.'),
+    '008-M': ('absent', 'The explicit empty boundary inventory creates no root.'),
+    '008-B': ('unsupported', 'The native label remains visible beside its failed qualification.'),
+    '013-P': ('reference', 'One selected seed maps to its single documentary origin and path.'),
+    '013-N': ('absent', 'An Artifact binding without an acquisition edge cannot create a membership.'),
+    '013-M': ('frontier', 'Retain the unresolved seed with an empty origin list.'),
+    '013-B': ('unqualified', 'A reached but unqualified origin does not enter documentary incidence.'),
+    '014-P': ('documented', 'One origin incidence and the exact inverse seed set.'),
+    '014-N': ('reference', 'Nonexclusive incidence cannot be converted into an exclusive weighting.'),
+    '014-M': ('frontier', 'Full N is one, with no documentary incidence, never a known-only N.'),
+    '014-B': ('parent', 'Count origins rather than copy edges, even with a nonempty seed set.'),
+    '015-P': ('reference', 'All five categories and the unique single-origin membership.'),
+    '015-N': ('frontier', 'Reject a documentary single-origin assignment for the unresolved seed.'),
+    '015-M': ('absent', 'Keep the seed with no parent in the unresolved category.'),
+    '015-B': ('baseline', 'Baseline disposition precedes a single-root inference.'),
+    '016-P': ('documented', 'One documentary-resolved seed out of one.'),
+    '016-N': ('frontier', 'Dropping the unresolved seed changes the full denominator.'),
+    '016-M': ('pair', 'With no seed contributions there is no point fraction.'),
+    '016-B': ('frontier', 'Zero of one measures documentary resolution only.'),
+    '017-P': ('reference', 'One exposed bucket, HHI is exactly one over one.'),
+    '017-N': ('frontier', 'Reject a point HHI inferred by ignoring the unknown branch.'),
+    '017-M': ('frontier', 'Unknown endpoint and incomplete upstream coverage withhold HHI.'),
+    '017-B': ('pair', 'A submitted pair is not the missing seed denominator.'),
+    '018-P': ('parent', 'A documentary copy has one inherited-only seed.'),
+    '018-N': ('parent', 'An evidence-only link cannot be reclassified as mixed.'),
+    '018-M': ('frontier', 'The immediate unknown occupies its own fourth bucket.'),
+    '018-B': ('unqualified', 'A known direct link survives a missing distant qualification.'),
+    '019-P': ('parent', 'Inherited-only seed fraction is one of one.'),
+    '019-N': ('parent', 'Overcounting the one seed by path occurrences must fail.'),
+    '019-M': ('frontier', 'Unknown immediate classification excludes an interval endpoint as a point.'),
+    '019-B': ('pair', 'Empty seed population gives no inherited-only ratio.'),
+    '020-P': ('frontier', 'One unresolved immediate seed gives finite completion from 0/1 to 1/1.'),
+    '020-N': ('frontier', 'Reject a confidence interval label for finite completion.'),
+    '020-M': ('pair', 'No endpoints for the empty seed population.'),
+    '020-B': ('reference', 'A fully classified immediate layer needs no interval.'),
+    '021-P': ('frontier', 'Exactly the one withheld reference, with its typed population.'),
+    '021-N': ('frontier', 'Reject counting the same endpoint twice for its multiple gap mentions.'),
+    '021-M': ('reference', 'Available zero frontiers in the completed acquisition trace.'),
+    '021-B': ('frontier', 'One typed opaque position does not enumerate unobserved roots.'),
+    '022-P': ('unqualified', 'Only the finite OriginEvent terminal lacks a boundary.'),
+    '022-N': ('unqualified', 'Reject dropping the parentless terminal as if it were qualified.'),
+    '022-M': ('unqualified', 'Coverage remains visible without documentary termination.'),
+    '022-B': ('baseline', 'A baseline and an unqualified terminal have different meanings.'),
+    '023-P': ('frontier', 'One affected seed and a separately identified frontier.'),
+    '023-N': ('parent', 'Reject copying zero frontiers into the nonzero affected-seed count.'),
+    '023-M': ('absent', 'The completed finite population includes the parentless seed.'),
+    '023-B': ('parent', 'One affected seed coexists with a one-of-one immediate inheritance result.'),
+    '024-P': ('frontier', 'Preserve withheld identity, expected kind, path, coverage and reason.'),
+    '024-N': ('frontier', 'Removing the withheld reference cannot complete the branch.'),
+    '024-M': ('absent', 'Sparse supplied history remains valid without an invented endpoint.'),
+    '024-B': ('frontier', 'The withheld ID remains stable and the private protected key stays absent.'),
+}
+ORIGIN_DELTAS = {'007-N': 'documented'}
+
+
+def _origin_population(doc, row, members):
+    pop = _pop(doc, row)
+    assert pop['membership_state'] == 'enumerated_for_scope'
+    assert _ids(pop['member_refs']) == members
+    assert all(ref['collection'] == 'records' and ref['selector'] is None for ref in pop['member_refs'])
+    return pop['id']
+
+
+def _origin_partition(value, labels, assigned, population, seeds):
+    assert value['population_ref'] == population and value['total'] == len(seeds)
+    categories = value['categories']
+    assert [c['label'] for c in categories] == labels
+    for entry in categories:
+        members = seeds if entry['label'] == assigned else []
+        assert entry['count'] == len(members) and _ids(entry['member_refs']) == members
+
+
+def _origin_check(code, doc, case):
+    number = int(code[:3])
+
+    def result(index):
+        r = _one(doc, _FIELD[index][0])
+        scope = _scope(doc, r)
+        assert scope['graph_view'] == 'claim_origin' and scope['dependency_dimension'] == 'acquisition'
+        return r
+
+    row = result(number)
+    if case == 'pair':
+        assert row['result_state'] == 'unavailable' and row['value'] is None
+        assert {'no_seed_contributions', 'zero_denominator'} <= _codes(doc, row)
+        assert _pop(doc, row)['member_refs'] == []
+        return
+    seed = 'P4-E1' if case == 'reference' else 'e'
+    seeds = [seed]
+    path_end = {'reference': 'P4-O1', 'documented': 'O', 'unsupported': 'O',
+                'frontier': 'u', 'unqualified': 'origin', 'baseline': 'origin',
+                'parent': 'e2', 'absent': 'e'}[case]
+    documentary = case in ('reference', 'documented')
+    reached = [] if case in ('parent', 'absent', 'frontier') else [path_end]
+    documented = reached if documentary else []
+    terminals = [path_end] if case in ('parent', 'unqualified', 'unsupported', 'absent') else []
+    frontiers = ['u'] if case == 'frontier' else []
+    affected = seeds if terminals or frontiers else []
+    for index, expected in ((6, reached), (7, documented), (21, frontiers),
+                            (22, terminals), (23, affected)):
+        count = result(index)
+        assert count['result_state'] == 'available'
+        assert type(count['value']) is int and count['value'] == len(expected)
+        _origin_population(doc, count, expected)
+    witnesses = [_lookup(doc, 'findings', ref) for ref in result(6)['witness_refs']]
+    paths = [part for w in witnesses for part in w['witness']['components']
+             if part['type'] == 'graph_witness' and part['kind'] == 'path']
+    assert any([n['ref']['identifier'] for n in path['nodes']] == (
+        [seed] if seed == path_end else [seed, path_end]) for path in paths)
+    if case == 'frontier':
+        assert {'unknown_endpoint', 'upstream_coverage_incomplete'} <= _codes(doc, result(6))
+    if number <= 8:
+        boundary = result(8)
+        entries = boundary['value']['records']
+        if not documentary and case not in ('baseline', 'unsupported'):
+            assert entries == []
+            return
+        entry, = entries
+        identifier = {'reference': 'P4-BOUND', 'baseline': 'boundary'}.get(case, 'b')
+        assert entry['source']['identifier'] == identifier
+        fields = entry['fields']
+        original = next(a for a in _CASES[case]()['assertions'] if a['id'] == identifier)
+        assert fields['native_record'] == original
+        assert original['data']['subject_refs'] == reached
+        details = original['data']['details']
+        assert details['dimension'] == 'acquisition'
+        assert details['boundary_role'] == ('reference_baseline' if case == 'baseline' else 'documented_origin')
+        assert details['coverage_ref'] in _ids(_scope(doc, boundary)['coverage_refs'])
+        if case == 'unsupported':
+            assert fields['qualification_state'] == 'unmet'
+            assert 'support_uninspectable' in _codes(doc, result(7))
+            assert original['provenance']['evidence_ref_ids'] == []
+        else:
+            assert fields['qualification_state'] == 'met' and original['provenance']['evidence_ref_ids']
+        return
+    if 13 <= number <= 17:
+        for index in (13, 14):
+            incidence = result(index)
+            value = incidence['value']
+            assert value['population_ref'] == _origin_population(doc, incidence, seeds)
+            assert value['nonexclusive'] is True and value['total'] == len(seeds)
+            assert [(m['member_ref']['identifier'], _ids(m['origin_refs']))
+                    for m in value['memberships']] == [(seed, documented)]
+            assert [(b['origin_ref']['identifier'], b['count'], _ids(b['member_refs']))
+                    for b in value['origin_counts']] == [(origin, 1, seeds) for origin in documented]
+        labels = ['unresolved_or_conflicted', 'contains_baseline_or_scope_cut', 'contains_declared_origin',
+                  'multiple_documented_origins', 'single_documented_origin']
+        disposition = labels[4] if documentary else labels[1] if case == 'baseline' else labels[0]
+        assigned = result(15)
+        _origin_partition(assigned['value'], labels, disposition,
+                          _origin_population(doc, assigned, seeds), seeds)
+        for index in (16, 17):
+            _origin_population(doc, result(index), seeds)
+        assert result(16)['value'] == {'numerator': int(documentary), 'denominator': 1}
+        hhi = result(17)
+        if documentary:
+            assert hhi['value'] == {'numerator': 1, 'denominator': 1}
+        else:
+            assert hhi['value'] is None and hhi['result_state'] == 'unavailable'
+            if case == 'frontier':
+                assert {'unknown_endpoint', 'upstream_coverage_incomplete'} <= _codes(doc, hhi)
+        return
+    if 18 <= number <= 20 or number == 23:
+        partition, fraction, interval = (result(i) for i in (18, 19, 20))
+        labels = ['inherited_only_at_evidence_layer', 'direct_origin_link_only',
+                  'mixed_direct_and_inherited', 'unresolved_at_evidence_layer']
+        unresolved = case in ('frontier', 'absent')
+        bucket = labels[3] if unresolved else labels[0] if case == 'parent' else labels[1]
+        population = _origin_population(doc, partition, seeds)
+        _origin_partition(partition['value'], labels, bucket, population, seeds)
+        if unresolved:
+            assert fraction['value'] is None and fraction['result_state'] == 'unavailable'
+            assert interval['value'] == {'interval_kind': 'finite_record_completion',
+                'lower': {'numerator': 0, 'denominator': 1}, 'upper': {'numerator': 1, 'denominator': 1},
+                'population_ref': population, 'partition': partition['value']}
+        else:
+            assert fraction['value'] == {'numerator': int(case == 'parent'), 'denominator': 1}
+            assert interval['result_state'] == 'not_applicable'
+            assert 'completion_interval_not_needed' in _codes(doc, interval)
+        return
+    assert number in (21, 22, 24)
+    gaps = result(24)['value']['records']
+    if not affected:
+        assert gaps == []
+        return
+    entry, = gaps
+    fields = entry['fields']
+    assert entry['source']['identifier'] == fields['seed_ref']['identifier'] == seed
+    assert fields['dimension'] == 'acquisition'
+    assert [f['id'] for f in fields['frontiers']] == frontiers
+    reasons = {g['source']['identifier']: g['reason_codes'] for g in fields['gaps']}
+    if case == 'frontier':
+        withheld, = fields['frontiers']
+        assert withheld['kind'] == 'unresolved_reference' and withheld['data']['reason'] == 'withheld'
+        assert withheld['data']['expected_kinds'] == ['origin_event']
+        assert 'protected_key' not in withheld['data']
+        assert 'unknown_endpoint' in reasons['u'] and 'unknown_endpoint' in reasons['x']
+        assert 'upstream_coverage_incomplete' in reasons[seed]
+        path, = fields['witness_paths']
+        assert _ids(path['nodes']) == ['e', 'u'] and _ids(path['assertions']) == ['x']
+        assert fields['coverage'] == []
+    else:
+        assert any('unqualified_origin_boundary' in g['reason_codes'] for g in fields['gaps'])
+        if case == 'unqualified':
+            assert fields['coverage'][0]['qualification_state'] == 'met'
+            assert fields['coverage'][0]['coverage_ref']['identifier'] == 'coverage'
+
+
+def _origin_mutate(code, doc):
+    number = int(code[:3])
+    row = _one(doc, _FIELD[number][0])
+    value = row['value']
+    if number in (6, 21, 22, 23):
+        row['value'] += -1 if number in (22, 23) else 1
+    elif number == 8:
+        value['records'][0]['fields']['native_record']['data']['details']['boundary_role'] = 'documented_origin'
+    elif number == 13:
+        value['memberships'][0]['origin_refs'].append({'collection': 'records',
+            'identifier': 'artifact', 'selector': None})
+    elif number == 14:
+        value['nonexclusive'] = False
+    elif number in (15, 18):
+        index = 4 if number == 15 else 2
+        value['categories'][index]['member_refs'] = [{'collection': 'records', 'identifier': 'e', 'selector': None}]
+    elif number == 16:
+        value['denominator'] = 0
+    elif number == 17:
+        row['value'] = {'numerator': 1, 'denominator': 1}
+    elif number == 19:
+        value['numerator'] += 1
+    elif number == 20:
+        value['interval_kind'] = 'confidence_interval'
+    else:
+        assert number == 24
+        value['records'][0]['fields']['frontiers'] = []
+
+
+def _comparison(kind):
+    h = _module('tests/unit/test_origins.py')
+    source = _case('P4-DECLARED-ORIGIN-PAIR')
+    assessment, = source['assertions']
+    data = assessment['data']
+    detail = data['details']
+    if kind == 'triple':
+        third = dict(copy.deepcopy(source['records'][-1]), id='third')
+        third['data']['event_key'] = 'third'
+        source['records'].append(third)
+        data['subject_refs'].append('third')
+        detail['comparison_form'] = 'setwise'
+        return source
+    if kind in ('overlap', 'contrary'):
+        if kind == 'overlap':
+            source['records'] = _comparison('triple')['records']
+        second = dict(copy.deepcopy(assessment), id='second')
+        if kind == 'overlap':
+            second['data']['subject_refs'] = ['origin2', 'third']
+        else:
+            second['data']['details']['conclusion'] = 'shared_dependency'
+        source['assertions'].append(second)
+        return source
+    source['evidence_references'] = h.cases.pool()['evidence_references']
+    if kind == 'models':
+        rows = _pool('model', 'model2')['records'][-2:]
+        source['records'] = source['records'][:3] + rows
+        data['subject_refs'] = [r['id'] for r in rows]
+        detail.update(dimension='analytical_method', unexamined_dimensions=[
+            'acquisition', 'model_ancestry', 'evaluation_rubric', 'organizational_control'])
+        source['inquiries'][0]['dependency_dimensions'] = ['analytical_method']
+    members = data['subject_refs']
+    h.add_coverage(source, members, subjects=members, predicates=() if kind == 'models' else ('depends_on',),
+                   dimension=detail['dimension'], identifier='compare')
+    examined = []
+    if kind != 'models':
+        for index, member in enumerate(members):
+            name = 'boundary' + str(index)
+            h.add_boundary(source, origin=member, identifier=name, coverage='compare')
+            examined.append(name)
+    detail.update(coverage_ref='compare', examined_dependency_refs=examined + ['compare'])
+    assessment['gaps'] = []
+    h.supplied(assessment)
+    if kind == 'weak':
+        assessment['provenance'].update(basis_kind='declaration', evidence_ref_ids=[])
+    return source
+
+
+COMP_CASES = {key: (lambda key=key: _comparison(key)) for key in (
+    'triple', 'overlap', 'contrary', 'models', 'strong', 'weak')}
+
+COMP_ROWS = {
+    '009-P': ('strong', 'Two named origins in one submitted pair, scoped to its assessment.'),
+    '009-N': ('overlap', 'Overlapping pairs cannot be summed into a four-member assessment.'),
+    '009-M': ('reference', 'No assessment means unavailable, not an empty submitted set.'),
+    '009-B': ('triple', 'Three explicit setwise members survive weak documentation.'),
+    '010-P': ('strong', 'Two qualified acquisition processes with four unexamined dimensions.'),
+    '010-N': ('weak', 'Self-declaration alone removes qualification without changing subjects.'),
+    '010-M': ('reference', 'The missing process comparison has its own blocker.'),
+    '010-B': ('tail-compare', 'Two Evaluation procedures qualify only in analytical method.'),
+    '011-P': ('strong', 'Both pair members have the two required documented origin boundaries.'),
+    '011-N': ('models', 'Two model procedures cannot substitute for origin subjects.'),
+    '011-M': ('triple', 'Unqualified origin boundaries withhold the three-member count.'),
+    '011-B': ('tail-compare', 'A process qualification on Evaluations is not an origin count.'),
+    '012-P': ('strong', 'Native conclusion, provenance, examined assertions and coverage preserved.'),
+    '012-N': ('contrary', 'Removing the contrary dependence record must fail.'),
+    '012-M': ('reference', 'No supplied independence assessment, no invented member.'),
+    '012-B': ('contrary', 'Both differing conclusions remain under both assessment scopes.'),
+}
+COMP_DELTAS = {'010-N': 'strong'}
+
+
+def _comp_check(code, doc, case):
+    keys = [_FIELD[i][0] for i in range(9, 13)]
+    if case == 'reference':
+        for name in keys[:3]:
+            r = _one(doc, name)
+            assert r['result_state'] == 'unavailable' and r['value'] is None
+            assert 'missing_comparison_assessment' in _codes(doc, r)
+        assert _one(doc, keys[3])['value'] == {'records': []}
+        return
+    if case == 'tail-compare':
+        _tail_comparison_check(doc, case)
+        row = _one(doc, keys[2])
+        assert _scope(doc, row)['dependency_dimension'] == 'analytical_method'
+        assert row['result_state'] == 'not_applicable' and row['value'] is None
+        assert 'no_applicable_subject' in _codes(doc, row)
+        return
+    source = COMP_CASES[case]()
+    supplied = {a['id']: a for a in source['assertions']}
+    pairs = {'comparison': ['origin', 'origin2']}
+    if case == 'triple':
+        pairs['comparison'].append('third')
+    elif case in ('overlap', 'contrary'):
+        pairs['second'] = ['origin2', 'third'] if case == 'overlap' else ['origin', 'origin2']
+    elif case == 'models':
+        pairs['comparison'] = ['model', 'model2']
+    for key in keys:
+        assert len(_rows(doc, key)) == len(pairs)
+    for owner, members in pairs.items():
+        def selected(name):
+            row, = [r for r in _rows(doc, name) if _ids(_scope(doc, r)['target_refs']) == [owner]]
+            return row
+
+        submitted, process, origin, disclosures = map(selected, keys)
+        assert {r['scope_ref'] for r in (submitted, process, origin)} == {disclosures['scope_ref']}
+        scope = _scope(doc, submitted)
+        assert _ids(scope['claim_refs']) == ['claim']
+        assert scope['dependency_dimension'] == ('analytical_method' if case == 'models' else 'acquisition')
+        for row in (submitted, process, origin):
+            assert _ids(_pop(doc, row)['member_refs']) == members
+        assert submitted['value'] == len(members)
+        entries = disclosures['value']['records']
+        by_source = {r['source']['identifier']: r['fields'] for r in entries}
+        assert len(entries) == len(by_source)
+        expected = {owner} if case == 'overlap' else set(supplied)
+        assert set(by_source) == expected
+        for name in expected:
+            assert by_source[name]['native_record'] == supplied[name]
+        native = by_source[owner]['native_record']['data']
+        assert native['subject_refs'] == members
+        assert native['details']['comparison_form'] == ('setwise' if case == 'triple' else 'pairwise')
+        assert len(native['details']['unexamined_dimensions']) == 4
+        if case in ('strong', 'models'):
+            assert process['value'] == 2 and by_source[owner]['process_qualification_state'] == 'met'
+            if case == 'strong':
+                assert origin['value'] == 2 and by_source[owner]['origin_qualification_state'] == 'met'
+                assert _ids(scope['coverage_refs']) == ['compare']
+                for i, member in enumerate(members):
+                    boundary = by_source['boundary' + str(i)]['native_record']['data']
+                    assert boundary['subject_refs'] == [member]
+                    assert boundary['details']['boundary_role'] == 'documented_origin'
+                witness, = [_lookup(doc, 'findings', ref) for ref in process['witness_refs']]
+                assert witness['condition_code'] == 'scoped_no_witness'
+                assert witness['threat_family_refs'] == [] and witness['scope_ref'] == process['scope_ref']
+                trace, = witness['witness']['components']
+                assert trace['kind'] == 'complete_trace' and not trace['examined_edges']
+                assert [n['ref']['identifier'] for n in trace['terminals']] == members
+            else:
+                assert origin['value'] is None and origin['result_state'] == 'not_applicable'
+                assert 'no_applicable_subject' in _codes(doc, origin)
+        else:
+            assert process['value'] is None and origin['value'] is None
+            assert by_source[owner]['process_qualification_state'] != 'met'
+            assert 'documentary_basis_incomplete' in _codes(doc, process)
+            if case == 'triple':
+                assert 'unqualified_origin_boundary' in _codes(doc, origin)
+            if case == 'contrary' and owner == 'comparison':
+                assert 'premise_disputed' in _codes(doc, process)
+
+
+def _comp_mutate(code, doc):
+    if code == '009-N':
+        _rows(doc, _FIELD[9][0])[0]['value'] = 4
+    elif code == '011-N':
+        _one(doc, _FIELD[11][0])['value'] = 2
+    else:
+        assert code == '012-N'
+        row = next(r for r in _rows(doc, _FIELD[12][0]) if _ids(_scope(doc, r)['target_refs']) == ['comparison'])
+        entries = row['value']['records']
+        entries.remove(next(r for r in entries if r['source']['identifier'] == 'second'))
+
+
 def _mid_eval(kind):
     """Finite generator/judge graph, no implied coverage from supplied role labels."""
     owner = _module('tests/unit/test_evaluator_lineage.py')
@@ -1454,169 +1940,6 @@ def _tail_comparison_check(doc, case):
                    for t in traces)
 
 
-def _comparison(kind):
-    h = _module('tests/unit/test_origins.py')
-    source = _case('P4-DECLARED-ORIGIN-PAIR')
-    assessment, = source['assertions']
-    data = assessment['data']
-    detail = data['details']
-    if kind == 'triple':
-        third = dict(copy.deepcopy(source['records'][-1]), id='third')
-        third['data']['event_key'] = 'third'
-        source['records'].append(third)
-        data['subject_refs'].append('third')
-        detail['comparison_form'] = 'setwise'
-        return source
-    if kind in ('overlap', 'contrary'):
-        if kind == 'overlap':
-            source['records'] = _comparison('triple')['records']
-        second = dict(copy.deepcopy(assessment), id='second')
-        if kind == 'overlap':
-            second['data']['subject_refs'] = ['origin2', 'third']
-        else:
-            second['data']['details']['conclusion'] = 'shared_dependency'
-        source['assertions'].append(second)
-        return source
-    source['evidence_references'] = h.cases.pool()['evidence_references']
-    if kind == 'models':
-        rows = _pool('model', 'model2')['records'][-2:]
-        source['records'] = source['records'][:3] + rows
-        data['subject_refs'] = [r['id'] for r in rows]
-        detail.update(dimension='analytical_method', unexamined_dimensions=[
-            'acquisition', 'model_ancestry', 'evaluation_rubric', 'organizational_control'])
-        source['inquiries'][0]['dependency_dimensions'] = ['analytical_method']
-    members = data['subject_refs']
-    h.add_coverage(source, members, subjects=members, predicates=() if kind == 'models' else ('depends_on',),
-                   dimension=detail['dimension'], identifier='compare')
-    examined = []
-    if kind != 'models':
-        for index, member in enumerate(members):
-            name = 'boundary' + str(index)
-            h.add_boundary(source, origin=member, identifier=name, coverage='compare')
-            examined.append(name)
-    detail.update(coverage_ref='compare', examined_dependency_refs=examined + ['compare'])
-    assessment['gaps'] = []
-    h.supplied(assessment)
-    if kind == 'weak':
-        assessment['provenance'].update(basis_kind='declaration', evidence_ref_ids=[])
-    return source
-
-
-COMP_CASES = {key: (lambda key=key: _comparison(key)) for key in (
-    'triple', 'overlap', 'contrary', 'models', 'strong', 'weak')}
-
-COMP_ROWS = {
-    '009-P': ('strong', 'Two named origins in one submitted pair, scoped to its assessment.'),
-    '009-N': ('overlap', 'Overlapping pairs cannot be summed into a four-member assessment.'),
-    '009-M': ('reference', 'No assessment means unavailable, not an empty submitted set.'),
-    '009-B': ('triple', 'Three explicit setwise members survive weak documentation.'),
-    '010-P': ('strong', 'Two qualified acquisition processes with four unexamined dimensions.'),
-    '010-N': ('weak', 'Self-declaration alone removes qualification without changing subjects.'),
-    '010-M': ('reference', 'The missing process comparison has its own blocker.'),
-    '010-B': ('tail-compare', 'Two Evaluation procedures qualify only in analytical method.'),
-    '011-P': ('strong', 'Both pair members have the two required documented origin boundaries.'),
-    '011-N': ('models', 'Two model procedures cannot substitute for origin subjects.'),
-    '011-M': ('triple', 'Unqualified origin boundaries withhold the three-member count.'),
-    '011-B': ('tail-compare', 'A process qualification on Evaluations is not an origin count.'),
-    '012-P': ('strong', 'Native conclusion, provenance, examined assertions and coverage preserved.'),
-    '012-N': ('contrary', 'Removing the contrary dependence record must fail.'),
-    '012-M': ('reference', 'No supplied independence assessment, no invented member.'),
-    '012-B': ('contrary', 'Both differing conclusions remain under both assessment scopes.'),
-}
-COMP_DELTAS = {'010-N': 'strong'}
-
-
-def _comp_check(code, doc, case):
-    keys = [_FIELD[i][0] for i in range(9, 13)]
-    if case == 'reference':
-        for name in keys[:3]:
-            r = _one(doc, name)
-            assert r['result_state'] == 'unavailable' and r['value'] is None
-            assert 'missing_comparison_assessment' in _codes(doc, r)
-        assert _one(doc, keys[3])['value'] == {'records': []}
-        return
-    if case == 'tail-compare':
-        _tail_comparison_check(doc, case)
-        row = _one(doc, keys[2])
-        assert _scope(doc, row)['dependency_dimension'] == 'analytical_method'
-        assert row['result_state'] == 'not_applicable' and row['value'] is None
-        assert 'no_applicable_subject' in _codes(doc, row)
-        return
-    source = COMP_CASES[case]()
-    supplied = {a['id']: a for a in source['assertions']}
-    pairs = {'comparison': ['origin', 'origin2']}
-    if case == 'triple':
-        pairs['comparison'].append('third')
-    elif case in ('overlap', 'contrary'):
-        pairs['second'] = ['origin2', 'third'] if case == 'overlap' else ['origin', 'origin2']
-    elif case == 'models':
-        pairs['comparison'] = ['model', 'model2']
-    for key in keys:
-        assert len(_rows(doc, key)) == len(pairs)
-    for owner, members in pairs.items():
-        def selected(name):
-            row, = [r for r in _rows(doc, name) if _ids(_scope(doc, r)['target_refs']) == [owner]]
-            return row
-
-        submitted, process, origin, disclosures = map(selected, keys)
-        assert {r['scope_ref'] for r in (submitted, process, origin)} == {disclosures['scope_ref']}
-        scope = _scope(doc, submitted)
-        assert _ids(scope['claim_refs']) == ['claim']
-        assert scope['dependency_dimension'] == ('analytical_method' if case == 'models' else 'acquisition')
-        for row in (submitted, process, origin):
-            assert _ids(_pop(doc, row)['member_refs']) == members
-        assert submitted['value'] == len(members)
-        entries = disclosures['value']['records']
-        by_source = {r['source']['identifier']: r['fields'] for r in entries}
-        assert len(entries) == len(by_source)
-        expected = {owner} if case == 'overlap' else set(supplied)
-        assert set(by_source) == expected
-        for name in expected:
-            assert by_source[name]['native_record'] == supplied[name]
-        native = by_source[owner]['native_record']['data']
-        assert native['subject_refs'] == members
-        assert native['details']['comparison_form'] == ('setwise' if case == 'triple' else 'pairwise')
-        assert len(native['details']['unexamined_dimensions']) == 4
-        if case in ('strong', 'models'):
-            assert process['value'] == 2 and by_source[owner]['process_qualification_state'] == 'met'
-            if case == 'strong':
-                assert origin['value'] == 2 and by_source[owner]['origin_qualification_state'] == 'met'
-                assert _ids(scope['coverage_refs']) == ['compare']
-                for i, member in enumerate(members):
-                    boundary = by_source['boundary' + str(i)]['native_record']['data']
-                    assert boundary['subject_refs'] == [member]
-                    assert boundary['details']['boundary_role'] == 'documented_origin'
-                witness, = [_lookup(doc, 'findings', ref) for ref in process['witness_refs']]
-                assert witness['condition_code'] == 'scoped_no_witness'
-                assert witness['threat_family_refs'] == [] and witness['scope_ref'] == process['scope_ref']
-                trace, = witness['witness']['components']
-                assert trace['kind'] == 'complete_trace' and not trace['examined_edges']
-                assert [n['ref']['identifier'] for n in trace['terminals']] == members
-            else:
-                assert origin['value'] is None and origin['result_state'] == 'not_applicable'
-                assert 'no_applicable_subject' in _codes(doc, origin)
-        else:
-            assert process['value'] is None and origin['value'] is None
-            assert by_source[owner]['process_qualification_state'] != 'met'
-            assert 'documentary_basis_incomplete' in _codes(doc, process)
-            if case == 'triple':
-                assert 'unqualified_origin_boundary' in _codes(doc, origin)
-            if case == 'contrary' and owner == 'comparison':
-                assert 'premise_disputed' in _codes(doc, process)
-
-
-def _comp_mutate(code, doc):
-    if code == '009-N':
-        _rows(doc, _FIELD[9][0])[0]['value'] = 4
-    elif code == '011-N':
-        _one(doc, _FIELD[11][0])['value'] = 2
-    else:
-        assert code == '012-N'
-        row = next(r for r in _rows(doc, _FIELD[12][0]) if _ids(_scope(doc, r)['target_refs']) == ['comparison'])
-        entries = row['value']['records']
-        entries.remove(next(r for r in entries if r['source']['identifier'] == 'second'))
-
-
 # Field number, public field key, diagnostic and value kind (Reporting §17).
 _FIELD = {
     1: ('nominal_seed_artifact_record_count', 'SIT-M001', 'count'),
@@ -1677,14 +2000,15 @@ _FIELD = {
     56: ('declared_basis_inventory', 'SIT-M015', 'partition'),
     57: ('reference_availability_inventory', 'SIT-M015', 'partition'),
 }
-_ROWS = {**INV_ROWS, **MID_ROWS, **TAIL_ROWS, **COMP_ROWS}
-_CASES = {**BASE_CASES, **MID_CASES, **TAIL_CASES, **COMP_CASES}
-_DELTAS = {**MID_DELTAS, **TAIL_DELTAS, **COMP_DELTAS}
+_ROWS = {**INV_ROWS, **ORIGIN_ROWS, **COMP_ROWS, **MID_ROWS, **TAIL_ROWS}
+_CASES = {**BASE_CASES, **ORIGIN_CASES, **COMP_CASES, **MID_CASES, **TAIL_CASES}
+_DELTAS = {**ORIGIN_DELTAS, **COMP_DELTAS, **MID_DELTAS, **TAIL_DELTAS}
 _HANDLERS = {
     **dict.fromkeys(INV_ROWS, (_inv_check, _inv_mutate)),
+    **dict.fromkeys(ORIGIN_ROWS, (_origin_check, _origin_mutate)),
+    **dict.fromkeys(COMP_ROWS, (_comp_check, _comp_mutate)),
     **dict.fromkeys(MID_ROWS, (_mid_check, _mid_mutate)),
     **dict.fromkeys(TAIL_ROWS, (_tail_check, _tail_mutate)),
-    **dict.fromkeys(COMP_ROWS, (_comp_check, _comp_mutate)),
 }
 
 
