@@ -2510,3 +2510,52 @@ def test_public_observation_kind(kind, reports):
             coverage = _mid_fields(_one(doc, 'correction_route_disclosures'))['coverage']['native_record']
             status = 'complete_for_scope' if kind == 'bounded_absence_under_declared_coverage' else 'partial'
             assert coverage['data']['details']['state'] == status
+
+
+@pytest.mark.parametrize('coverage, leg_id, absence', (
+    ('partial', 'no', 'no_witness_in_examined_view'),
+    ('complete_for_scope', 'denied-leg', 'bounded_absence_under_declared_coverage'),
+))
+def test_documented_denial_preserves_route_scope_without_a_positive_path(coverage, leg_id, absence):
+    """P3-W12: a supplied basis for a denial does not affirm the propagation."""
+    route = _module('tests/unit/test_correction_routes.py')
+    source = _tail_compact(route.small(direct=False, authority=False, coverage=coverage), 'channel')
+    leg = route.edge(source, leg_id, 'channel', 'claim')
+    leg['data']['polarity'] = 'denied'
+    if coverage == 'partial':
+        _tail_log(source)
+    assert leg['provenance']['evidence_ref_ids'] == ['support']
+    assert source['evidence_references'][0]['availability'] == 'supplied'
+    before = copy.deepcopy(source)
+    report = audit_bundle(source)
+    assert source == before
+    assert report.run['processing_state'] == 'completed'
+    doc = _module('tests/integration/test_public_audit.py')._assert_complete_formats(report)
+    _check_links(doc, source)
+
+    disclosure = _one(doc, 'correction_route_disclosures')
+    fields = _tail_fields(disclosure)
+    assert fields[leg_id]['native_record'] == leg
+    assert fields['coverage']['native_record']['data']['details']['state'] == coverage
+    assert fields['channel']['declared_route_recorded'] is False
+    assert fields['channel']['authorized_route_recorded'] is False
+    assert fields['channel']['absence_description'] == absence
+    for field in ('declared_correction_route_witnesses', 'applicable_authorized_route_witnesses'):
+        row = _one(doc, field)
+        assert row['scope_ref'] == disclosure['scope_ref']
+        assert row['result_state'] == 'available' and row['value'] == {'witness_refs': []}
+        assert not row['witness_refs']
+        reasons = _codes(doc, row)
+        assert 'route_not_recorded' in reasons
+        assert ('upstream_coverage_incomplete' in reasons) == (coverage == 'partial')
+    scoped = [f for f in doc['findings'] if f['scope_ref'] == disclosure['scope_ref']]
+    finding, = [f for f in scoped if f['condition_code'] == 'scoped_no_witness']
+    assert finding['observation_kind'] == absence and not finding['threat_family_refs']
+    assert set(_ids(finding['witness']['input_refs'])) == {'channel', 'claim', 'coverage'}
+    assert not any(f['observation_kind'] == 'positive_witness' for f in doc['findings'])
+    # The native assertion-to-support link exists. Only the route search is
+    # empty; a non-affirmed owner cannot turn that link into an absent one.
+    for item in doc['findings']:
+        scope = _scope(doc, item)
+        if scope['graph_view'] == 'assertion_assurance' and leg_id in _ids(scope['target_refs']):
+            assert item['condition_code'] != 'scoped_no_witness'
