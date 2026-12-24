@@ -1,7 +1,7 @@
 {
   "format": "sit-phase4-report-coverage/0.1",
   "unit": "P4-W09",
-  "status": "In progress: 32/228 scoped finite public companions checked. Original private obligations and file/release boundaries remain distinct.",
+  "status": "In progress: 48/228 scoped finite public companions checked. Original private obligations and file/release boundaries remain distinct.",
   "purpose": "Review-only source and obligation map. It grants no authority, selects no tests and is not imported by product code.",
   "phase4_plan": {
     "path": "PHASE_4_PLAN.md",
@@ -84,8 +84,8 @@
     "observation_kinds": 6,
     "shared_families": 26,
     "traces": 35,
-    "public_envelope_verified": 32,
-    "rendering_verified": 32,
+    "public_envelope_verified": 48,
+    "rendering_verified": 48,
     "file_release_closed": 0
   },
   "field_catalog": [
@@ -5865,16 +5865,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "positive",
+            "expectation": "One strict ancestor model3 survives incomplete history for both bound roles."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "positive",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -5912,16 +5928,34 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-removed",
+            "control": "input_delta",
+            "expectation": "Remove just the explicit edge: exact identity and label F remain, strict count zero.",
+            "baseline": "mid-ancestor"
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-removed",
+            "control": "input_delta",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion.",
+            "baseline": "mid-ancestor"
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -5959,16 +5993,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-role",
+            "control": "missing_information",
+            "expectation": "Missing judge binding blocks the ancestor comparison."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-role",
+            "control": "missing_information",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6006,16 +6056,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "boundary",
+            "expectation": "The shared role object model remains distinct from strict ancestor model3."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF025-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "boundary",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6053,16 +6119,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-family",
+            "control": "positive",
+            "expectation": "Two different Models share exactly one literal family F."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-family",
+            "control": "positive",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6100,16 +6182,34 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-case",
+            "control": "input_delta",
+            "expectation": "Only the judge label changes from F to f; provider equality gives no match.",
+            "baseline": "mid-family"
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-case",
+            "control": "input_delta",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion.",
+            "baseline": "mid-family"
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6147,16 +6247,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-label-gap",
+            "control": "missing_information",
+            "expectation": "Missing family label with model key F leaves an inspected zero and its Gap."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-label-gap",
+            "control": "missing_information",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6194,16 +6310,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-removed",
+            "control": "boundary",
+            "expectation": "Two bindings to the same F Model count once and give no strict ancestry."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF026-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-removed",
+            "control": "boundary",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6241,16 +6373,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "positive",
+            "expectation": "Generator/judge bindings, exact identity and strict ancestor coexist under partial history."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "positive",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6288,16 +6436,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-family",
+            "control": "single_property_output_mutant",
+            "expectation": "The reviewed claim is not evidence for shared review ancestry."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-family",
+            "control": "single_property_output_mutant",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6335,16 +6499,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-label-gap",
+            "control": "missing_information",
+            "expectation": "The disclosed pair and unknown history remain separate from any independence claim."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-label-gap",
+            "control": "missing_information",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6382,16 +6562,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-actor",
+            "control": "boundary",
+            "expectation": "Shared Actor identity gives neither a Model family nor a strict ancestor."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF027-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-actor",
+            "control": "boundary",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6429,16 +6625,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "positive",
+            "expectation": "The two roles each retain the ordered model to model3 path via left."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-P]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-ancestor",
+            "control": "positive",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6476,16 +6688,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-family",
+            "control": "single_property_output_mutant",
+            "expectation": "Family membership cannot become a path witness."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-N]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-family",
+            "control": "single_property_output_mutant",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6523,16 +6751,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-case",
+            "control": "missing_information",
+            "expectation": "Completed partial search has no eligible witnesses; zero remains scoped."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-M]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-case",
+            "control": "missing_information",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -6570,16 +6814,32 @@
         "limitation": "Accepted private-core evidence is inherited. This reference neither reruns it nor closes public-envelope, rendering or release clauses."
       },
       "public_envelope": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-loop",
+            "control": "boundary",
+            "expectation": "An explicit finite self-cycle preserves the ordered edge without self ancestry."
+          }
+        ]
       },
       "rendering": {
-        "status": "pending",
+        "status": "verified_finite_companion",
         "planned_unit": "P4-W09",
-        "actual_test_nodes": [],
-        "execution_evidence": []
+        "actual_test_nodes": [
+          "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF028-B]"
+        ],
+        "execution_evidence": [
+          {
+            "case": "mid-loop",
+            "control": "boundary",
+            "expectation": "Full compact JSON, decoded Markdown sections, Reason details and required decimal lines equal the public roots before the field assertion."
+          }
+        ]
       },
       "file_and_release": {
         "status": "deferred_as_applicable",
@@ -19478,7 +19738,7 @@
     "controls": "Positive full grammar, exact compact JSON, strictly typed decoded Markdown, input preservation and reference consistency run before each distinct case is reused. Single-property output mutants are rejected by a field oracle that accepted the original report. Input deltas are separate public invocations.",
     "case_constructors": "tests/contract/test_public_report_obligations.py::_CASES",
     "oracle_origin": "VALIDATION_PLAN section 12, field owner contracts and named synthetic inputs; no re-recorded product response is used as an expected report.",
-    "output_mutants": 7,
-    "input_deltas": 1
+    "output_mutants": 9,
+    "input_deltas": 3
   }
 }

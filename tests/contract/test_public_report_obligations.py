@@ -177,6 +177,47 @@ def _inv_mutate(code, doc):
     row['value'] = {'001-N': 3, '002-N': 1, '003-N': 4, '004-N': 1, '005-N': 1}[code]
 
 
+def _mid_eval(kind):
+    """Finite generator/judge graph, no implied coverage from supplied role labels."""
+    owner = _module('tests/unit/test_evaluator_lineage.py')
+    shared = kind in ('ancestor', 'removed', 'loop')
+    source = owner.small(edges=(('left', 'model_derived_from', 'model', 'model3'),))
+    keep = {'actor', 'claim', 'model', 'model3', 'evaluation'}
+    if not shared:
+        keep.add('model2')
+    source['records'] = [r for r in source['records'] if r['id'] in keep]
+    source['inquiries'][0].update(seed_evidence_refs=[], seed_artifact_refs=[], coverage_assertion_refs=[],
+                                  dependency_dimensions=[] if kind == 'role' else ['model_ancestry'])
+    source['assertions'] = source['assertions'][:1] if kind in ('ancestor', 'loop') else []
+    source['evidence_references'] = []
+    rows = {r['id']: r for r in source['records']}
+    for r in source['records'] + source['assertions']:
+        r['provenance'] = copy.deepcopy(rows['actor']['provenance'])
+    evaluation = rows['evaluation']
+    evaluation['data']['result_refs'] = []
+    bindings = evaluation['data']['role_bindings']
+    for binding in bindings:
+        binding['evidence_ref_ids'] = []
+    if shared:
+        bindings[1]['object_ref'] = 'model'
+    if kind == 'loop':
+        source['assertions'][0]['data']['to_ref'] = 'model'
+    if kind == 'case':
+        rows['model2']['data']['family_label'] = 'f'
+    if kind == 'label-gap':
+        rows['model2']['data'].update(family_label=None, model_key='F')
+        rows['model2']['gaps'] = [{'field': 'data.family_label', 'reason': 'not_recorded',
+                                   'detail': 'Family exposure unexamined; no provider fallback.'}]
+    if kind == 'role':
+        bindings.pop()
+        evaluation['gaps'] = [{'field': 'data.role_bindings', 'reason': 'not_recorded',
+                               'detail': 'No judge was supplied.'}]
+    if kind == 'actor':
+        for binding in bindings:
+            binding['object_ref'] = 'actor'
+    return source
+
+
 def _mid_ext(kind):
     owner = _module('tests/unit/test_presence.py')
     source = owner.small_presence()
@@ -253,6 +294,73 @@ def _mid_null(doc, row, reason, state='unavailable'):
     assert reason in _codes(doc, row)
 
 
+def _mid_components(doc, row):
+    assert row['value']['witness_refs'] == row['witness_refs']
+    findings = [_lookup(doc, 'findings', ref) for ref in row['witness_refs']]
+    assert all(f['scope_ref'] == row['scope_ref'] for f in findings)
+    return [w for f in findings for w in f['witness']['components']]
+
+
+def _mid_eval_check(code, doc, case):
+    count = _one(doc, 'shared_recorded_ancestor_count')
+    if case == 'mid-role':
+        _mid_null(doc, count, 'roles_incomplete')
+        return
+    family = _one(doc, 'matching_family_label_count')
+    disclosure = _one(doc, 'evaluator_overlap_disclosures')
+    fields = _mid_fields(disclosure)
+    pair = fields['evaluation']
+    same = case in ('mid-ancestor', 'mid-removed', 'mid-loop')
+    left = 'actor' if case == 'mid-actor' else 'model'
+    right = left if same or case == 'mid-actor' else 'model2'
+    ancestors = ['model3'] if case == 'mid-ancestor' else []
+    labels = ['F'] if same or case == 'mid-family' else []
+    assert pair['roles_complete'] and pair['roles'] == ['generator', 'judge']
+    assert _mid_ids(pair['left_object_refs']) == [left]
+    assert _mid_ids(pair['right_object_refs']) == [right]
+    assert _mid_ids(pair['shared_object_refs']) == ([left] if left == right else [])
+    assert pair['native_record']['data']['target_refs'] == ['claim']
+    assert _mid_ids(pair['common_ancestor_refs']) == ancestors
+    assert pair['matching_family_labels'] == labels
+    assert (count['result_state'], count['value']) == ('available', len(ancestors))
+    assert (family['result_state'], family['value']) == ('available', len(labels))
+    assert _mid_ids(_pop(doc, count)['member_refs']) == ancestors
+    assert _pop(doc, family)['member_refs'] == [
+        {'collection': 'records', 'identifier': 'model', 'selector': 'data.family_label'} for _ in labels]
+    assert 'upstream_coverage_incomplete' in _codes(doc, count) & _codes(doc, disclosure)
+    checks = [_lookup(doc, 'checks', key) for key in disclosure['check_refs']]
+    assert [c['state'] for c in checks if c['check_id'] == 'PC06'] == ['unknown']
+    assert 'independence' in disclosure['interpretation_limit']
+    if case == 'mid-label-gap':
+        native = fields['model2']['native_record']
+        assert native['data']['family_label'] is None and native['data']['model_key'] == 'F'
+        assert [g['field'] for g in native['gaps']] == ['data.family_label']
+        assert _mid_ids(pair['missing_family_model_refs']) == ['model2']
+        assert 'context_withheld_or_unavailable' in _codes(doc, family)
+    if case == 'mid-actor':
+        assert fields['actor']['native_record']['kind'] == 'actor'
+    if not code.startswith('028'):
+        return
+    row = _one(doc, 'evaluator_overlap_witnesses')
+    assert (row['execution_state'], row['result_state']) == ('completed', 'available')
+    assert 'upstream_coverage_incomplete' in _codes(doc, row)
+    components = _mid_components(doc, row)
+    paths = [(w['kind'], tuple(n['ref']['identifier'] for n in w['nodes']),
+              tuple(edge['source_ref']['identifier'] for edge in w['edges']))
+             for w in components if w['kind'] in ('path', 'cycle')]
+    if code == '028-P':
+        assert paths == [('path', ('model', 'model3'), ('left',))] * 2
+    elif code == '028-B':
+        assert paths == [('cycle', ('model', 'model'), ('left',))]
+        assert 'lineage_cycle' in _codes(doc, row)
+    else:
+        assert not paths
+        if code == '028-M':
+            assert not row['witness_refs'] and 'inspected' in row['interpretation_limit']
+        else:
+            assert any(w['kind'] == 'members' for w in components)
+
+
 def _mid_ext_check(code, doc, case):
     assessments = 'externality_assessment_disclosures'
     links = 'externality_stage_links'
@@ -309,11 +417,29 @@ def _mid_ext_check(code, doc, case):
 
 
 MID_CASES = {
+    **{'mid-' + key: (lambda key=key: _mid_eval(key))
+       for key in ('ancestor', 'removed', 'family', 'case', 'label-gap', 'role', 'actor', 'loop')},
     **{'mid-' + key: (lambda key=key: _mid_ext(key))
        for key in ('internal', 'gap', 'stages', 'repeat', 'retry')},
 }
 
 MID_ROWS = {
+    '025-P': ('mid-ancestor', 'One strict ancestor model3 survives incomplete history for both bound roles.'),
+    '025-N': ('mid-removed', 'Remove just the explicit edge: exact identity and label F remain, strict count zero.'),
+    '025-M': ('mid-role', 'Missing judge binding blocks the ancestor comparison.'),
+    '025-B': ('mid-ancestor', 'The shared role object model remains distinct from strict ancestor model3.'),
+    '026-P': ('mid-family', 'Two different Models share exactly one literal family F.'),
+    '026-N': ('mid-case', 'Only the judge label changes from F to f; provider equality gives no match.'),
+    '026-M': ('mid-label-gap', 'Missing family label with model key F leaves an inspected zero and its Gap.'),
+    '026-B': ('mid-removed', 'Two bindings to the same F Model count once and give no strict ancestry.'),
+    '027-P': ('mid-ancestor', 'Generator/judge bindings, exact identity and strict ancestor coexist under partial history.'),
+    '027-N': ('mid-family', 'The reviewed claim is not evidence for shared review ancestry.'),
+    '027-M': ('mid-label-gap', 'The disclosed pair and unknown history remain separate from any independence claim.'),
+    '027-B': ('mid-actor', 'Shared Actor identity gives neither a Model family nor a strict ancestor.'),
+    '028-P': ('mid-ancestor', 'The two roles each retain the ordered model to model3 path via left.'),
+    '028-N': ('mid-family', 'Family membership cannot become a path witness.'),
+    '028-M': ('mid-case', 'Completed partial search has no eligible witnesses; zero remains scoped.'),
+    '028-B': ('mid-loop', 'An explicit finite self-cycle preserves the ordered edge without self ancestry.'),
     '029-P': ('mid-internal', 'Separate external e and internal e2 assessments retain boundary, time, grounding and support.'),
     '029-N': ('mid-stages', 'A recent URL, named reviewer and admission give no externality assessment.'),
     '029-M': ('mid-gap', 'Grounding gap preserves the assessment but withholds qualified externality.'),
@@ -329,19 +455,31 @@ MID_ROWS = {
 }
 
 MID_DELTAS = {
+    '025-N': 'mid-ancestor',
+    '026-N': 'mid-family',
     '031-N': 'mid-repeat',
 }
 
 
 def _mid_check(code, doc, case):
-    if int(code[:3]) <= 31:
+    if int(code[:3]) <= 28:
+        _mid_eval_check(code, doc, case)
+    elif int(code[:3]) <= 31:
         _mid_ext_check(code, doc, case)
     else:
         raise AssertionError(code)
 
 
 def _mid_mutate(code, doc):
-    if code == '029-N':
+    if code == '027-N':
+        fields = _mid_fields(_one(doc, 'evaluator_overlap_disclosures'))
+        fields['evaluation']['common_ancestor_refs'] = [
+            {'collection': 'records', 'identifier': 'claim', 'selector': None}]
+    elif code == '028-N':
+        row = _one(doc, 'evaluator_overlap_witnesses')
+        components = _mid_components(doc, row)
+        next(w for w in components if w['kind'] == 'members')['kind'] = 'path'
+    elif code == '029-N':
         _one(doc, 'externality_assessment_disclosures')['value'] = {'records': [
             {'source': {'collection': 'records', 'identifier': 'artifact', 'selector': None},
              'fields': {'qualified_externality': 'available', 'conclusion': 'external'}}]}

@@ -8115,5 +8115,13 @@
     "scope": "Five synthetic dossiers, including separate public calls for the repeated influence key and its changed attempt. Negative subject replacement and inferred externality must both fail after a conforming baseline.",
     "command": "pytest -q tests/contract/test_public_report_obligations.py -k \"VF029 or VF030 or VF031\"",
     "cumulative": 32
+  },
+  "w09b_evaluator_roles": {
+    "unit": "P4-W09",
+    "fields": "SIT-VF025 to SIT-VF028",
+    "passed": 16,
+    "command": "pytest -q tests/contract/test_public_report_obligations.py -k \"VF025 or VF026 or VF027 or VF028\"",
+    "scope": "Bound evaluator roles, shared models, strictly positive ancestry and explicit cycle versus absent lineage. Same shared public envelope and rendering checks.",
+    "cumulative": 48
   }
 }
