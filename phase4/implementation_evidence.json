@@ -1,9 +1,9 @@
 {
   "phase": "P4",
-  "current_unit": "P4-W09",
-  "activation_stage": 9,
-  "status": "Local W09 revalidation passed, including the two P3-W12 regressions.",
-  "owner_authorization": "P3-W12 repair and W10 after successful revalidation.",
+  "current_unit": "P4-W10",
+  "activation_stage": 10,
+  "status": "W10 candidate prepared. Exact-head installed and hosted four-profile validation and owner acceptance pending.",
+  "owner_authorization": "The owner approved the P3-W12 correction and entering W10 upon successful revalidation. No merge or release decision.",
   "previous_checkpoint": {
     "phase": "P4",
     "current_unit": "P4-W03",
@@ -8546,5 +8546,23 @@
     "status": "W08 public in-memory audit activation and recorded scoped local/installed verification complete; W09 field obligations and W10 final hosted acceptance remain pending.",
     "owner_authorization": "Approved PHASE_4_PLAN.md and explicit user instruction W08 继续.",
     "historical_top_level_scope": "All pre-existing checkpoint changes, validation, package_boundary, failures, remaining, unchanged_boundaries, timestamps, publication note and original-owner repair fields retain their original historical scope. Current W08 facts are in w08_checkpoint; no previous record is recursively copied or erased."
+  },
+  "w10_candidate": {
+    "entry_gate": "w09c_findings_repair: 400 product and 214 verification-boundary checks passed; the earlier denied-route failures are retained.",
+    "scope": "D04, D05, D06, D07, D08. N14 already checks the installed report and both encodings through the preparation and analytical installation witnesses.",
+    "verification": "Run the canonical five-scope runner. Review the final PR head and its four distinct raw profile records together. Older heads and cancelled attempts cannot satisfy the final gate.",
+    "source_hashes": {
+      "PHASE_4_PLAN.md": "845ba52b795c38003acb64c2828457c4b6654ca62a8dd0f27f7e9183b16ff345",
+      "README.md": "d7f198e5f1116c16c9243022070937c9825bd649405e6dcabe7f0aeb1648c7ba",
+      "phase4/report_contract_coverage.json": "2c4276a5a10ad40f2ef5852cc597d8c729149b3667964233dcb1625a23a4b806",
+      "phase4/ci_review.md": "bd129d3378ebcc2ae3213f429e528f8ce6517690a2d4e1e3be9fd8f406ee0736",
+      "PHASE_4_COMPLETION.md": "635bcfd7a69a5e1349b073c7e63ccb7c56a5f0826955f112c389fb38922c953d",
+      "tests/integration/test_public_installed_runtime.py": "d8bfb6b4cefaa6af185a58dada039afdda76794a42bed25f8f72ea0ab6e46ba7"
+    },
+    "open": [
+      "G12 installed evidence",
+      "G13 exact four-profile candidate, complete receipts",
+      "G14 owner acceptance"
+    ]
   }
 }

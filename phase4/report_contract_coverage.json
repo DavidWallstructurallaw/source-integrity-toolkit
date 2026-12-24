@@ -1,6 +1,6 @@
 {
   "format": "sit-phase4-report-coverage/0.1",
-  "unit": "P4-W09",
+  "unit": "P4-W10",
   "status": "228/228 finite in-memory field companions and 92 registry dispositions verified, including both formats. Additional denied-route regressions passed. File and release clauses remain open.",
   "purpose": "Review-only source and obligation map. It grants no authority, selects no tests and is not imported by product code.",
   "phase4_plan": {
@@ -16500,8 +16500,13 @@
       "source": "VALIDATION_PLAN.md SIT-VG019–SIT-VG023; PHASE_4_PLAN.md P4-W10",
       "planned_unit": "P4-W10",
       "required_behavior": "Actual public installed behavior and encoded-byte evidence under no product file/network/native/process effects; preserve source bytes and original private witnesses.",
-      "status": "pending",
-      "actual_test_nodes": [],
+      "status": "wired; pending W10 exact-head installed and hosted receipts",
+      "actual_test_nodes": [
+        "tests/contract/test_phase2_transition.py::W08R01Tests::test_clean_installed_components_need_no_phase_policy_or_developer_tools",
+        "tests/integration/test_analytical_installed_runtime.py::test_clean_installed_analysis_original_heroes_and_completed_finite_case",
+        "tests/integration/test_public_installed_runtime.py::test_installed_public_encoding_pair_rejects_incomplete_and_altered_bytes",
+        "tests/scaffold/test_packaging.py::test_wheel_installs_without_developer_tools"
+      ],
       "execution_evidence": []
     },
     {
@@ -16509,9 +16514,13 @@
       "source": "OBSERVABILITY_AND_REPORTING.md §§16.8,18.3; VALIDATION_PLAN.md SIT-VG026; PHASE_4_PLAN.md §8",
       "planned_unit": "P4-W10",
       "required_behavior": "Report fixed offline/caller-supplied basis and scope exclusions; Phase 4 does not certify native filesystem support, file/in-process equivalence, external truth, release or empirical theory validation.",
-      "status": "pending",
-      "actual_test_nodes": [],
-      "execution_evidence": []
+      "status": "in-memory exclusions verified; file, platform acceptance and release remain open",
+      "actual_test_nodes": [
+        "tests/integration/test_public_audit.py::test_run_identity_unknown_times_and_disclosure_are_retained"
+      ],
+      "execution_evidence": [
+        "w09c_findings_repair public integration: in-memory scope and disclosure only."
+      ]
     }
   ],
   "registry_sweeps": {
