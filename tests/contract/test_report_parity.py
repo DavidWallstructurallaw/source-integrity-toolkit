@@ -458,3 +458,100 @@ def test_exact_layout_oracle_rejects_framing_and_presentation_mutants(change):
     assert mutant != raw
     with pytest.raises(AssertionError):
         _parse_markdown(mutant, expected)
+
+
+def test_cached_fence_belongs_to_the_complete_frozen_root_not_its_last_child():
+    from source_integrity_toolkit.reporting import escaping
+
+    real = ComponentPort()
+    port = escaping._CachedEncodingPort(real)
+    child = _freeze_component({'key': 'text'})
+    root = ('\x60' * 300, child)
+    assert escaping._fence_length(root, port) == 301
+    before = real.units
+    assert escaping._fence_length(root, port) == 301
+    assert 0 < real.units - before < before
+    assert escaping._fence_length(child, port) == 3
+    assert real.output == {'json': 0, 'markdown': 0}
+
+
+def test_cached_fence_is_local_and_rejects_wrong_identity():
+    from source_integrity_toolkit.reporting import escaping
+
+    first = escaping._CachedEncodingPort(ComponentPort())
+    second = escaping._CachedEncodingPort(ComponentPort())
+    left = _freeze_component({'\x60' * 5: ['one']})
+    right = _freeze_component({'\x60' * 5: ['one']})
+    assert left is not right
+    assert escaping._fence_length(left, first) == escaping._fence_length(right, first) == 6
+    assert len(first._fences) == 2 and second._fences == {}
+    first._fences[id(right)] = first._fences[id(left)]
+    with pytest.raises(contract._ReportContractError):
+        escaping._fence_length(right, first)
+
+
+def test_invalid_fence_walk_does_not_publish_metadata():
+    from source_integrity_toolkit.reporting import escaping
+
+    port = escaping._CachedEncodingPort(ComponentPort())
+    bad = _freeze_component({'nested': ['\x60' * 5, '\udfff']})
+    with pytest.raises(contract._ReportContractError):
+        escaping._fence_length(bad, port)
+    assert port._fences == {}
+
+
+def test_cached_fence_hit_honors_cancellation():
+    from source_integrity_toolkit.contracts.execution import _AuditCancelled
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.runtime import resources
+
+    owner = resources._new_analysis_budget()
+    owner.record_input_acceptance()
+    finalizer = owner.begin_finalization()
+    port = escaping._CachedEncodingPort(owner.begin_report_encoding(finalizer))
+    root = _freeze_component({'data': '\x60' * 3})
+    assert escaping._fence_length(root, port) == 4
+    with pytest.raises(_AuditCancelled) as first:
+        owner.cancel()
+    with pytest.raises(_AuditCancelled) as repeated:
+        escaping._fence_length(root, port)
+    assert repeated.value is first.value
+
+
+def test_cached_renderer_and_checker_still_consume_exact_reference_framing_and_content():
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.reporting.markdown_report import _verify_markdown_report
+
+    root = _freeze_component(_reference_document())
+    real = ComponentPort()
+    port = escaping._CachedEncodingPort(real)
+    expected = _reference_markdown()
+    assert _encode_json_report(root, port) == _reference_json()
+    assert _encode_markdown_report(root, port) == expected
+    before = real.units
+    _verify_markdown_report(root, expected, port)
+    assert real.units > before
+    for fragment, replacement in ((b'\x60\x60\x60json', b'   json'),
+                                  (b'\n  "', b'\n \t"'),
+                                  (b'"completed"', b'"completEd"')):
+        mutant = expected.replace(fragment, replacement, 1)
+        assert mutant != expected and len(mutant) == len(expected)
+        with pytest.raises(contract._ReportContractError):
+            _verify_markdown_report(root, mutant, port)
+    assert real.output == {'json': len(_reference_json()), 'markdown': len(expected)}
+
+
+@pytest.mark.parametrize('depth', (1, 127, 128))
+def test_pretty_lines_include_exact_indentation_even_across_native_block_boundary(depth):
+    from source_integrity_toolkit.reporting import escaping
+
+    value = True
+    for _ in range(depth):
+        value = (value,)
+    expected = ('[\n' + ''.join('  ' * i + '[\n' for i in range(1, depth))
+                + '  ' * depth + 'true'
+                + ''.join('\n' + '  ' * i + ']' for i in reversed(range(depth)))).encode('ascii')
+    real = ComponentPort()
+    port = escaping._CachedEncodingPort(real)
+    assert escaping._encode_pretty_j(value, port) == expected
+    assert real.output == {'json': 0, 'markdown': len(expected)}

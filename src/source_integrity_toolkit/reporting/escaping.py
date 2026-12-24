@@ -183,19 +183,20 @@ def _atom_length(atom, port):
 class _CachedEncodingPort:
     """One finalization's paid reuse of immutable representation fragments.
 
-    Analytical jobs have already ended. This holds sorted pairs and short
-    J tokens by exact object identity, never source interpretations.
+    Analytical jobs have already ended. This holds sorted pairs, short J
+    tokens and fence lengths by exact identity, never source interpretations.
     The context is local to one encoding pair and is never delivered or global.
     Every consumption and all actual encoding/comparison still debit the same
     original restricted port. This object cannot start a budget or a job.
     """
-    __slots__ = ('_port', '_pairs', '_strings')
+    __slots__ = ('_port', '_pairs', '_strings', '_fences')
 
     def __init__(self, port):
-        port.charge(4)
+        port.charge(5)
         self._port = port
         self._pairs = {}
         self._strings = {}
+        self._fences = {}
 
     @property
     def _owner(self):
@@ -602,6 +603,19 @@ def _fence_length(value, port):
     scan blocks within one string, but cannot cross distinct strings or keys.
     No encoded body is allocated or charged to an output counter by this pass.
     """
+    # A completed scan is a property of one exact frozen root. In particular
+    # a nested object's identity must never key its parent's longer fence.
+    cache = type(port) is _CachedEncodingPort and (
+        type(value) is _ReportMapping or type(value) is tuple)
+    if cache:
+        port.charge(3)
+        root_id = id(value)
+        existing = port._fences.get(root_id)
+        if existing is not None:
+            port.charge(2)
+            _require(existing[0] is value)
+            port.check()
+            return existing[1]
     port.charge(3)
     pending = [('visit', value)]
     active = set()
@@ -663,8 +677,44 @@ def _fence_length(value, port):
                 pending.append(('array', (current, 0)))
         else:
             _require(current is None or kind is bool or kind is int or kind is _Number)
+    port.charge(2)
+    length = max(3, longest + 1)
+    if cache and len(port._fences) < 4096:
+        port.charge(4)
+        port.check()
+        port._fences[root_id] = (value, length)
+    else:
+        port.check()
+    return length
+
+
+def _pretty_line(writer, depth, prefix, closing=None):
+    """Reserve and retain one bounded line break with its fixed punctuation.
+
+    The opening delimiter or comma and LF have exactly two bytes. A closing
+    line has an LF and one delimiter around the indent instead. Both walks
+    construct this syntax afresh; no output fragments feed the checker.
+    """
+    port = writer._port
+    port.charge(2)
+    width = 2 * depth + 2
+    if width > 256:
+        writer.literal(prefix)
+        _repeat_syntax(writer, b' ', width - 2)
+        if closing is not None:
+            writer.literal(closing)
+        return
+    writer._reserve(width)
+    if closing is None:
+        _byte_work(port, width, 2)
+        fragment = prefix.ljust(width)
+    else:
+        _byte_work(port, width - 1, 2)
+        tail = closing.rjust(width - 1)
+        _byte_work(port, width, 3)
+        fragment = prefix + tail
     port.check()
-    return max(3, longest + 1)
+    writer._retain(fragment)
 
 
 def _write_pretty_j(writer, value):
@@ -679,15 +729,11 @@ def _write_pretty_j(writer, value):
         if action == 'object':
             pairs, position, depth, identity = current
             if position == len(pairs):
-                writer.literal(b'\n')
-                _repeat_syntax(writer, b' ', 2 * depth)
-                writer.literal(b'}')
+                _pretty_line(writer, depth, b'\n', b'}')
                 port.charge(1)
                 active.remove(identity)
                 continue
-            if position:
-                writer.literal(b',\n')
-            _repeat_syntax(writer, b' ', 2 * (depth + 1))
+            _pretty_line(writer, depth + 1, b',\n' if position else b'{\n')
             port.charge(1)
             key, child = pairs[position]
             writer.string(key)
@@ -699,15 +745,11 @@ def _write_pretty_j(writer, value):
         if action == 'array':
             items, position, depth, identity = current
             if position == len(items):
-                writer.literal(b'\n')
-                _repeat_syntax(writer, b' ', 2 * depth)
-                writer.literal(b']')
+                _pretty_line(writer, depth, b'\n', b']')
                 port.charge(1)
                 active.remove(identity)
                 continue
-            if position:
-                writer.literal(b',\n')
-            _repeat_syntax(writer, b' ', 2 * (depth + 1))
+            _pretty_line(writer, depth + 1, b',\n' if position else b'[\n')
             port.charge(3)
             pending.append(('array', (items, position + 1, depth, identity)))
             pending.append(('visit', (items[position], depth + 1)))
@@ -736,7 +778,6 @@ def _write_pretty_j(writer, value):
                     port.charge(1)
                     active.remove(identity)
                 else:
-                    writer.literal(b'{\n')
                     port.charge(2)
                     pending.append(('object', (pairs, 0, depth, identity)))
             elif not value:
@@ -744,7 +785,6 @@ def _write_pretty_j(writer, value):
                 port.charge(1)
                 active.remove(identity)
             else:
-                writer.literal(b'[\n')
                 port.charge(2)
                 pending.append(('array', (value, 0, depth, identity)))
         else:
