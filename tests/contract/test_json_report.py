@@ -410,3 +410,44 @@ def test_checker_validates_identity_and_obeys_real_stop_on_a_verified_hit():
     assert repeated.value is first.value
     assert writer._length == len(token)
     assert (owner._json_output_bytes, owner._markdown_output_bytes) == (0, 0)
+
+
+def test_compact_key_prefix_reuse_checks_every_separator_name_and_colon():
+    from source_integrity_toolkit.reporting import escaping
+
+    key = 'key\n文'
+    value = (_ReportMapping(((key, 1), ('a', False))), _ReportMapping(((key, 2), ('a', True))))
+    expected = '[{"a":false,"key\\u000a文":1},{"a":true,"key\\u000a文":2}]'.encode('utf-8')
+    real = JsonPort()
+    port = escaping._CachedEncodingPort(real)
+    assert _encode_j(value, port) == expected
+    check = escaping._CheckingWriter(port, 'json', expected)
+    check.value(value)
+    check.finish()
+    offset = expected.rindex(b',"key')
+    for position in (offset, offset + 2, expected.rindex(b':')):
+        mutant = expected[:position] + b'!' + expected[position + 1:]
+        with pytest.raises(_ReportContractError):
+            escaping._CheckingWriter(port, 'json', mutant).value(value)
+    assert real.output == {'json': len(expected), 'markdown': 0}
+
+
+def test_compact_key_prefix_hit_rejects_partial_real_output_window():
+    from source_integrity_toolkit.contracts.execution import _ReportAborted
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.runtime import resources
+
+    owner = resources._new_analysis_budget()
+    owner.record_input_acceptance()
+    port = escaping._CachedEncodingPort(owner.begin_report_encoding(owner.begin_finalization()))
+    writer = escaping._JWriter(port, 'json')
+    key = 'reused'
+    writer.member(key, False)
+    token = b',"reused":'
+    assert writer.finish() == token
+    port.charge_output('json', 67_108_864 - 2 * len(token) + 1)
+    with pytest.raises(_ReportAborted) as stopped:
+        writer.member(key, False)
+    assert stopped.value.limit_id == 'WU9-L14'
+    assert owner._json_output_bytes == 67_108_864 - len(token) + 1
+    assert writer._length == len(token) and b''.join(writer._parts) == token

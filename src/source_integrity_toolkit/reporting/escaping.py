@@ -273,15 +273,16 @@ def _escaped(code):
 
 class _JWriter:
     """One bounded result buffer; partial fragments never escape on a stop."""
-    __slots__ = ('_port', '_encoding', '_parts', '_length')
+    __slots__ = ('_port', '_encoding', '_parts', '_length', '_members')
 
     def __init__(self, port, encoding):
         _require(type(encoding) is str and encoding in ('json', 'markdown'))
-        port.charge(4)
+        port.charge(5)
         self._port = port
         self._encoding = encoding
         self._parts = []
         self._length = 0
+        self._members = {}
 
     def _reserve(self, length):
         self._port.charge_output(self._encoding, length)
@@ -407,6 +408,58 @@ class _JWriter:
         _require(len(fragment) == length)
         self._retain(fragment)
 
+    def member(self, key, first, depth=0):
+        """Visit a complete object-key prefix as one bounded fragment.
+
+        Depth zero denotes compact J; pretty J includes the opening delimiter
+        or comma, LF and indentation. Each writer owns its own table, so the
+        checker must validate the actual prefix independently on first use.
+        Values and container transitions are always visited separately.
+        """
+        port = self._port
+        if type(port) is not _CachedEncodingPort:
+            return self._write_member(key, first, depth)
+        port.charge(6)
+        _require(type(key) is str)
+        if len(key) > 64 or depth > 127:
+            return self._write_member(key, first, depth)
+        lookup = (id(key), first, depth)
+        existing = self._members.get(lookup)
+        if existing is not None:
+            port.charge(2)
+            _require(existing[0] is key)
+            fragment = existing[1]
+            port.check()
+            if type(self) is _JWriter:
+                self._reserve(len(fragment))
+            self._retain(fragment)
+            return
+        port.charge(3)
+        if len(self._members) >= 4096:
+            return self._write_member(key, first, depth)
+        start, before = len(self._parts), self._length
+        self._write_member(key, first, depth)
+        # At most 256 syntax bytes, 386 quoted bytes and two separators.
+        if type(self) is _JWriter:
+            count = len(self._parts) - start
+            port.charge(count + 2)
+            _byte_work(port, self._length - before, count + 1)
+            fragment = b''.join(self._parts[start:])
+        else:
+            _byte_work(port, self._length - before, 2)
+            fragment = self._expected[before:self._length]
+        port.charge(4)
+        port.check()
+        self._members[lookup] = (key, fragment)
+
+    def _write_member(self, key, first, depth):
+        if depth:
+            _pretty_line(self, depth, b'{\n' if first else b',\n')
+        elif not first:
+            self.literal(b',')
+        self.string(key)
+        self.literal(b': ' if depth else b':')
+
     def value(self, value):
         port = self._port
         port.charge(3)
@@ -422,12 +475,9 @@ class _JWriter:
                     port.charge(1)
                     active.remove(identity)
                     continue
-                if position:
-                    self.literal(b',')
                 port.charge(1)
                 key, child = pairs[position]
-                self.string(key)
-                self.literal(b':')
+                self.member(key, position == 0)
                 port.charge(3)
                 pending.append(('object', (pairs, position + 1, identity)))
                 pending.append(('visit', child))
@@ -495,12 +545,13 @@ class _CheckingWriter(_JWriter):
     def __init__(self, port, encoding, expected):
         _require(type(expected) is bytes)
         _require(type(encoding) is str and encoding in ('json', 'markdown'))
-        port.charge(5)
+        port.charge(6)
         self._port = port
         self._encoding = encoding
         self._parts = []
         self._length = 0
         self._expected = expected
+        self._members = {}
 
     def _reserve(self, length):
         self._port.charge(3)
