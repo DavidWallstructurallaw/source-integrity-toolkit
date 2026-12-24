@@ -144,27 +144,107 @@ def _sort(values, port):
     return _c._paid_tuple(source, port)
 
 
-def _j_key(value, port):
+def _groups(entries, port):
+    """Group equal finite keys after one stable sort, without hashing bodies."""
+    port.charge(len(entries) + 1)
+    if len(entries) < 2:
+        return [(key, [item]) for key, item in entries]
+    port.charge(2 * len(entries) + 1)
+    order = _sort([(key, i) for i, (key, _) in enumerate(entries)], port)
+    groups = []
+    for key, i in order:
+        port.charge(4)
+        if not groups or _compare_key(groups[-1][0], key, port):
+            port.charge(3)
+            groups.append((key, []))
+        groups[-1][1].append(entries[i][1])
+    return groups
+
+
+def _lower_bound(keys, wanted, port):
+    """Locate the first key >= wanted, charging every exact comparison."""
+    port.charge(2)
+    lo, hi = 0, len(keys)
+    while lo < hi:
+        port.charge(5)
+        mid = (lo + hi) // 2
+        if _compare_key(keys[mid], wanted, port) < 0:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+
+def _has_key(keys, wanted, port):
+    i = _lower_bound(keys, wanted, port)
+    port.charge(2)
+    return i < len(keys) and _compare_key(keys[i], wanted, port) == 0
+
+
+class _AssemblyKeys:
+    """One assembly's representations of immutable objects, never verdicts.
+
+    Keeping the source alive makes identity lookup safe. A hit skips only
+    reconstruction: sorting, comparing, hashing and emitting still pay for
+    the actual entries and bytes they process.
+    """
+    def __init__(self, port):
+        port.charge(3)
+        self.port = port
+        self.anchors, self.scalars = {}, {}
+
+    def anchor(self, value):
+        self.port.charge(4)
+        cached = self.anchors.get(id(value))
+        if cached is not None:
+            _require(cached[0] is value)
+            return cached[1]
+        key = _anchor(value, self.port, self)
+        self.port.charge(4)
+        self.anchors[id(value)] = (value, key)
+        return key
+
+    def refs(self, refs):
+        self.port.charge(2 * len(refs) + 1)
+        return _sort([self.anchor(ref) for ref in refs], self.port)
+
+    def scalar(self, value):
+        _require(type(value) is str)
+        self.port.charge(4)
+        cached = self.scalars.get(id(value))
+        if cached is not None:
+            _require(cached[0] is value)
+            return cached[1]
+        encoded = _j_scalar(value, self.port)
+        self.port.charge(4)
+        self.scalars[id(value)] = (value, encoded)
+        return encoded
+
+
+def _j_key(value, keys):
     """J of an ID-free semantic key, never an exported report encoding."""
+    port = keys.port
     port.charge(1)
-    if value is None or type(value) in (str, bool):
+    if type(value) is str:
+        return keys.scalar(value)
+    if value is None or type(value) is bool:
         return _j_scalar(value, port)
     if type(value) is int:
         _require(-9007199254740991 <= value <= 9007199254740991)
         _byte_work(port, 17, 3)
         return str(value).encode('ascii')
     if type(value) is tuple:
-        pieces = [_j_key(child, port) for child in value]
+        pieces = [_j_key(child, keys) for child in value]
         port.charge(len(pieces) + 2)
         length = sum(len(part) for part in pieces) + len(pieces) + 2
         _byte_work(port, length, len(pieces) + 2)
         return b'[' + b','.join(pieces) + b']'
     _require(type(value) is dict)
-    keys = _sort(list(value), port)
+    names = _sort(list(value), port)
     pieces = []
-    for name in keys:
+    for name in names:
         port.charge(3)
-        pieces.append(_j_scalar(name, port) + b':' + _j_key(value[name], port))
+        pieces.append(keys.scalar(name) + b':' + _j_key(value[name], keys))
     length = sum(len(part) for part in pieces) + len(pieces) + 2
     _byte_work(port, length, len(pieces) + 2)
     return b'{' + b','.join(pieces) + b'}'
@@ -176,12 +256,26 @@ def _input(ref, port):
     return {'collection': ref.collection, 'identifier': ref.identifier, 'selector': ref.selector}
 
 
-def _anchor(value, port):
+def _anchor(value, port, keys=None):
     """Finite keys terminate at Result anchors, including cyclic Reasons."""
     if type(value) is _c._PrivateFinding:
+        port.charge(6 + len(value.witness.input_refs))
+        anchor = keys.anchor if keys is not None else lambda ref: _anchor(ref, port)
         return ('finding', value.condition_code, value.observation_kind,
-                _anchor(value.scope_ref, port),
-                _sort([_c._slot_key(ref, port) for ref in value.witness.input_refs], port))
+                anchor(value.scope_ref),
+                _sort([anchor(ref) for ref in value.witness.input_refs], port))
+    # Compose the same finite slots from already paid immutable child keys.
+    # No Scope set canonicalization or child byte scan on a cache hit.
+    if keys is not None and type(value) is _r._ResultRef:
+        port.charge(6)
+        return ('result', value.diagnostic_id, value.field_key, keys.anchor(value.scope))
+    if keys is not None and type(value) is _r._PrerequisiteCheck:
+        port.charge(5)
+        return ('check', value.check_id, keys.anchor(value.result_ref))
+    if keys is not None and type(value) is _r._WitnessRef:
+        port.charge(6 + len(value.anchor))
+        _c._charge_anchor(value.anchor, port)
+        return ('finding_witness', keys.anchor(value.scope), value.kind, _r._anchor_key(value.anchor))
     if type(value) is _c._Capability:
         port.charge(3)
         return ('capability', value.inquiry_ref, value.family)
@@ -198,6 +292,9 @@ def _anchor(value, port):
 class _Assembly:
     def __init__(self, outcome, selection, port, reserve_witnesses=False):
         self.outcome, self.selection, self.port = outcome, selection, port
+        self.keys = _AssemblyKeys(port)
+        self.witness_index = None
+        self.resolved_links = None
         self.rows = {name: [] for name, unused in _PREFIXES}
         self.objects, self.result_slots, self.basis_slots = {}, {}, {}
         self.selected, self.used = {}, set()
@@ -213,13 +310,13 @@ class _Assembly:
                 ('owner', selection.owner_witnesses)):
             for owner, body in entries:
                 port.charge(4)
-                key = _anchor(owner, port) if kind in ('basis', 'disclosure') else id(owner)
+                key = self.keys.anchor(owner) if kind in ('basis', 'disclosure') else id(owner)
                 _charge_key(key, port)
                 _require((kind, key) not in self.selected)
                 self.selected[(kind, key)] = body
 
     def choose(self, kind, owner):
-        key = _anchor(owner, self.port) if kind in ('basis', 'disclosure') else id(owner)
+        key = self.keys.anchor(owner) if kind in ('basis', 'disclosure') else id(owner)
         _charge_key(key, self.port)
         self.port.charge(4)
         _require((kind, key) in self.selected)
@@ -227,6 +324,7 @@ class _Assembly:
         return self.selected[(kind, key)]
 
     def add(self, kind, owner, anchor, body):
+        self.resolved_links = None
         self.port.charge(5)
         token = id(owner)
         if token in self.objects:
@@ -237,34 +335,30 @@ class _Assembly:
         return row
 
     def ordered(self, refs):
-        buckets, seen = {}, set()
+        entries, seen = [], set()
         for ref in refs:
-            self.port.charge(4)
+            self.port.charge(6)
             if id(ref) in seen:
                 continue
             seen.add(id(ref))
-            anchor = _anchor(ref, self.port)
-            _charge_key(anchor, self.port)
-            buckets.setdefault(anchor, []).append(ref)
+            entries.append((self.keys.anchor(ref), ref))
         result = []
-        for anchor in _sort(list(buckets), self.port):
-            group = buckets[anchor]
+        for _, group in _groups(entries, self.port):
+            self.port.charge(3)
             if len(group) == 1 or type(group[0]) in (_r._InputRef, _r._BasisRef, _r._ResultRef, _r._WitnessRef):
                 result.append(group[0])
                 continue
-            bodies = {}
-            for ref in group:
-                key = _c._semantic_key(ref, self.port)
-                _charge_key(key, self.port)
-                bodies.setdefault(key, ref)
-            for key in _sort(list(bodies), self.port):
-                result.append(bodies[key])
+            self.port.charge(3 * len(group) + 1)
+            bodies = [(_c._semantic_key(ref, self.port), ref) for ref in group]
+            for _, equal in _groups(bodies, self.port):
+                self.port.charge(2)
+                result.append(equal[0])
         return _c._paid_tuple(result, self.port)
 
     def scope(self, value):
         if id(value) in self.objects:
             return
-        self.add('scopes', value, _anchor(value, self.port), {
+        self.add('scopes', value, self.keys.anchor(value), {
             'inquiry_ref': value.inquiry_ref, 'claim_refs': self.ordered(value.claim_refs),
             'target_refs': self.ordered(value.target_refs),
             'dependency_dimension': value.dependency_dimension, 'graph_view': value.graph_view,
@@ -276,7 +370,7 @@ class _Assembly:
         if id(value) in self.objects:
             return
         chosen = self.choose('basis', value)
-        anchor = _anchor(value, self.port)
+        anchor = self.keys.anchor(value)
         _charge_key(anchor, self.port)
         self.port.charge(2)
         if anchor in self.basis_slots:
@@ -300,7 +394,7 @@ class _Assembly:
                 if type(member) is _r._CaseTarget else member)
         indexed = [((_c._slot_key(original, self.port)), i) for i, original in enumerate(value.member_refs)]
         members = tuple(members[i] for unused, i in _sort(indexed, self.port))
-        self.add('populations', value, _anchor(value, self.port), {
+        self.add('populations', value, self.keys.anchor(value), {
             'scope_ref': value.scope, 'unit': value.unit, 'member_refs': members,
             'selection_rule': value.selection_rule, 'coverage_refs': self.ordered(value.coverage_refs),
             'basis_refs': self.ordered(value.basis_refs), 'membership_state': value.membership_state,
@@ -310,7 +404,7 @@ class _Assembly:
         if id(value) in self.objects:
             return
         self.scope(value.scope)
-        self.add('reasons', value, _anchor(value, self.port), {
+        self.add('reasons', value, self.keys.anchor(value), {
             'code': value.code, 'scope_ref': value.scope,
             'affected_result_refs': self.ordered(value.affected_result_refs),
             'input_refs': self.ordered(value.input_refs), 'detail': value.detail,
@@ -322,7 +416,7 @@ class _Assembly:
         self.scope(value.result_ref.scope)
         for reason in value.reason_refs:
             self.reason(reason)
-        self.add('checks', value, _anchor(value, self.port), {
+        self.add('checks', value, self.keys.anchor(value), {
             'check_id': value.check_id, 'scope_ref': value.result_ref.scope,
             'state': value.state, 'input_refs': self.ordered(value.input_refs),
             'reason_refs': self.ordered(value.reason_refs), 'note': value.note})
@@ -365,13 +459,13 @@ class _Assembly:
                 memberships.append({'member_ref': member.member_ref,
                                     'origin_refs': self.ordered(member.origin_refs)})
                 for origin in member.origin_refs:
-                    key = _anchor(origin, self.port)
+                    key = self.keys.anchor(origin)
                     _charge_key(key, self.port)
                     self.port.charge(3)
                     if key not in origins:
                         origins[key] = (origin, [])
                     origins[key][1].append(member.member_ref)
-            order = _sort([(_anchor(row['member_ref'], self.port), i) for i, row in enumerate(memberships)], self.port)
+            order = _sort([(self.keys.anchor(row['member_ref']), i) for i, row in enumerate(memberships)], self.port)
             counts = []
             for key in _sort(list(origins), self.port):
                 origin, members = origins[key]
@@ -396,7 +490,7 @@ class _Assembly:
             self.check(item)
         for item in value.reason_refs:
             self.reason(item)
-        row = self.add('results', value, _anchor(value.ref, self.port), {
+        row = self.add('results', value, self.keys.anchor(value.ref), {
             'diagnostic_id': value.ref.diagnostic_id, 'field_key': value.ref.field_key,
             'scope_ref': value.ref.scope, 'population_refs': self.ordered(value.population_refs),
             'execution_state': value.execution_state, 'result_state': value.result_state,
@@ -424,7 +518,7 @@ class _Assembly:
             for component, payload in zip(_field(witness, 'components', self.port),
                     value.witness.owner_witnesses):
                 _remember_component(self, component, payload)
-        self.add('findings', value, _anchor(value, self.port), {
+        self.add('findings', value, self.keys.anchor(value), {
             'observation_kind': value.observation_kind, 'condition_code': value.condition_code,
             'diagnostic_refs': _sort(list(value.diagnostic_refs), self.port),
             'threat_family_refs': _sort(list(value.threat_family_refs), self.port),
@@ -447,14 +541,14 @@ class _Assembly:
         if type(value) is dict:
             return {name: self.semantic(child) for name, child in value.items()}
         if type(value) is _WitnessLinks:
-            return tuple(_anchor(ref, self.port) for ref in self.ordered(value.refs))
+            return tuple(self.keys.anchor(ref) for ref in self.ordered(value.refs))
         if type(value) is tuple:
             return tuple(self.semantic(child) for child in value)
         if type(value) not in (_r._ResultRef, _r._WitnessRef) and id(value) in self.objects:
             row = self.objects[id(value)]
             self.port.charge(2)
             return self.reference_tokens.get(id(row['owner']), (row['anchor'], None))
-        return ((self.result_anchor(value) if type(value) is _r._ResultRef else _anchor(value, self.port)), None)
+        return ((self.result_anchor(value) if type(value) is _r._ResultRef else self.keys.anchor(value)), None)
 
     def scope_identity(self, scope):
         row = self.objects[id(scope)]
@@ -469,7 +563,7 @@ class _Assembly:
         return self.scope_identities[token]
 
     def result_anchor(self, ref):
-        key = _anchor(ref, self.port)
+        key = self.keys.anchor(ref)
         if id(ref.scope) in self.objects and id(self.objects[id(ref.scope)]['owner']) in self.identities:
             return key[:3] + (self.scope_identity(ref.scope),)
         return key
@@ -494,85 +588,97 @@ class _Assembly:
         # A linked full body is relevant only when its anchor has more than one
         # distinct meaning; unique source Basis metadata is never recursively
         # re-encoded inside every Finding's tie-break key.
+        self.resolved_links = None
         order = ('scopes', 'populations', 'reasons', 'checks', 'basis_index',
                  'results', 'findings', 'capabilities')
         prefixes = dict(_PREFIXES)
         for kind in order:
-            prefix, buckets = prefixes[kind], {}
+            prefix, entries = prefixes[kind], []
             if kind == 'results':
-                for slot, rows in self.result_slots.items():
+                for rows in self.result_slots.values():
                     if len(rows) > 1:
                         previous = None
                         for row in rows:
-                            body = _j_key(self.semantic(row['body']), self.port)
+                            body = _j_key(self.semantic(row['body']), self.keys)
                             if previous is not None:
                                 _byte_work(self.port, len(body) + len(previous), 1)
                                 _require(body == previous)
                             previous = body
             for row in self.rows[kind]:
-                anchor = self.sorting_anchor(row)
-                _charge_key(anchor, self.port)
-                self.port.charge(3)
-                buckets.setdefault(anchor, []).append(row)
-            unique = {}
-            for anchor in _sort(list(buckets), self.port):
-                group, bodies, previous = buckets[anchor], {}, None
-                for row in group:
-                    semantic = self.semantic(row['body']) if len(group) > 1 else None
-                    tie = _j_key(semantic, self.port) if semantic is not None else b''
-                    key = (anchor, tie)
-                    _charge_key(key, self.port)
-                    self.port.charge(4)
-                    if kind == 'results' and previous is not None:
-                        _require(key == previous)
-                    previous = key
-                    self.identities[id(row['owner'])] = key
-                    unique.setdefault(key, row)
-                    bodies.setdefault(tie, semantic)
-                ambiguous = len(bodies) > 1
-                for row in group:
-                    identity = self.identities[id(row['owner'])]
-                    self.port.charge(3)
-                    self.reference_tokens[id(row['owner'])] = (
-                        (anchor, bodies[identity[1]]) if ambiguous else (anchor, None))
-            ordered = []
-            for index, key in enumerate(_sort(list(unique), self.port)):
                 self.port.charge(5)
-                _byte_work(self.port, 17, 2)
-                self.identifiers[(kind, key)] = prefix + str(index + 1).zfill(6)
-                ordered.append(unique[key])
+                entries.append((self.sorting_anchor(row), row))
+            ordered = []
+            # Lexicographic (anchor, tie) order: once anchors are sorted, only
+            # ties in the same bucket need sorting. Keep all aliases bound to
+            # the first equal body and its final ID, including duplicate rows.
+            for anchor, group in _groups(entries, self.port):
+                self.port.charge(2)
+                ties = []
+                for row in group:
+                    self.port.charge(4)
+                    semantic = self.semantic(row['body']) if len(group) > 1 else None
+                    tie = _j_key(semantic, self.keys) if semantic is not None else b''
+                    ties.append((tie, (row, semantic)))
+                bodies = _groups(ties, self.port)
+                _require(kind != 'results' or len(bodies) == 1)
+                for tie, equal in bodies:
+                    self.port.charge(8)
+                    _byte_work(self.port, 17, 2)
+                    identifier = prefix + str(len(ordered) + 1).zfill(6)
+                    ordered.append(equal[0][0])
+                    identity = (anchor, tie)
+                    reference = (anchor, equal[0][1] if len(bodies) > 1 else None)
+                    for row, _ in equal:
+                        self.port.charge(6)
+                        token = id(row['owner'])
+                        self.identities[token] = identity
+                        self.reference_tokens[token] = reference
+                        self.identifiers[token] = identifier
             self.rows[kind] = ordered
+        # A failed or partial rebuild cannot serve any prior link.
+        self.port.charge(1)
+        self.resolved_links = {}
 
     def resolve_link(self, value):
+        self.port.charge(2)
+        _require(self.resolved_links is not None)
         if type(value) is _r._ResultRef:
-            key = _anchor(value, self.port)
+            self.port.charge(4)
+            cached = self.resolved_links.get(id(value))
+            if cached is not None:
+                _require(cached[0] is value)
+                return cached[1]
+            key = self.keys.anchor(value)
             _charge_key(key, self.port)
-            _require(key in self.result_slots)
-            row = self.result_slots[key][0]
+            row = self.result_slots.get(key)
+            _require(row is not None)
+            row = row[0]
             actual = row['owner'].ref
             if value is not actual:
                 left, right = _c._semantic_key(value, self.port), _c._semantic_key(actual, self.port)
                 _charge_key((left, right), self.port)
                 _require(left == right)
-        else:
-            self.port.charge(2)
-            _require(id(value) in self.objects)
-            row = self.objects[id(value)]
-        key = self.identities[id(row['owner'])]
-        _charge_key(key, self.port)
-        return self.identifiers[(row['kind'], key)]
+            self.port.charge(6)
+            identifier = self.identifiers[id(row['owner'])]
+            self.resolved_links[id(value)] = (value, identifier)
+            return identifier
+        self.port.charge(4)
+        row = self.objects.get(id(value))
+        _require(row is not None)
+        return self.identifiers[id(row['owner'])]
 
     def witness_links(self, refs, result_ref):
         result = []
         for ref in refs:
-            key = _anchor(ref, self.port)
+            key = self.keys.anchor(ref)
             _charge_key(key, self.port)
             _require(key in self.witness_targets)
             self.port.charge(len(self.witness_targets[key]) + 1)
             for owner in self.witness_targets[key]:
                 if type(owner) is _c._PrivateFinding and owner.result_refs:
-                    wanted = _anchor(result_ref, self.port)
-                    if not any(_anchor(ref, self.port) == wanted for ref in owner.result_refs):
+                    wanted = self.keys.anchor(result_ref)
+                    if not any(_compare_key(self.keys.anchor(ref), wanted, self.port) == 0
+                               for ref in owner.result_refs):
                         continue
                 result.append(self.resolve_link(owner))
         return self.strings(result)
@@ -617,7 +723,7 @@ class _Assembly:
             for reason in cap.reason_refs:
                 self.reason(reason)
             scopes = self.ordered(tuple(ref.scope for ref in cap.result_refs))
-            self.add('capabilities', cap, _anchor(cap, self.port), {
+            self.add('capabilities', cap, self.keys.anchor(cap), {
                 'diagnostic_id': cap.family,
                 'inquiry_ref': _r._InputRef('inquiries', cap.inquiry_ref),
                 'scope_refs': scopes, 'check_refs': self.ordered(cap.check_refs),
@@ -728,7 +834,8 @@ def _selected_component(payload, port):
 def _check_finding_witness(finding, selected, assembly):
     port = assembly.port
     selected_refs = tuple(_as_input(ref, port) for ref in _field(selected, 'input_refs', port))
-    _require(_ref_keys(selected_refs, port) == _ref_keys(finding.witness.input_refs, port))
+    _require(_compare_key(assembly.keys.refs(selected_refs),
+                          assembly.keys.refs(finding.witness.input_refs), port) == 0)
     expected = tuple(_selected_component(payload, port) for payload in finding.witness.owner_witnesses)
     _require(_same(_field(selected, 'components', port), expected, assembly))
 
@@ -737,9 +844,9 @@ def _check_disclosure_sources(result, selected, assembly):
     port = assembly.port
     expected = [row.source for row in result.value.records]
     if result.ref.field_key == 'corrective_independence_disclosures':
-        wanted = _ref_keys(result.witness_refs, port)
+        wanted = assembly.keys.refs(result.witness_refs)
         for record in assembly.outcome.witnesses:
-            if not any(_anchor(ref, port) in wanted for ref in record.refs):
+            if not any(_has_key(wanted, assembly.keys.anchor(ref), port) for ref in record.refs):
                 continue
             for payload in record.payload:
                 if payload[0] == 'human_review_witness':
@@ -755,10 +862,11 @@ def _check_disclosure_sources(result, selected, assembly):
             _charge_key((left, right), port)
             _require(left == right)
         else:
-            _require(_anchor(_as_input(chosen, port), port) == _anchor(source, port))
+            _require(_compare_key(assembly.keys.anchor(_as_input(chosen, port)),
+                                  assembly.keys.anchor(source), port) == 0)
 
 def _same(left, right, assembly):
-    a, b = _j_key(assembly.semantic(left), assembly.port), _j_key(assembly.semantic(right), assembly.port)
+    a, b = _j_key(assembly.semantic(left), assembly.keys), _j_key(assembly.semantic(right), assembly.keys)
     _byte_work(assembly.port, len(a) + len(b), 1)
     return a == b
 
@@ -772,37 +880,52 @@ def _ref_keys(refs, port):
     return _sort(keys, port)
 
 
-def _related(record, outcome, port):
-    keys = _ref_keys(record.refs, port)
-    related = []
-    for result in outcome.results:
-        for ref in result.witness_refs:
-            key = _anchor(ref, port)
-            _charge_key((key, keys), port)
-            if key in keys:
-                port.charge(1)
-                related.append(result)
-                break
-    _require(bool(related))
-    return tuple(related)
+def _related(record, assembly):
+    """Reverse witness links by full anchor, in original Result order."""
+    port, results = assembly.port, assembly.outcome.results
+    port.charge(2)
+    if assembly.witness_index is None:
+        entries = []
+        for index, result in enumerate(results):
+            port.charge(3)
+            for ref in result.witness_refs:
+                port.charge(4)
+                entries.append((assembly.keys.anchor(ref), index))
+        groups = _groups(entries, port)
+        port.charge(3 * len(groups) + 2)
+        assembly.witness_index = (tuple(key for key, _ in groups), groups)
+    keys, groups = assembly.witness_index
+    positions = set()
+    for ref in record.refs:
+        port.charge(2)
+        wanted = assembly.keys.anchor(ref)
+        i = _lower_bound(keys, wanted, port)
+        port.charge(3)
+        if i < len(keys) and _compare_key(keys[i], wanted, port) == 0:
+            for index in groups[i][1]:
+                port.charge(3)
+                positions.add(index)
+    _require(bool(positions))
+    port.charge(2 * len(positions) + 1)
+    return tuple(results[i] for i in _sort(positions, port))
+
+
+def _scope_key(scope, assembly):
+    port = assembly.port
+    port.charge(4)
+    token = id(scope)
+    if token not in assembly.scope_keys:
+        assembly.scope(scope)
+        body = assembly.objects[token]['body']
+        port.charge(4)
+        assembly.scope_keys[token] = (assembly.keys.anchor(scope), _j_key(assembly.semantic(body), assembly.keys))
+    return assembly.scope_keys[token]
 
 
 def _scope_equal(left, right, assembly):
-    port = assembly.port
-    port.charge(3)
-    if left is right:
-        return True
-    keys = []
-    for scope in (left, right):
-        token = id(scope)
-        if token not in assembly.scope_keys:
-            assembly.scope(scope)
-            body = assembly.objects[token]['body']
-            assembly.scope_keys[token] = (_anchor(scope, port), _j_key(assembly.semantic(body), port))
-        key = assembly.scope_keys[token]
-        _charge_key(key, port)
-        keys.append(key)
-    return keys[0] == keys[1]
+    assembly.port.charge(3)
+    return left is right or _compare_key(
+        _scope_key(left, assembly), _scope_key(right, assembly), assembly.port) == 0
 
 
 def _component_matches_path(path, trace, assembly):
@@ -859,8 +982,9 @@ def _proof_metadata(component, view, port):
     raise _c._ReportContractError('invalid_report_contract')
 
 
-def _proof_context(scope, port):
-    key = _anchor(scope, port)
+def _proof_context(scope, assembly):
+    port = assembly.port
+    key = assembly.keys.anchor(scope)
     # A retained proof may be represented at another operation/target Scope,
     # but never acquires another Inquiry, Claim, dimension or time context.
     port.charge(7)
@@ -880,14 +1004,14 @@ def _assemble_witnesses(assembly):
                 _copy_component_owner(assembly, component, row)
                 if row['kind'] == 'path':
                     paths.append((row, _field(chosen, 'input_refs', port),
-                        _proof_context(finding.scope_ref, port), finding.basis_refs))
+                        _proof_context(finding.scope_ref, assembly), finding.basis_refs))
     for record in outcome.witnesses:
         port.charge(len(record.refs) + 2)
         # Typed private links may retain another immutable instance of an
         # equal Scope. Register its complete body before identity resolution.
         for ref in record.refs:
             assembly.scope(ref.scope)
-        related = _related(record, outcome, port)
+        related = _related(record, assembly)
         targets = []
         consumed[id(record)] = set()
         for finding in outcome.findings:
@@ -914,13 +1038,13 @@ def _assemble_witnesses(assembly):
                         port.charge(len(result.basis_refs) + 1)
                         basis.extend(result.basis_refs)
                     paths.append((component, _field(selected, 'input_refs', port),
-                        _proof_context(record.refs[0].scope, port), tuple(basis)))
+                        _proof_context(record.refs[0].scope, assembly), tuple(basis)))
             if len(consumed[id(record)]) != len(record.payload):
                 selected_records.append((record, related, selected, canonical, targets))
         else:
             _witness_home(record, related, assembly, consumed[id(record)])
         for ref in record.refs:
-            key = _anchor(ref, port)
+            key = assembly.keys.anchor(ref)
             _charge_key(key, port)
             port.charge(2)
             assembly.witness_targets[key] = list(targets)
@@ -929,9 +1053,8 @@ def _assemble_witnesses(assembly):
     ordered = []
     for index, row in enumerate(selected_records):
         record = row[0]
-        key = (_anchor(record.refs[0].scope, port),
-               _j_key(assembly.semantic(assembly.objects[id(record.refs[0].scope)]['body']), port),
-               _j_key(assembly.semantic(row[3]), port))
+        port.charge(4)
+        key = _scope_key(record.refs[0].scope, assembly) + (_j_key(assembly.semantic(row[3]), assembly.keys),)
         ordered.append((key, index))
     selected_records = [selected_records[index] for unused, index in _sort(ordered, port)]
     # One owner-scope proof can retain its complete trace alongside a concrete
@@ -955,7 +1078,7 @@ def _assemble_witnesses(assembly):
         group['inputs'].extend(_field(selected, 'input_refs', port))
     for group in groups:
         scope, components = group['scope'], group['components']
-        context = _proof_context(scope, port)
+        context = _proof_context(scope, assembly)
         primaries, traces = [], []
         for part in components:
             port.charge(2)
@@ -999,7 +1122,7 @@ def _assemble_witnesses(assembly):
                         # direct association; another Scope peer cannot add it.
                         selected_components.extend(part for part in actual if part['kind'] == 'complete_trace')
                     supporting.append(record)
-                    related.extend(_related(record, outcome, port))
+                    related.extend(_related(record, assembly))
                     input_rows.extend(_field(selected, 'input_refs', port))
             _require(bool(supporting))
             selected_components = _dedup_components(selected_components, assembly)
@@ -1031,15 +1154,15 @@ def _assemble_witnesses(assembly):
                 'witness': {'input_refs': inputs, 'components': selected_components},
                 'contrary_input_refs': (), 'reason_refs': (), 'statement': statement,
                 'interpretation_limit': _FINDING_LIMIT + ' ' + limit}
-            anchor = ('finding', code, observation, _anchor(scope, port),
-                _sort([_anchor(ref, port) for ref in inputs], port))
+            anchor = ('finding', code, observation, assembly.keys.anchor(scope),
+                _sort([assembly.keys.anchor(ref) for ref in inputs], port))
             # The project-owned record is an identity handle only; allocation
             # order never enters the semantic key or emitted identifier.
             owner = object()
             assembly.add('findings', owner, anchor, body)
             for record in supporting:
                 for ref in record.refs:
-                    key = _anchor(ref, port)
+                    key = assembly.keys.anchor(ref)
                     _charge_key(key, port)
                     assembly.witness_targets[key].append(owner)
 
@@ -1112,7 +1235,7 @@ def _witness_home(record, related, assembly, represented=()):
             selected = assembly.choose('disclosure', result.ref)
             for row in _field(selected, 'records', port):
                 homes.append(_as_input(_field(row, 'source', port), port))
-    keys = _ref_keys(homes, port)
+    keys = assembly.keys.refs(homes)
     for index, payload in enumerate(record.payload):
         port.charge(2)
         # These indices come from exact same-Scope matches to owner components
@@ -1122,9 +1245,8 @@ def _witness_home(record, related, assembly, represented=()):
         if index in represented:
             continue
         for ref in _material_refs((payload,), port):
-            key = _anchor(ref, port)
-            _charge_key((key, keys), port)
-            _require(key in keys)
+            key = assembly.keys.anchor(ref)
+            _require(_has_key(keys, key, port))
 
 
 def _trace_home(group, assembly):
@@ -1135,9 +1257,9 @@ def _trace_home(group, assembly):
         for finding in assembly.outcome.findings:
             if not _scope_equal(group['scope'], finding.scope_ref, assembly):
                 continue
-            related = _related(record, assembly.outcome, port)
-            result_keys = _ref_keys(tuple(result.ref for result in related), port)
-            if any(_anchor(ref, port) in result_keys for ref in finding.result_refs):
+            related = _related(record, assembly)
+            result_keys = assembly.keys.refs(tuple(result.ref for result in related))
+            if any(_has_key(result_keys, assembly.keys.anchor(ref), port) for ref in finding.result_refs):
                 matches.append(finding)
         _require(bool(matches))
         for finding in matches:
@@ -1152,7 +1274,7 @@ def _trace_home(group, assembly):
                 'components': _dedup_components(list(components) +
                     list(group['components']), assembly)}
         for ref in record.refs:
-            key = _anchor(ref, port)
+            key = assembly.keys.anchor(ref)
             _charge_key(key, port)
             assembly.witness_targets[key].extend(matches)
 
@@ -1221,11 +1343,10 @@ def _reserve_report_witnesses(assembly):
         owner = row['owner']
         original_links = {}
         if type(owner) is _c._PrivateFinding:
-            old_inputs = _ref_keys(owner.witness.input_refs, port)
-            new_inputs = _ref_keys(tuple(_as_input(ref, port) for ref in inputs), port)
+            old_inputs = assembly.keys.refs(owner.witness.input_refs)
+            new_inputs = assembly.keys.refs(tuple(_as_input(ref, port) for ref in inputs))
             for key in old_inputs:
-                _charge_key((key, new_inputs), port)
-                _require(key in new_inputs)
+                _require(_has_key(new_inputs, key, port))
             new_witnesses, new_members = 0, len(new_inputs) - len(old_inputs)
             for payload in owner.witness.owner_witnesses:
                 port.charge(3)

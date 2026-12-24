@@ -2941,3 +2941,56 @@ def test_w07_generic_serialization_cannot_dump_private_report_byte_caches():
         assert getattr(report, name) is original
     assert report.to_json_bytes() is json_bytes
     assert report.to_markdown_bytes() is markdown_bytes
+
+
+def test_reference_views_are_read_only_identity_bound_and_walk_local():
+    c = report_contract
+    doc = {"id": "A", "row": {"id": "B"}, "items": [1, 2, 3]}
+    a, b = (c._copy_report_value(doc, RecordingPort()) for _ in range(2))
+    raw = RecordingPort()
+    local = c._ReferenceViewPort(raw)
+    view = c._report_fields(a, local)
+    before = raw.units
+    assert c._report_fields(a, local) is view
+    assert raw.units > before and view["row"]["id"] == "B"
+    with pytest.raises(TypeError):
+        view["id"] = "new"
+    assert c._report_fields(b, local) is not view
+    assert c._report_fields(a, c._ReferenceViewPort(raw)) is not view
+    raw.stop_after = raw.units
+    with pytest.raises(RuntimeError, match="controlled_test_stop"):
+        c._report_fields(a, local)
+    raw.stop_after = None
+    local.views[id(b)] = local.views[id(a)]
+    with pytest.raises(c._ReportContractError):
+        c._report_fields(b, local)
+
+
+def test_reference_view_capacity_falls_back_to_read_only_paid_fields():
+    c = report_contract
+    raw = RecordingPort()
+    local = c._ReferenceViewPort(raw)
+    for number in range(4097):
+        row = c._copy_report_value({"id": number}, raw)
+        fields = c._report_fields(row, local)
+        assert fields["id"] == number
+    assert len(local.views) == 4096 and id(row) not in local.views
+    with pytest.raises(TypeError):
+        fields["id"] = 0
+
+
+def test_unique_checks_reject_duplicates_across_runs_and_reordered_members():
+    c = report_contract
+    prefix = "文" * 130
+    for keys in (["a", "b", "c"], [prefix + suffix for suffix in "eadbc"],
+                 [{"a": 1, "b": [True]}, {"b": [1], "a": 1}]):
+        frozen = c._copy_report_value(keys, RecordingPort())
+        before = tuple(frozen)
+        raw = RecordingPort()
+        c._report_unique(frozen, raw)
+        assert tuple(frozen) == before
+        with pytest.raises(RuntimeError, match="controlled_test_stop"):
+            c._report_unique(frozen, RecordingPort(raw.units - 1))
+        duplicate = keys[0] if type(keys[0]) is str else dict(reversed(list(keys[0].items())))
+        with pytest.raises(c._ReportContractError):
+            c._report_unique(c._copy_report_value([*keys, duplicate], RecordingPort()), RecordingPort())

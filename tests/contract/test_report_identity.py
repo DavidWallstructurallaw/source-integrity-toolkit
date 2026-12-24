@@ -575,3 +575,116 @@ def test_small_retained_witness_scope_alias_is_value_equal():
     original = _small_trace_homes(same_home=False, reverse=False)
     aliases = _small_trace_homes(same_home=False, reverse=False, alias_scope=True)
     assert aliases == original
+
+
+def test_one_assembly_reuses_paid_immutable_slots_without_merging_sources(reference):
+    outcome, _ = reference
+    result = outcome.results[0]
+    refs = [result.ref.scope.inquiry_ref, result.ref.scope, result.ref,
+            outcome.findings[0], outcome.capabilities[0]]
+    for name in ('population_refs', 'basis_refs', 'witness_refs', 'reason_refs', 'check_refs'):
+        refs.append(next(ref for row in outcome.results for ref in getattr(row, name)))
+    port = RecordingPort()
+    keys = assembly_product._AssemblyKeys(port)
+    for ref in refs:
+        expected = assembly_product._anchor(ref, RecordingPort())
+        first = keys.anchor(ref)
+        assert first == expected
+        before = port.units
+        assert keys.anchor(ref) is first and port.units > before
+        other = replace(ref)
+        assert keys.anchor(other) == first
+        assert keys.anchor(other) is not first
+        assert assembly_product._AssemblyKeys(port).anchor(ref) is not first
+    assert keys.anchor(result.ref)[3] is keys.anchor(result.ref.scope)
+    assert keys.anchor(refs[-1])[2] is keys.anchor(refs[-1].result_ref)
+
+
+def test_failed_key_and_scalar_construction_never_publish_partial_entries(reference):
+    scope = reference[0].results[0].ref.scope
+    label = 'prefix' * 256 + '"\u2028\\'
+    for value, method, cache in ((scope, 'anchor', 'anchors'), (label, 'scalar', 'scalars')):
+        port = RecordingPort(stop_after=24)
+        keys = assembly_product._AssemblyKeys(port)
+        with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+            getattr(keys, method)(value)
+        assert id(value) not in getattr(keys, cache)
+        port.stop_after = 10_000_000
+        before = port.units
+        first = getattr(keys, method)(value)
+        built = port.units - before
+        before = port.units
+        assert getattr(keys, method)(value) is first
+        assert 0 < port.units - before < built
+        port.stop_after = port.units
+        with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+            getattr(keys, method)(value)
+    assert first == b'"' + b'prefix' * 256 + b'\\"\\u2028\\\\"'
+
+
+def _identity_state(results, port):
+    selected = report._capture_report_disclosure((), (), (), port)
+    return assembly_product._Assembly(SimpleNamespace(results=results), selected, port)
+
+
+@pytest.mark.parametrize('operation', ('add', 'identities_for_rows'))
+def test_resolved_links_require_complete_current_ids_and_full_semantic_match(reference, operation):
+    result = reference[0].results[0]
+    scope = result.ref.scope
+    port = RecordingPort()
+    state = _identity_state((result,), port)
+    state.scope(scope)
+    row = state.add('results', result, state.keys.anchor(result.ref), {'scope_ref': scope})
+    state.result_slots[row['anchor']] = [row]
+    state.identities_for_rows()
+    alias = replace(result.ref, scope=replace(scope))
+    changed = replace(result.ref, scope=replace(scope, qualifications=scope.qualifications + ('Extra.',)))
+    assert state.resolve_link(alias) == 'SIT-RES-000001'
+    before = port.units
+    assert state.resolve_link(alias) == 'SIT-RES-000001'
+    assert port.units > before
+    assert state.keys.anchor(changed) == state.keys.anchor(alias)
+    with pytest.raises(report._ReportContractError):
+        state.resolve_link(changed)
+    assert id(changed) not in state.resolved_links
+    other = _identity_state((), RecordingPort())
+    other.identities_for_rows()
+    with pytest.raises(report._ReportContractError):
+        other.resolve_link(alias)
+    port.stop_after = port.units
+    with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+        if operation == 'add':
+            state.add('scopes', scope, row['anchor'], {})
+        else:
+            state.identities_for_rows()
+    assert state.resolved_links is None
+    port.stop_after = 10_000_000
+    with pytest.raises(report._ReportContractError):
+        state.resolve_link(alias)
+
+
+def test_witness_lookup_uses_full_anchors_deduplicates_positions_and_preserves_result_order(reference):
+    scope = reference[0].results[0].ref.scope
+    common = 'common-prefix' * 256
+    a, b, absent = [r._WitnessRef(scope, 'member_set', (common + suffix,))
+                    for suffix in ('A', 'B', 'C')]
+    results = tuple(SimpleNamespace(witness_refs=refs) for refs in ((b,), (a, b), (), (a,)))
+    port = RecordingPort()
+    state = _identity_state(results, port)
+    query = SimpleNamespace(refs=(replace(a, scope=replace(scope)), replace(b)))
+    port.stop_after = port.units + 12
+    with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+        assembly_product._related(query, state)
+    assert state.witness_index is None
+    port.stop_after = 10_000_000
+    found = assembly_product._related(query, state)
+    assert tuple(map(id, found)) == tuple(id(results[i]) for i in (0, 1, 3))
+    assert assembly_product._related(SimpleNamespace(refs=(b,)), state) == results[:2]
+    with pytest.raises(report._ReportContractError):
+        assembly_product._related(SimpleNamespace(refs=(absent,)), state)
+    # Cached representations still require comparing the entire common prefix.
+    keys = state.keys.refs((a, b))
+    wanted = state.keys.anchor(absent)
+    port.stop_after = port.units + 100
+    with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+        assembly_product._has_key(keys, wanted, port)

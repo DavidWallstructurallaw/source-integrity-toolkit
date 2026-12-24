@@ -1780,18 +1780,107 @@ def _report_equal(left, right, port):
     return True
 
 
+class _ReferenceViewPort:
+    """One closure walk over a detached document, with paid member views.
+
+    Hold the exact immutable object alongside the view. No lookup verdict,
+    source interpretation or reference resolution is reused.
+    """
+    __slots__ = ('charge', 'check', 'views')
+
+    def __init__(self, port):
+        port.charge(4)
+        self.charge = port.charge
+        self.check = port.check
+        self.views = {}
+
+
 def _report_fields(value, port):
     _report_require(type(value) is _ReportMapping)
+    reusable = type(port) is _ReferenceViewPort
+    if reusable:
+        port.charge(3)
+        identity = id(value)
+        saved = port.views.get(identity)
+        if saved is not None:
+            port.charge(2)
+            _report_require(saved[0] is value)
+            port.check()
+            return saved[1]
     fields = {}
     for key, child in value._pairs:
         _byte_work(port, 4 * len(key), 3)
         fields[key] = child
+    if reusable:
+        port.charge(2)
+        fields = MappingProxyType(fields)
+        if len(port.views) < 4096:
+            port.charge(4)
+            port.views[identity] = (value, fields)
     port.check()
     return fields
 
 
+def _report_distinct_strings(values, port):
+    """Check sorted runs in place, merging only when strictly necessary."""
+    ordered = True
+    previous = None
+    for item in values:
+        port.charge(1)
+        if type(item) is not str:
+            return False
+        if ordered and previous is not None:
+            _byte_work(port, 4 * (len(previous) + len(item)), 2)
+            ordered = previous < item
+            port.check()
+        previous = item
+    if ordered:
+        return True
+    # Stable bottom-up merge of exact strings. Equal keys necessarily
+    # meet at a run boundary; no tagged structural key is needed.
+    source, width = values, 1
+    while width < len(source):
+        port.charge(2)
+        target = []
+        for start in range(0, len(source), 2 * width):
+            port.charge(4)
+            middle = min(start + width, len(source))
+            end = min(start + 2 * width, len(source))
+            left, right = start, middle
+            while left < middle or right < end:
+                port.charge(2)
+                take_left = right == end
+                if left < middle and right < end:
+                    a, b = source[left], source[right]
+                    length = 4 * (len(a) + len(b))
+                    _byte_work(port, length, 2)
+                    take_left = a < b
+                    if not take_left:
+                        _byte_work(port, length, 1)
+                        _report_require(a != b)
+                    port.check()
+                if take_left:
+                    target.append(source[left])
+                    left += 1
+                else:
+                    target.append(source[right])
+                    right += 1
+        source, width = target, width * 2
+    return True
+
+
 def _report_unique(values, port):
-    """Merge-sort every complete key, charging moves and comparisons."""
+    """Values have already been detached. Keep their original order intact."""
+    port.charge(1)
+    if len(values) < 2 or _report_distinct_strings(values, port):
+        return
+    if len(values) <= 4:
+        # At most six exact, order-independent object comparisons.
+        for i in range(1, len(values)):
+            for j in range(i):
+                port.charge(2)
+                _report_require(not _report_equal(values[i], values[j], port))
+        return
     keys = _key_sort([_report_key(value, port) for value in values], port)
     for position in range(1, len(keys)):
         port.charge(1)
@@ -2954,6 +3043,7 @@ def _validate_report_references(document, prepared, port):
     """
     _report_require(type(document) is _ReportMapping)
     _report_require(prepared is None or type(prepared) is _PreparedBundle)
+    port = _ReferenceViewPort(port)
     root = _report_fields(document, port)
     inputs = {} if prepared is None else _input_index(prepared, port)
     source_ids = {}

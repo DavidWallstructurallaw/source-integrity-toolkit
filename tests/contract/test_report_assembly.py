@@ -1399,7 +1399,7 @@ def _quota_component_state(reference_outcome, specifications):
     refs = tuple(_InputRef('records', name) for name in ('W07-A', 'W07-B', 'W07-C'))
     shared = ('selected_members', refs, 3)
     port = WitnessQuotaPort()
-    state = SimpleNamespace(port=port, reserve_witnesses=True,
+    state = SimpleNamespace(port=port, reserve_witnesses=True, keys=assemble._AssemblyKeys(port),
                             component_sources={}, rows={'findings': []})
     for existing, fresh_payload, extra_input in specifications:
         payload = tuple(list(shared)) if fresh_payload else shared
