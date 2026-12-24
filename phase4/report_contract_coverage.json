@@ -1,12 +1,17 @@
 {
   "format": "sit-phase4-report-coverage/0.1",
   "unit": "P4-W09",
-  "status": "Verified 228/228 finite public companions in the Phase 4 in-memory scope. Original private obligations and file/release boundaries remain distinct.",
+  "status": "228/228 finite in-memory field companions and 92 registry dispositions verified, including both formats. Additional denied-route regressions passed. File and release clauses remain open.",
   "purpose": "Review-only source and obligation map. It grants no authority, selects no tests and is not imported by product code.",
   "phase4_plan": {
     "path": "PHASE_4_PLAN.md",
-    "sha256": "5fac7a2a796338faae9b98af6e0cc4519396e378ba10b8c5afeb4d029d97cd48",
-    "owner_authorization": "User instructed W04继续; approved plan permits necessary repairs under their original owner scope. No W05+, merge or release authorization."
+    "sha256": "845ba52b795c38003acb64c2828457c4b6654ca62a8dd0f27f7e9183b16ff345",
+    "prior_checkpoint": {
+      "path": "PHASE_4_PLAN.md",
+      "sha256": "5fac7a2a796338faae9b98af6e0cc4519396e378ba10b8c5afeb4d029d97cd48",
+      "owner_authorization": "User instructed W04继续; approved plan permits necessary repairs under their original owner scope. No W05+, merge or release authorization."
+    },
+    "revision": "Section 11, one pinned P3-W12 parent edge after 4637b98. Original Phase 4 anchor retained."
   },
   "accepted_core_baseline": {
     "head": "fdad8c3449d2d223420c5d52bb9b4c1e863a9e3c",
@@ -18497,12 +18502,14 @@
       "phase4_status": "finite_public_clauses_only",
       "actual_test_nodes": [
         "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF031-N]",
-        "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF036-N]"
+        "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF036-N]",
+        "tests/integration/test_report_determinism.py::test_public_replay_ignores_entity_order_but_preserves_native_order"
       ],
       "execution_evidence": [
-        "N07: 320 distinct passes; partition receipts in D05 w09b_final_validation."
+        "N07: 320 distinct passes; partition receipts in D05 w09b_final_validation.",
+        "N13: D05 w09c_findings_repair, three real public deliveries in one replay test."
       ],
-      "phase4_scope": "Finite input deltas preserve unrelated observations. Independent repeated and permutation controls are separate; no extrapolation to byte-policy changes.",
+      "phase4_scope": "Finite input deltas preserve unrelated observations. Independent repeated and permutation controls are separate; no extrapolation to byte-policy changes. N13: entity permutation preserves both byte strings; reversing an ordered native array changes both, and previous reports remain detached.",
       "related_test_locations_not_claimed_by_this_receipt": [
         "tests/contract/test_report_identity.py::test_input_entity_permutation_preserves_same_logical_report",
         "tests/contract/test_public_api.py::test_none_empty_and_false_options_deliver_identical_complete_public_bytes"
@@ -19365,15 +19372,17 @@
       "source_line": 462,
       "phase4_status": "finite_public_clauses_only",
       "execution_evidence": [
-        "N07: 320 distinct passes; partition receipts in D05 w09b_final_validation."
+        "N07: 320 distinct passes; partition receipts in D05 w09b_final_validation.",
+        "N13: D05 w09c_findings_repair, three real public deliveries in one replay test."
       ],
       "shared_scope_pointer": "SIT-VG016",
       "actual_test_nodes": [
         "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF017-P]",
         "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF033-B]",
-        "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF034-P]"
+        "tests/contract/test_public_report_obligations.py::test_public_field_obligation[SIT-VF034-P]",
+        "tests/integration/test_report_determinism.py::test_public_replay_ignores_entity_order_but_preserves_native_order"
       ],
-      "phase4_scope": "Exact stage fractions and completion bounds; no cross-platform delivery claim.",
+      "phase4_scope": "Exact stage fractions and completion bounds; no cross-platform delivery claim. N13: entity permutation preserves both byte strings; reversing an ordered native array changes both, and previous reports remain detached.",
       "whole_trace_closed": false
     },
     {
@@ -19519,7 +19528,7 @@
     "Original hero interruption under unchanged resource budgets is not full-field public completion.",
     "File/CLI/native/publication and release clauses remain separately deferred.",
     "Inherited private-core evidence and historical failures retain their original scopes; this map does not rewrite acceptance history.",
-    "Additional denied propagation inputs with inspectable support still yield execution_failed. Frozen P3-W12 findings handling requires separate review. See D05 w09b_final_validation."
+    "The earlier extra denied-propagation regressions are resolved by the pinned P3-W12 correction. Evidence: D05 w09c_findings_repair. No new field or registry credit."
   ],
   "representation_choices": [
     {
@@ -24236,5 +24245,15 @@
       "tests/integration/test_public_audit.py::test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause[H7-V02]",
       "tests/integration/test_public_audit.py::test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause[H7-V03]"
     ]
+  },
+  "w09_denied_route_regression": {
+    "owner": "P3-W12",
+    "scope": "Native denial keeps its support link. No positive path or false assurance absence. Partial and complete declared route coverage have different absence descriptions.",
+    "actual_test_nodes": [
+      "tests/contract/test_public_report_obligations.py::test_documented_denial_preserves_route_scope_without_a_positive_path[partial-no-no_witness_in_examined_view]",
+      "tests/contract/test_public_report_obligations.py::test_documented_denial_preserves_route_scope_without_a_positive_path[complete_for_scope-denied-leg-bounded_absence_under_declared_coverage]"
+    ],
+    "receipt": "D05 w09c_findings_repair",
+    "additional_field_credit": 0
   }
 }

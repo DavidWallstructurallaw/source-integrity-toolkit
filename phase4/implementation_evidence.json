@@ -1,9 +1,9 @@
 {
   "phase": "P4",
-  "current_unit": "P4-W08",
-  "activation_stage": 8,
-  "status": "W08 public in-memory audit activation and recorded scoped local/installed verification complete; W09 field obligations and W10 final hosted acceptance remain pending.",
-  "owner_authorization": "Approved PHASE_4_PLAN.md and explicit user instruction W08 继续.",
+  "current_unit": "P4-W09",
+  "activation_stage": 9,
+  "status": "Local W09 revalidation passed, including the two P3-W12 regressions.",
+  "owner_authorization": "P3-W12 repair and W10 after successful revalidation.",
   "previous_checkpoint": {
     "phase": "P4",
     "current_unit": "P4-W03",
@@ -7945,7 +7945,7 @@
       }
     }
   },
-  "historical_top_level_scope": "All pre-existing checkpoint changes, validation, package_boundary, failures, remaining, unchanged_boundaries, timestamps, publication note and original-owner repair fields retain their original historical scope. Current W08 facts are in w08_checkpoint; no previous record is recursively copied or erased.",
+  "historical_top_level_scope": "Earlier changes, validation, limits, timestamps, publication notes and failures retain their checkpoint scope. For W09 use w09b_final_validation and w09c_findings_repair.",
   "w09a_w08_collection_repair": {
     "base": "7102222dc62461ce44d3a32c46f1a947b4baea59",
     "owner": "P4-W08 N14/D05",
@@ -8301,5 +8301,250 @@
       }
     ],
     "open_issue": "These two out-of-matrix denied propagates_to probes still fail on the product above. See w09b_stages_and_corrections. No coverage credit. P3-W12 analysis/findings.py is frozen; a narrow plan revision under PHASE_4_PLAN.md §9 is required before repair. W10, installed acceptance, file/CLI and release remain open."
+  },
+  "w09c_findings_repair": {
+    "unit": "P4-W09",
+    "repair_owner": "P3-W12",
+    "control_owner": "P4-W01",
+    "approved_scope": "Owner approved a minimal P3-W12 correction and entry into W10 after successful revalidation. See PHASE_4_PLAN.md section 11.",
+    "checkpoints": [
+      {
+        "commit": "5ba12c6fd775acfd266b2cd69f5e4bffd1022b88",
+        "tree": "16f37524949e80d4c94c97a1119f35b61a39149e",
+        "summary": "Pin the approved P3-W12 repair for supplied support of a denied relation"
+      },
+      {
+        "commit": "93f8a26bd0a1c81d892ccb72c90c754e3f913952",
+        "tree": "661f4adebc5ea7c574800ba872d0b8608eb681f9",
+        "summary": "Verify denied propagation under both coverage states and deterministic public replay"
+      },
+      {
+        "commit": "ce38334969d487bb1308057f9ac7afe377a7f13c",
+        "tree": "ef4bacc201072f22eb03b7d2175ca9edec64c096",
+        "summary": "Batch verified tree reads and reuse exact source checks within each history walk"
+      }
+    ],
+    "baseline": "4637b98bd51681ced4f98f547ad9e175df321ab8",
+    "head": "ce38334969d487bb1308057f9ac7afe377a7f13c",
+    "tree": "ef4bacc201072f22eb03b7d2175ca9edec64c096",
+    "python": "3.12.16",
+    "change": "A denied relation can point to its supplied evidence without affirming the relation. Preserve unmet PC04, do not reserve a positive witness or emit a path-absence claim for that link, and keep independent loop checks. Unknown, unrelated and mismatched providers still fail closed.",
+    "scope_checks": {
+      "tracked_files": 236,
+      "worktree_files": 236,
+      "clean": true,
+      "frozen_files": 176,
+      "refrozen_files": [
+        "src/source_integrity_toolkit/analysis/findings.py",
+        "tests/unit/test_findings.py"
+      ]
+    },
+    "plan_sha256": "845ba52b795c38003acb64c2828457c4b6654ca62a8dd0f27f7e9183b16ff345",
+    "before": [
+      {
+        "fixture": "w09b-tail-denied.json",
+        "sha256": "1bba9259ff8741515a42d81797e94f083bac6636ec65cdf4a75bc0ebc6b93cc5",
+        "input": "accepted",
+        "processing": "failed",
+        "diagnostics": [
+          {
+            "code": "execution_failed",
+            "location": null,
+            "qualifications": [],
+            "safe_message": "Audit processing did not complete."
+          }
+        ],
+        "seconds": 0.548,
+        "findings": 0,
+        "results": 0,
+        "unchanged": true,
+        "json_sha256": "dd4de3e78929161ce3151b588b6230ab92f0e18f76d46ab12a567264d1ca251b",
+        "md_sha256": "08c969090ca17c6583fe9d679bec1f6d67114637941ddd75ccab612a4d8f1683"
+      },
+      {
+        "fixture": "w09b-mid-census.json",
+        "sha256": "a5d5e6da6fb418dbe68ce8a97cd3d183cb4361261022f27131939c816b8e7fe6",
+        "input": "accepted",
+        "processing": "failed",
+        "diagnostics": [
+          {
+            "code": "execution_failed",
+            "location": null,
+            "qualifications": [],
+            "safe_message": "Audit processing did not complete."
+          }
+        ],
+        "seconds": 0.532,
+        "findings": 0,
+        "results": 0,
+        "unchanged": true,
+        "json_sha256": "dd4de3e78929161ce3151b588b6230ab92f0e18f76d46ab12a567264d1ca251b",
+        "md_sha256": "08c969090ca17c6583fe9d679bec1f6d67114637941ddd75ccab612a4d8f1683"
+      }
+    ],
+    "after": [
+      {
+        "fixture": "w09b-tail-denied.json",
+        "sha256": "1bba9259ff8741515a42d81797e94f083bac6636ec65cdf4a75bc0ebc6b93cc5",
+        "input": "accepted",
+        "processing": "completed",
+        "diagnostics": [],
+        "seconds": 7.246,
+        "findings": 22,
+        "results": 69,
+        "unchanged": true,
+        "json_sha256": "eaccb8c5e5a4a59f69ebbff5c6522657dafd93ab669b682ee669e5261d0ce833",
+        "md_sha256": "e3e205cfda5dad102b206e3ddfe735283a981f21b1af6a4e3354edde372a135a"
+      },
+      {
+        "fixture": "w09b-mid-census.json",
+        "sha256": "a5d5e6da6fb418dbe68ce8a97cd3d183cb4361261022f27131939c816b8e7fe6",
+        "input": "accepted",
+        "processing": "completed",
+        "diagnostics": [],
+        "seconds": 6.372,
+        "findings": 18,
+        "results": 69,
+        "unchanged": true,
+        "json_sha256": "4489e8a10c51a22620ffff059ee1428e27873660203e501ab691cfa76802efb0",
+        "md_sha256": "7d964ce8c897d62e9c469d361bc44a64f87ec710cf9d5dd01507a589374b3620"
+      }
+    ],
+    "local_receipts": [
+      {
+        "suite": "batch0",
+        "count": 130,
+        "failures": 0,
+        "elapsed_seconds": 171.162,
+        "junit_sha256": "f70dd938c41fcde53187d41d465f4c38fa69ff947aea6c16bb6a1d1c4b2eb7e5",
+        "selection_sha256": "85c5279abc547b4380a49bad6b3e3155a245204aba60cf95dba28c0488ab91c1"
+      },
+      {
+        "suite": "batch1",
+        "count": 79,
+        "failures": 0,
+        "elapsed_seconds": 185.008,
+        "junit_sha256": "2236917e7f3b8645c49a591903506b764f60d7aa7ab9875e698cf4a7f63fde4f",
+        "selection_sha256": "d015caab45ad46ecc20f844124ce14610a013d8632aeed5848f0b596e3adac03"
+      },
+      {
+        "suite": "batch2",
+        "count": 89,
+        "failures": 0,
+        "elapsed_seconds": 167.636,
+        "junit_sha256": "12583ce4b7a404bab0008e05bce1577e8eae949ce84f6ac64d22595ffb647706",
+        "selection_sha256": "3dae7023d0703fe1b6c34de414dbd4f8e462cde49407ee26ad72cb11408ae7a2"
+      },
+      {
+        "suite": "batch3",
+        "count": 22,
+        "failures": 0,
+        "elapsed_seconds": 97.677,
+        "junit_sha256": "380936f8bebc897cadcaf763ca108f75b27460d738f9e7f4744461e43bb3a04a",
+        "selection_sha256": "9c2dc6b7bebc0112a07d45b9598ba4cb9e6732fa102cebbf59922c8455254cf3"
+      },
+      {
+        "suite": "unit",
+        "count": 57,
+        "failures": 0,
+        "elapsed_seconds": 26.638,
+        "junit_sha256": "7b4a0c338195e1aabeb6284399aa7117fba2a692ec33941ca8d2a5c4ac170af4"
+      },
+      {
+        "suite": "public-after",
+        "count": 2,
+        "failures": 0,
+        "elapsed_seconds": 16.746,
+        "junit_sha256": "f916f2e069154599df198e7b4ddd65dad03296d1181fbc4e5969411cae84c40d"
+      },
+      {
+        "suite": "n13",
+        "count": 1,
+        "failures": 0,
+        "elapsed_seconds": 28.639,
+        "junit_sha256": "01497f24114b71f1b0bf9f12414d778ce39d2ce883eede6056ec48e3ab0fabe8"
+      },
+      {
+        "suite": "public",
+        "count": 20,
+        "failures": 0,
+        "elapsed_seconds": 68.131,
+        "junit_sha256": "aff8e8a9b4595673378a03f82086b20583b011898fe5c44fd5db4f1f8b24fdae"
+      },
+      {
+        "suite": "public-before",
+        "count": 2,
+        "failures": 2,
+        "elapsed_seconds": 2.379,
+        "junit_sha256": "1ad9100b5bb2499e50ffd3d50fe1e035529e08279ac3d6e2cfdefde5779e5676"
+      },
+      {
+        "suite": "red",
+        "count": 2,
+        "failures": 2,
+        "elapsed_seconds": 2.869,
+        "junit_sha256": "56ea2d8ac00b2a945d8bad43279cac6db5914bd541e24dba40263506cbffd614"
+      },
+      {
+        "suite": "v02",
+        "count": 214,
+        "failures": 0,
+        "elapsed_seconds": 447.837,
+        "junit_sha256": "60873480044617aa1816d0220b2af29bfac50e67410c1bbbd1d4e790841c2b2c"
+      }
+    ],
+    "receipt_scope": "The same source content was tested locally. A GitHub-created commit has its own ID; the checkpoint tree was matched exactly. The four partition lists are byte-identical to w09b_final_validation and their 320 distinct passing identities equal all 228 field and 92 registry nodes in D04. public-before and red are deliberate failing reproductions, not added to passes.",
+    "successful_nodes": {
+      "public_fields": 228,
+      "registry_dispositions": 92,
+      "new_public_regressions": 2,
+      "public_determinism": 1,
+      "findings_unit_and_contract": 57,
+      "public_integration_including_four_original_H7_stop_checks": 20,
+      "verification_boundary": 214
+    },
+    "limits": "The four H7 stops remain interruptions. No full H7, installed candidate, four-profile, release or owner acceptance credit.",
+    "history_work": {
+      "scope": "One traversal at the same 44-commit pre-repair head. Only immutable source analysis is reused within the invocation. Tree objects are batched by depth. All commits, paths, parent edges, original and revised pins, and live index/worktree remain checked. Times are individual local observations.",
+      "before": {
+        "head": "4637b98bd51681ced4f98f547ad9e175df321ab8",
+        "seconds": 22.50613209000221,
+        "commits": 44,
+        "counters": {
+          "_current_git": 279,
+          "_current_git_s": 1.8194699760315416,
+          "_current_snapshot": 45,
+          "_current_snapshot_s": 1.2555270190059673,
+          "_current_retained_parts": 264,
+          "_current_retained_parts_s": 0.9005724720154831,
+          "current_scope": 44,
+          "current_scope_s": 20.48136610797883,
+          "current_live_issues": 401,
+          "current_live_issues_s": 19.480125882986613
+        }
+      },
+      "after": {
+        "head": "4637b98bd51681ced4f98f547ad9e175df321ab8",
+        "seconds": 7.250294636000035,
+        "commits": 44,
+        "counters": {
+          "_current_git": 20,
+          "_current_git_s": 1.416572868001822,
+          "_current_snapshot": 1,
+          "_current_snapshot_s": 0.025992660001065815,
+          "_current_retained_parts": 54,
+          "_current_retained_parts_s": 0.27977605799605954,
+          "current_live_issues": 76,
+          "current_live_issues_s": 5.251862215001893
+        }
+      }
+    }
+  },
+  "pre_w09_checkpoint_header": {
+    "current_unit": "P4-W08",
+    "activation_stage": 8,
+    "status": "W08 public in-memory audit activation and recorded scoped local/installed verification complete; W09 field obligations and W10 final hosted acceptance remain pending.",
+    "owner_authorization": "Approved PHASE_4_PLAN.md and explicit user instruction W08 继续.",
+    "historical_top_level_scope": "All pre-existing checkpoint changes, validation, package_boundary, failures, remaining, unchanged_boundaries, timestamps, publication note and original-owner repair fields retain their original historical scope. Current W08 facts are in w08_checkpoint; no previous record is recursively copied or erased."
   }
 }
