@@ -8564,5 +8564,70 @@
       "G13 exact four-profile candidate, complete receipts",
       "G14 owner acceptance"
     ]
+  },
+  "w10_windows_repair": {
+    "previous_attempt": {
+      "head": "15754582cea7d4fa19bb7e2de370c6019b57aee8",
+      "run": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51568852288",
+      "attempt": 1,
+      "profiles": [
+        {
+          "profile": "ubuntu-24.04-py3.13",
+          "artifact": 17763805516,
+          "digest": "sha256:839b8de58075ccf16779d8f0d7bb65623ff912d7e157b6e20ce58be6230cb31c",
+          "passed": 10489,
+          "failed": 0,
+          "successful_subtests": 565,
+          "pytest_seconds": 1937.11
+        },
+        {
+          "profile": "ubuntu-24.04-py3.11",
+          "artifact": 17763509022,
+          "digest": "sha256:ff51e72623e017f960b4f476392c3c397fa59f724a474de994467f1882bae870",
+          "passed": 10489,
+          "failed": 0,
+          "successful_subtests": 565,
+          "pytest_seconds": 2275.64
+        },
+        {
+          "profile": "windows-2025-py3.13",
+          "artifact": 17763462140,
+          "digest": "sha256:2ec9434be71b9a2f25073f6024a0a5308e41aba55cd0c3fae06ac40f13338c1d",
+          "passed": 10488,
+          "failed": 1,
+          "successful_subtests": 565,
+          "pytest_seconds": 1968.94
+        },
+        {
+          "profile": "windows-2025-py3.11",
+          "artifact": 17762628462,
+          "digest": "sha256:0dea58a404ad10c3dbe43e72ca219a8b9e467e6a93f837eea06c556c77de309f",
+          "passed": 10488,
+          "failed": 1,
+          "successful_subtests": 565,
+          "pytest_seconds": 2377.13
+        }
+      ],
+      "finding": "Both Windows jobs failed only test_findings_repair_has_one_atomic_parent_edge_and_refreezes_both_paths with current_dirty_checkout. The installed checks ran but final reconciliation did not complete on Windows. No matrix credit.",
+      "reproduction": "In an isolated ordered repository, Windows-style text output left only phase4/implementation_evidence.json with a CRLF terminator while the staged and committed bytes ended in LF. Repository attributes specify LF. An explicit LF restored byte identity. The real checkout comparison remains strict."
+    },
+    "owner_repairs": [
+      {
+        "unit": "P4-W01",
+        "commit": "e256178a502d44e4ffc15be3156097df2cdc6725",
+        "scope": "V02: write the synthetic checkpoint with an explicit LF on every platform."
+      },
+      {
+        "unit": "P4-W01",
+        "commit": "d3f1eaa0e199e288a212394a995ad53d25da0dea",
+        "scope": "V01, V02: reuse the checkout's verified rows for local state. Within each frozen-source probe batch share immutable analysis of identical path, source and stage only. Check every inventory, pin, public surface and import graph independently; standalone checks always parse afresh."
+      }
+    ],
+    "revalidation": {
+      "python": "3.12.16",
+      "targeted": 14,
+      "details": "Windows regression exercised locally, ten checkout rejection cases, full frozen-byte probes, fresh parsing after changes and restoration, and mixed syntax/effect/dependency diagnostics. Each of 36 frozen paths was mutated independently in two batches. All 72 full diagnostic lists matched separate standalone package checks. Clean controls passed before and after.",
+      "scope": "No product, workflow, dependency, platform or time limit changes. No skip or expected failure. New full run and raw receipts required on all four profiles; record the exact candidate and results on PR #36."
+    }
   }
 }
