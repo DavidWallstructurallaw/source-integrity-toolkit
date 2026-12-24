@@ -26,6 +26,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import unittest
 from unittest import mock
 import urllib.request
@@ -476,6 +477,96 @@ def suite_environment(*, local=False):
     return env
 
 
+# The contract suite and the other four directories have comparable run times.
+# Keep one canonical collection, one deadline and two separate pytest workspaces.
+SUITE_GROUPS = {"contract": ("tests/contract",),
+                "other": tuple(scope for scope in ALL_SCOPES if scope != "tests/contract")}
+
+
+def run_groups(base, evidence, python, env):
+    work = base / "pytest"
+    work.mkdir()
+    limit = phase_guard.P4_SUITE_TIMEOUT
+    initial = {"exit_code": None, "timed_out": False, "incomplete": True,
+               "interrupted": False, "timeout_seconds": limit}
+    status = dict(initial)
+    children = {}
+    records = {key: dict(initial) for key in SUITE_GROUPS}
+    save(evidence / "pytest-exit.json", status)
+    for key in records:
+        save(evidence / f"pytest-{key}-exit.json", records[key])
+    started = time.monotonic()
+    deadline = started + limit
+    try:
+        for key, scopes in SUITE_GROUPS.items():
+            command = [str(python), "-B", "-m", "pytest", *scopes, "-q", "-p", "no:cacheprovider",
+                       "--basetemp", str(work / key[0]), "--junitxml", str(evidence / f"junit-{key}.xml")]
+            with (evidence / f"pytest-{key}.log").open("wb") as out, \
+                    (evidence / f"pytest-{key}-stderr.log").open("wb") as err:
+                children[key] = subprocess.Popen(command, cwd=ROOT, env=env, stdout=out, stderr=err)
+        for key, child in children.items():
+            child.wait(timeout=max(0, deadline - time.monotonic()))
+        if time.monotonic() > deadline:
+            raise subprocess.TimeoutExpired("pytest groups", limit)
+        status.update(exit_code=next((p.returncode for p in children.values() if p.returncode), 0),
+                      incomplete=False)
+    except BaseException as exc:
+        status.update(timed_out=isinstance(exc, subprocess.TimeoutExpired),
+                      interrupted=isinstance(exc, KeyboardInterrupt), error_type=type(exc).__name__,
+                      message=str(exc))
+        raise
+    finally:
+        status["elapsed_seconds"] = time.monotonic() - started
+        for key, child in children.items():
+            if child.poll() is None:
+                records[key].update(timed_out=status["timed_out"], interrupted=status["interrupted"])
+                child.kill()
+            else:
+                records[key]["incomplete"] = False
+        for key, child in children.items():
+            records[key]["exit_code"] = child.wait()
+            save(evidence / f"pytest-{key}-exit.json", records[key])
+        for suffix in (".log", "-stderr.log"):
+            with (evidence / ("pytest" + suffix)).open("wb") as combined:
+                for key in SUITE_GROUPS:
+                    path = evidence / f"pytest-{key}{suffix}"
+                    if path.exists():
+                        combined.write(path.read_bytes())
+        save(evidence / "pytest-exit.json", status)
+    require(status["exit_code"] == 0, "accumulated_suite_failed")
+
+
+def group_evidence(evidence, nodes):
+    """Rebuild the combined XML only from complete, individually reconciled runs."""
+    def check_exit(name):
+        record = json.loads((evidence / (name + "-exit.json")).read_bytes(), object_pairs_hook=unique)
+        require(type(record["exit_code"]) is int and record["exit_code"] == 0 and
+                record["timeout_seconds"] == phase_guard.P4_SUITE_TIMEOUT and
+                all(record[k] is False for k in ("timed_out", "interrupted", "incomplete")),
+                "pytest_failed_or_timed_out")
+        return record
+
+    elapsed = check_exit("pytest")["elapsed_seconds"]
+    require(type(elapsed) in (int, float) and 0 <= elapsed <= phase_guard.P4_SUITE_TIMEOUT,
+            "suite_deadline_exceeded")
+    root = ET.Element("testsuites")
+    groups = {}
+    for key, scopes in SUITE_GROUPS.items():
+        check_exit("pytest-" + key)
+        selected = [node for node in nodes if node.startswith(tuple(s + "/" for s in scopes))]
+        raw = (evidence / f"junit-{key}.xml").read_bytes()
+        log = (evidence / f"pytest-{key}.log").read_text(encoding="utf-8")
+        subtests = re.findall(r"\b(\d+) subtests passed\b", log)
+        count = int(subtests[-1]) if subtests else 0
+        groups[key] = phase_guard.current_junit(raw, selected, count)
+        root.extend(ET.fromstring(raw))
+    for suffix in (".log", "-stderr.log"):
+        require((evidence / ("pytest" + suffix)).read_bytes() == b"".join(
+            (evidence / f"pytest-{key}{suffix}").read_bytes() for key in SUITE_GROUPS),
+            "pytest_group_log_mismatch")
+    return ET.tostring(root, encoding="utf-8"), groups
+
+
 def execute_suite(base, evidence, python, binding, *, local=False):
     env, scopes = suite_environment(local=local), suite_paths()
     files = {p.relative_to(ROOT).as_posix() for scope in scopes for p in (ROOT / scope).rglob("test_*.py")}
@@ -491,10 +582,9 @@ def execute_suite(base, evidence, python, binding, *, local=False):
     collection_check(nodes, files)
     save(evidence / "collection.json", {"binding": binding, "count": len(nodes), "nodes": nodes,
         "test_files": sorted(files), "scopes": scopes})
-    result = run([python, "-B", "-m", "pytest", *scopes, "-q", "--basetemp", base / "pytest",
-                  "--junitxml", evidence / "junit.xml"], evidence, "pytest", env=env, timeout=2400, check=False)
-    # run() writes status even when subprocess creation or its 2400-second budget fails.
-    require(result.returncode == 0, "accumulated_suite_failed")
+    run_groups(base, evidence, python, env)
+    xml, _ = group_evidence(evidence, nodes)
+    (evidence / "junit.xml").write_bytes(xml)
     save(evidence / "test.json", {"binding": binding, "ok": True, "profile": "full", "full_suite": True})
 
 
@@ -721,15 +811,11 @@ def evidence_report(base, evidence, *, local=False):
             collection_check(collection["nodes"], collection["test_files"])
             require(collection["count"] == len(collection["nodes"]) and collection["scopes"] == list(ALL_SCOPES),
                     "collection_scope_or_count_mismatch")
-            exit_record = json.loads((evidence / "pytest-exit.json").read_bytes())
-            require(exit_record["exit_code"] == 0 and exit_record["timed_out"] is False and
-                    exit_record["interrupted"] is False and exit_record["incomplete"] is False,
-                    "pytest_failed_or_timed_out")
-            log = (evidence / "pytest.log").read_text(encoding="utf-8")
-            subtests = re.findall(r"\b(\d+) subtests passed\b", log)
-            successful_subtests = int(subtests[-1]) if subtests else 0
-            summary.update(reconcile_suite((evidence / "junit.xml").read_bytes(),
-                                            collection["nodes"], successful_subtests))
+            xml, groups = group_evidence(evidence, collection["nodes"])
+            require(xml == (evidence / "junit.xml").read_bytes(), "pytest_group_xml_mismatch")
+            successful_subtests = sum(row["subtest_events"] for row in groups.values())
+            summary["groups"] = groups
+            summary.update(reconcile_suite(xml, collection["nodes"], successful_subtests))
             require(len(archives) >= 3 and any(r["name"].endswith(".tar.gz") for r in archives) and
                     sum(r["name"].endswith(".whl") for r in archives) >= 2, "build_rebuild_archives_missing")
             summary.update(installed_receipts=installed_receipts(base, evidence, binding, archives, local=local),
@@ -1098,6 +1184,93 @@ class DriverEvidenceTests(unittest.TestCase):
         self.assertIs(tested["collection_performed"], False)
         self.assertFalse((evidence / "junit.xml").exists())
 
+    def group_records(self, evidence, nodes):
+        complete = {"exit_code": 0, "timed_out": False, "interrupted": False,
+                    "incomplete": False, "timeout_seconds": 2400}
+        save(evidence / "pytest-exit.json", {**complete, "elapsed_seconds": 12.5})
+        document = ET.Element("testsuites")
+        logs = []
+        for count, (key, node) in enumerate(zip(("contract", "other"), nodes, strict=True), 1):
+            save(evidence / f"pytest-{key}-exit.json", complete)
+            part = ET.Element("testsuites")
+            suite = ET.SubElement(part, "testsuite", tests=str(1 + count), failures="0", errors="0", skipped="0")
+            parts = node.split("::")
+            ET.SubElement(suite, "testcase", classname=".".join(
+                [parts[0][:-3].replace("/", "."), *parts[1:-1]]), name=parts[-1])
+            document.append(suite)
+            (evidence / f"junit-{key}.xml").write_bytes(ET.tostring(part))
+            logs.append(f"1 passed, {count} subtests passed\n".encode())
+            (evidence / f"pytest-{key}.log").write_bytes(logs[-1])
+            (evidence / f"pytest-{key}-stderr.log").write_bytes(b"")
+        (evidence / "junit.xml").write_bytes(ET.tostring(document))
+        (evidence / "pytest.log").write_bytes(b"".join(logs))
+        (evidence / "pytest-stderr.log").write_bytes(b"")
+
+    def test_parallel_groups_require_both_original_records_and_exact_identities(self):
+        evidence = self.workspace()
+        nodes = sorted(INSTALLED_WITNESSES)
+        self.group_records(evidence, nodes)
+        xml, groups = group_evidence(evidence, nodes)
+        self.assertEqual(xml, (evidence / "junit.xml").read_bytes())
+        self.assertEqual(sum(r["subtest_events"] for r in groups.values()), 3)
+        self.assertEqual(reconcile_suite(xml, nodes, 3)["tests"], 2)
+        for name, value in (
+            ("pytest-other-exit.json", {"exit_code": 1}),
+            ("pytest-other-exit.json", {"incomplete": True}),
+            ("pytest-contract-exit.json", {"timed_out": True}),
+            ("pytest-exit.json", {"elapsed_seconds": 2401}),
+        ):
+            path = evidence / name
+            original = path.read_bytes()
+            save(path, {**json.loads(original), **value})
+            with self.assertRaises(ValueError):
+                group_evidence(evidence, nodes)
+            path.write_bytes(original)
+        for name, bad in (
+            ("junit-other.xml", (evidence / "junit-contract.xml").read_bytes()),
+            ("junit-other.xml", b'<testsuites><testsuite tests="0" failures="0" errors="0" skipped="0"/></testsuites>'),
+            ("pytest-contract.log", b"1 passed\n"),
+            ("pytest.log", b"2 passed, 3 subtests passed\n"),
+        ):
+            path = evidence / name
+            original = path.read_bytes()
+            path.write_bytes(bad)
+            with self.assertRaises(ValueError):
+                group_evidence(evidence, nodes)
+            path.write_bytes(original)
+
+    def test_parallel_children_share_one_deadline_and_retain_partial_output(self):
+        evidence = self.workspace()
+        first, second = mock.Mock(), mock.Mock()
+        first.poll.return_value = first.returncode = first.wait.return_value = 0
+        second.poll.return_value = None
+        second.wait.side_effect = [subprocess.TimeoutExpired("other", 1), -9]
+        calls = []
+
+        def launch(command, **kwargs):
+            calls.append(command)
+            kwargs["stdout"].write(b"partial stdout")
+            kwargs["stderr"].write(b"partial stderr")
+            return (first, second)[len(calls) - 1]
+
+        with mock.patch.object(subprocess, "Popen", side_effect=launch), \
+                mock.patch.object(time, "monotonic", side_effect=[10, 11, 2409, 2410]):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_groups(evidence, evidence, "python", {})
+        self.assertCountEqual([arg for command in calls for arg in command if arg.startswith("tests/")],
+                              ALL_SCOPES)
+        self.assertEqual(len({cmd[cmd.index("--basetemp") + 1] for cmd in calls}), 2)
+        self.assertEqual(first.wait.call_args_list[0], mock.call(timeout=2399))
+        self.assertEqual(second.wait.call_args_list[0], mock.call(timeout=1))
+        second.kill.assert_called_once()
+        first.kill.assert_not_called()
+        for name in ("pytest", "pytest-other"):
+            record = json.loads((evidence / (name + "-exit.json")).read_bytes())
+            self.assertTrue(record["timed_out"] and record["incomplete"])
+        self.assertEqual((evidence / "pytest-other.log").read_bytes(), b"partial stdout")
+        self.assertEqual((evidence / "pytest-other-stderr.log").read_bytes(), b"partial stderr")
+        self.assertFalse((evidence / "junit.xml").exists())
+
     def test_full_summary_reconciles_raw_preparation_despite_successful_stage_claims(self):
         """Valid later-stage evidence cannot repair a missing earlier exit."""
         for local in (True, False):
@@ -1115,17 +1288,9 @@ class DriverEvidenceTests(unittest.TestCase):
             ]
             save(evidence / "collection.json", {"binding": binding, "nodes": nodes,
                 "count": 2, "test_files": [node.split("::")[0] for node in nodes], "scopes": list(ALL_SCOPES)})
-            document = ET.Element("testsuites")
-            suite = ET.SubElement(document, "testsuite", tests="2", failures="0", errors="0", skipped="0")
-            for node in nodes:
-                parts = node.split("::")
-                ET.SubElement(suite, "testcase", classname=".".join(
-                    [parts[0][:-3].replace("/", "."), *parts[1:-1]]), name=parts[-1])
-            (evidence / "junit.xml").write_bytes(ET.tostring(document))
-            (evidence / "pytest.log").write_text("2 passed\n", encoding="utf-8")
+            self.group_records(evidence, nodes)
             complete = {"exit_code": 0, "timed_out": False, "interrupted": False,
                         "incomplete": False, "timeout_seconds": 180}
-            save(evidence / "pytest-exit.json", {**complete, "timeout_seconds": 2400})
             names = (["installed", "pip-check"] if local else
                      ["venv", "pip-version", "download", "install", "pip-check", "installed"])
             for name in names:
