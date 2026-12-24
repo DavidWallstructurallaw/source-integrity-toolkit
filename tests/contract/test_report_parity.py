@@ -555,3 +555,46 @@ def test_pretty_lines_include_exact_indentation_even_across_native_block_boundar
     port = escaping._CachedEncodingPort(real)
     assert escaping._encode_pretty_j(value, port) == expected
     assert real.output == {'json': 0, 'markdown': len(expected)}
+
+
+def test_pretty_key_prefixes_distinguish_order_and_depth_and_compare_every_byte():
+    from source_integrity_toolkit.reporting import escaping
+
+    key = 'reused'
+    plain = [{key: 1}, {'a': {key: 2}, key: 3}, {key: 4}]
+    value = _freeze_component(plain)
+    expected = json.dumps(plain, indent=2, sort_keys=True).encode('ascii')
+    real = ComponentPort()
+    port = escaping._CachedEncodingPort(real)
+    assert escaping._encode_pretty_j(value, port) == expected
+    writer = escaping._CheckingWriter(port, 'markdown', expected)
+    escaping._write_pretty_j(writer, value)
+    writer.finish()
+    offset = expected.rindex(b'{\n    "reused": ')
+    for position in (offset, offset + 1, offset + 2, offset + 7, offset + 14, offset + 15):
+        mutant = expected[:position] + b'!' + expected[position + 1:]
+        with pytest.raises(contract._ReportContractError):
+            escaping._write_pretty_j(escaping._CheckingWriter(port, 'markdown', mutant), value)
+    assert real.output == {'json': 0, 'markdown': len(expected)}
+
+
+def test_pretty_key_prefix_boundaries_reserve_every_occurrence_in_full():
+    from source_integrity_toolkit.contracts.execution import _ReportAborted
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.runtime import resources
+
+    owner = resources._new_analysis_budget()
+    owner.record_input_acceptance()
+    port = escaping._CachedEncodingPort(owner.begin_report_encoding(owner.begin_finalization()))
+    writer = escaping._JWriter(port, 'markdown')
+    key = '\x00' * 64
+    token = b'{\n' + b' ' * 254 + b'"' + b'\\u0000' * 64 + b'": '
+    port.charge_output('markdown', 67_108_864 - 2 * len(token))
+    writer.member(key, True, 127)
+    writer.member(key, True, 127)
+    assert writer.finish() == token * 2
+    assert owner._markdown_output_bytes == 67_108_864
+    with pytest.raises(_ReportAborted) as stopped:
+        writer.member(key, True, 127)
+    assert stopped.value.limit_id == 'WU9-L14'
+    assert writer._length == 2 * len(token) and b''.join(writer._parts) == token * 2

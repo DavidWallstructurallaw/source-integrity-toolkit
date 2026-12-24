@@ -819,11 +819,9 @@ def _write_pretty_j(writer, value):
                 port.charge(1)
                 active.remove(identity)
                 continue
-            _pretty_line(writer, depth + 1, b',\n' if position else b'{\n')
             port.charge(1)
             key, child = pairs[position]
-            writer.string(key)
-            writer.literal(b': ')
+            writer.member(key, position == 0, depth + 1)
             port.charge(3)
             pending.append(('object', (pairs, position + 1, depth, identity)))
             pending.append(('visit', (child, depth + 1)))
