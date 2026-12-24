@@ -8099,5 +8099,13 @@
     ],
     "hosted": "W08 run 40273272046 failed collection. Intermediate runs 51548095307, 51548666946 and 51549100230 were cancelled following new checkpoints. Hosted results for the final checkpoint must be verified independently.",
     "remaining": "Two-seed stress case still stops in Markdown encoding at WU9-L11 after accepted input; no report is delivered. Its private coalescing cost is unchanged (1446534 units). Do not count this case as completed. The 57-field/228-obligation evidence, four original heroes, remaining controls and W10 gates are pending."
+  },
+  "w09b_inventory_batch": {
+    "base": "03bec1b40d146196ac7115eee9b8c070ca1f96d8",
+    "prior_repair": "416a5725950787e08263c6460cce1514ff38bbb4",
+    "ci": "51550863582: both Ubuntu profiles failed only the obsolete dormant-API expectation (10149 passed, 1 failed); both Windows jobs cancelled. W01 V02 only: 7/8 before, 8/8 after. Original dormant, missing audit_file and live API effects now independently rejected.",
+    "scope": "VF001-005: 20/228 finite public checks passed in N07 on Python 3.12.16, including five single-property output controls. D04 preserves all inherited field IDs and core references. No file/release credit.",
+    "heroes": "N12: all four original inputs and logical oracles verified against manifest. Four public calls passed the stop controls on the same product bytes. M001 inventory committed before M002 job WU9-L11. H7-01/V01/V02/V03 final work 9999999/10000000/10000000/10000000. First cause preserved; accepted/interrupted AuditAbort only, no public report or rendering credit. tests/integration/test_public_audit.py::test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause.",
+    "pending": "Remaining 208 field cells and registry/trace review; hosted verification remains separate."
   }
 }

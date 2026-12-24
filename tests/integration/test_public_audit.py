@@ -9,6 +9,7 @@ against its frozen logical document; the larger W02 reference retains its
 original independent goldens and its real same-invocation budget outcome.
 """
 import copy
+import hashlib
 from dataclasses import FrozenInstanceError
 import importlib.util
 import json
@@ -432,3 +433,117 @@ def test_documented_two_seed_boundary_never_delivers_a_partial_report(monkeypatc
         counts = [r for r in document['results'] if r['field_key'] == 'seed_evidence_item_count']
         assert len(counts) == 1 and counts[0]['result_state'] == 'available'
         assert counts[0]['value'] == 2
+
+
+def _observe_original_hero(case, monkeypatch):
+    """Observe one genuine API call; no private replay or fresh finalizer."""
+    from source_integrity_toolkit.contracts.execution import _AnalysisAborted
+
+    fixture = ROOT / 'tests/fixtures/hero'
+    manifest = json.loads((fixture / 'fixture_manifest.json').read_bytes())
+    paths = {'input': fixture / (case + '.bundle.json'),
+             'test_only_oracle': ROOT / 'tests/golden' / (case + '.logical.json')}
+    hashes = {}
+    for role, path in paths.items():
+        entry, = (row for row in manifest['files'] if row['case_id'] == case and row['role'] == role)
+        assert path.relative_to(ROOT).as_posix() == entry['path']
+        raw = path.read_bytes()
+        hashes[role] = hashlib.sha256(raw).hexdigest()
+        assert len(raw) == entry['bytes'] and hashes[role] == entry['sha256']
+    source = json.loads(paths['input'].read_bytes())
+    before = copy.deepcopy(source)
+    oracle = _load('sit_w09_original_h7', 'tests/integration/test_analytical_hero_inputs.py')
+    expected = oracle._hero_expectation(case)
+    owners, inventory, stops, jobs = [], [], [], []
+    factory, commit, execute = boundary._new_analysis_budget, boundary._commit_job, boundary._execute_job
+
+    def create():
+        owner = factory()
+        assert owner.used == resources._EMERGENCY_RESERVE == 1024
+        owners.append(owner)
+        return owner
+
+    def run_job(prepared, spec, ledger, port):
+        assert not stops and port._owner is owners[0]
+        jobs.append(spec.family)
+        return execute(prepared, spec, ledger, port)
+
+    def observe_commit(port, results, findings, witnesses):
+        outcome = commit(port, results, findings, witnesses)
+        assert not stops and port._owner is owners[0]
+        inventory.extend(row for row in results if row.ref.diagnostic_id == 'SIT-M001')
+        return outcome
+
+    def observe_charges(name):
+        original = getattr(resources._AnalysisBudget, name)
+
+        def observed(owner, *args):
+            try:
+                return original(owner, *args)
+            except _AnalysisAborted as cause:
+                stops.append((cause, owner.used, owner._job.used if owner._job else None,
+                              args[-1], owner._phase, owner._last - owner._start))
+                raise
+
+        monkeypatch.setattr(resources._AnalysisBudget, name, observed)
+
+    monkeypatch.setattr(boundary, '_new_analysis_budget', create)
+    monkeypatch.setattr(boundary, '_execute_job', run_job)
+    monkeypatch.setattr(boundary, '_commit_job', observe_commit)
+    observe_charges('charge')
+    observe_charges('_finalization_charge')
+    with pytest.raises(AuditAbort) as caught:
+        audit_bundle(source)
+    assert source == before
+    for role, path in paths.items():
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == hashes[role]
+    owner, = owners
+    stopped = caught.value
+    assert type(stopped) is AuditAbort
+    assert (stopped.input_validation_state, stopped.processing_state,
+            stopped.reason_code, stopped.publication_state) == (
+                'accepted', 'interrupted', 'resource_limit_reached', 'not_published')
+    assert stopped.args == ('Audit could not be completed.',)
+    for name in ('report', 'results', 'findings', 'prepared', 'source', 'budget',
+                 'to_json_bytes', 'to_markdown_bytes'):
+        assert not hasattr(stopped, name)
+    assert owner.input_state == 'accepted' and owner._phase == 'stopped'
+    assert owner._emergency_taken and owner._finalization_blocked
+    assert owner._json_output_bytes == owner._markdown_output_bytes == 0
+    assert resources._WORK_LIMIT == 10_000_000 and resources._JOB_WORK_LIMIT == 1_000_000
+    assert resources._DEADLINE_NS == 60_000_000_000 and owner._stop_kind in ('job', 'time')
+    assert 1024 < owner.used <= 10_000_000 and owner.remaining == 10_000_000 - owner.used
+    if owner._stop_kind == 'job':
+        # The second refusal prevents delivery and must preserve the first cause.
+        first, final = stops
+        assert first[0] is final[0] is owner._cause and owner._cause.limit_id == 'WU9-L11'
+        assert first[4] == 'analysis' and 0 <= first[2] <= 1_000_000
+        assert 1_000_000 - first[2] < first[3] <= 10_000_000 - first[1]
+        assert final[4] == 'finalization' and first[1] < final[1] == owner.used
+        assert final[3] > owner.remaining or final[5] > 60_000_000_000
+        assert {row.ref.field_key for row in inventory} == set(expected['fields'])
+    else:
+        assert owner._cause.limit_id == 'WU9-L12' and owner._last - owner._start > 60_000_000_000
+    for row in inventory:
+        key = row.ref.field_key
+        assert row.execution_state == expected['fields'][key]['execution_state'] == 'completed'
+        assert row.result_state == expected['fields'][key]['result_state'] == 'available'
+        assert row.value.value == expected['fields'][key]['value']
+        assert [ref.identifier for ref in row.value.population.member_refs] == expected['members'][key]
+        assert row.ref.scope.inquiry_ref.identifier == expected['inquiry']
+        assert row.basis_refs and row.witness_refs and row.interpretation_limit and not row.reason_refs
+        assert {c.check_id: c.state for c in row.check_refs} == {
+            'PC01': 'met', 'PC02': 'met', 'PC03': 'met', 'PC24': 'met'}
+    return {'case': case, 'sha256': hashes, 'jobs': jobs, 'used': owner.used,
+            'first_limit': owner._cause.limit_id, 'first_kind': owner._stop_kind,
+            'refusals': [dict(used=used, job_used=job, requested=amount, phase=phase, elapsed_ns=elapsed)
+                         for _, used, job, amount, phase, elapsed in stops],
+            'inventory_before_stop': sorted(row.ref.field_key for row in inventory),
+            'public_delivery': type(stopped).__name__, 'input_unchanged': source == before}
+
+
+@pytest.mark.parametrize('case', ('H7-01', 'H7-V01', 'H7-V02', 'H7-V03'))
+def test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause(case, monkeypatch):
+    receipt = _observe_original_hero(case, monkeypatch)
+    assert receipt['case'] == case and receipt['input_unchanged']
+    assert receipt['public_delivery'] == 'AuditAbort'
