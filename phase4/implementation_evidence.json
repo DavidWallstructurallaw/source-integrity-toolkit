@@ -8153,5 +8153,14 @@
       "scope": "An extra denied propagates_to assertion, no grants, partial route coverage; corroborated under complete coverage.",
       "outcome": "accepted/failed/execution_failed in the frozen analysis/findings.py _graph_findings provider.state check. The parameterized route omission uses a separate legitimate out-of-window edge. No credit for either failed probe. Requires a separate authorized private-owner revision."
     }
+  },
+  "w09b_return_to_w03_context_basis": {
+    "unit": "P4-W03",
+    "owner_paths": [
+      "P03",
+      "N02"
+    ],
+    "reason": "M014 context selection shares one occurrence across the native disclosures and the links to M010. Accept only that same job and payload for the extra native basis; type-check and resolve an M010 stage Result as a Result, never as an input.",
+    "checks": "N02 transition, context, unrelated Claim injection and independent reference: 3 tests passed."
   }
 }

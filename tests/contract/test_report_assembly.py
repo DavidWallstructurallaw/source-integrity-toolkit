@@ -942,7 +942,7 @@ def test_runtime_disclosure_retains_actual_two_hop_owner_proof():
     assert 0 < port.units <= 10_000_000
 
 
-def _stage_pair():
+def _stage_dossier():
     dossier = _reference_dossier()
     inquiry = dossier['inquiries'][0]
     inquiry.update(dependency_dimensions=[], coverage_assertion_refs=[])
@@ -965,11 +965,11 @@ def _stage_pair():
                 'observed_at': {'state': 'known', 'precision': 'instant',
                                 'value': '2026-01-10T11:' + minute + ':00Z'},
                 'detail': 'Supplied observation for one member.'}})
-    return _analyze_value(dossier)
+    return dossier
 
 
 def test_two_stage_owner_uses_only_its_own_transition_basis():
-    outcome = _stage_pair()
+    outcome = _analyze_value(_stage_dossier())
     assert outcome.execution_state == 'completed'
     port = RecordingPort()
     selected = disclosure_runtime._select_report_disclosure(outcome, port)
@@ -1013,6 +1013,49 @@ def test_two_stage_owner_uses_only_its_own_transition_basis():
             replace(outcome, jobs=tuple(j for j in outcome.jobs if row.ref not in j.result_refs))):
         with pytest.raises(contract._ReportContractError):
             check(changed, RecordingPort())
+
+
+def test_context_owner_links_actual_stage_results_without_widening_input_homes():
+    dossier = _stage_dossier()
+    dossier['inquiries'][0].update(seed_evidence_refs=[], coverage_assertion_refs=[])
+    dossier['assertions'] = []
+    dossier['records'] = [r for r in dossier['records'] if r['id'] != 'P4-admission']
+    unusual = next(r for r in dossier['records'] if r['id'] == 'P4-E1')
+    unusual.update(kind='anomaly', data={
+        'inquiry_refs': ['P4-I001'], 'claim_ref': None, 'original_context': 'Timing discrepancy.',
+        'context_evidence_ref': None, 'classification_state': 'unclassified',
+        'caller_label': None, 'comparison_note': 'No external classification.'})
+    outcome = _analyze_value(dossier)
+    assert outcome.execution_state == 'completed'
+    port = RecordingPort()
+    selected = disclosure_runtime._select_report_disclosure(outcome, port)
+    document = _plain(_assemble(outcome, selected, port))
+    results = {r['id']: r for r in document['results']}
+    links = [link for r in results.values() if r['field_key'] == 'tail_stage_result_links'
+             for link in r['value']['records']]
+    assert links
+    for link in links:
+        source = results[link['source']]
+        assert source['diagnostic_id'] == 'SIT-M010'
+        assert source['result_state'] == link['fields']['source_result_state'] == 'available'
+        assert source['value_kind'] == link['fields']['source_value_kind']
+
+    # The Inquiry's real Claim has no home in this null-Claim context.
+    # Even injecting it into every alias of the retained payload must fail.
+    tail = next(r for r in outcome.results if r.ref.field_key == 'tail_stage_result_links'
+                and r.value.records)
+    owner = next(w for w in outcome.witnesses if tail.witness_refs[0] in w.refs)
+    tag, members, count = owner.payload[0]
+    extra = _InputRef('records', 'P4-CLAIM')
+    assert extra not in members
+    payload = ((tag, members + (extra,), count + 1),)
+    changed = replace(outcome, witnesses=tuple(
+        replace(w, payload=payload, member_count=count + 1)
+        if w.payload[0] is owner.payload[0] else w for w in outcome.witnesses))
+    state = assemble._Assembly(changed, selected, RecordingPort())
+    changed_owner = next(w for w in changed.witnesses if tail.witness_refs[0] in w.refs)
+    with pytest.raises(contract._ReportContractError):
+        assemble._witness_home(changed_owner, assemble._related(changed_owner, state), state)
 
 
 # The following are explicitly constructed trusted component controls. They
