@@ -451,3 +451,36 @@ def test_compact_key_prefix_hit_rejects_partial_real_output_window():
     assert stopped.value.limit_id == 'WU9-L14'
     assert owner._json_output_bytes == 67_108_864 - len(token) + 1
     assert writer._length == len(token) and b''.join(writer._parts) == token
+
+
+def test_paid_permutation_reuses_only_an_identical_sequence_of_key_objects(monkeypatch):
+    from source_integrity_toolkit.reporting import escaping
+
+    comparisons = []
+    compare = escaping._compare_text
+
+    def counted(left, right, port):
+        comparisons.append((left, right))
+        return compare(left, right, port)
+
+    monkeypatch.setattr(escaping, '_compare_text', counted)
+    real = JsonPort()
+    port = escaping._CachedEncodingPort(real)
+    middle = 'middle-key'
+    a = _ReportMapping((('z', 1), (middle, 2), ('a', 3)))
+    b = _ReportMapping((('z', 4), (middle, 5), ('a', 6)))
+    assert _encode_j(a, port) == b'{"a":3,"middle-key":2,"z":1}'
+    before = len(comparisons)
+    assert before and _encode_j(b, port) == b'{"a":6,"middle-key":5,"z":4}'
+    assert len(comparisons) == before
+    equivalent = middle.encode().decode()
+    assert equivalent == middle and equivalent is not middle
+    c = _ReportMapping((('z', 7), (equivalent, 8), ('a', 9)))
+    assert _encode_j(c, port) == b'{"a":9,"middle-key":8,"z":7}'
+    assert len(comparisons) > before
+    for pairs in ((('z', 1), (equivalent, 2), (middle, 3)),
+                  (('z', 1), (equivalent, 2), ('a',)), (('z', 1), (equivalent, 2), (False, 3))):
+        with pytest.raises(_ReportContractError):
+            _encode_j(_ReportMapping(pairs), port)
+    reordered = _ReportMapping((('z', 1), ('a', 2), (middle, 3)))
+    assert _encode_j(reordered, port) == b'{"a":2,"middle-key":3,"z":1}'

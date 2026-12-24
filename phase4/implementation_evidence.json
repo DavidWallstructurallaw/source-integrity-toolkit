@@ -8187,5 +8187,14 @@
     ],
     "reason": "Select the applicable Result conjunction for shape and reference verification by charged binary search. The original grammar is unchanged. Fall back to every branch for unknown, missing and non-string keys. No result cache, extra budget, restart or admission change.",
     "checks": "477 field binding, state, disclosure, reference and exact literal branch membership tests passed. Frontier: 9,992,918 units with complete reports, unsupported boundary: 9,968,736. Limits unchanged."
+  },
+  "w09b_return_to_w05_key_order": {
+    "unit": "P4-W05",
+    "owner_paths": [
+      "P05",
+      "N04"
+    ],
+    "reason": "Repeated detached objects often share an identical sequence of immutable keys. Reuse only a checked permutation within the current invocation. The exact first key and size select a candidate, all key identities are checked, and the current values are read and encoded independently.",
+    "checks": "N04 JSON and N05 parity: 201 passed including equal but distinct strings, duplicate keys, changed values, reordering, invalid pair shape and output limits. Earlier experimental P01 import-time indexing was rejected by the active product boundary. The literal P01 table passed that same N01 check on rerun and the full stage-9 guard."
   }
 }

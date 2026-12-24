@@ -189,12 +189,13 @@ class _CachedEncodingPort:
     Every consumption and all actual encoding/comparison still debit the same
     original restricted port. This object cannot start a budget or a job.
     """
-    __slots__ = ('_port', '_pairs', '_strings', '_checked', '_fences')
+    __slots__ = ('_port', '_pairs', '_orders', '_strings', '_checked', '_fences')
 
     def __init__(self, port):
-        port.charge(6)
+        port.charge(7)
         self._port = port
         self._pairs = {}
+        self._orders = {}
         self._strings = {}
         self._checked = {}
         self._fences = {}
@@ -214,7 +215,7 @@ class _CachedEncodingPort:
 
 
 def _sorted_report_pairs(value, port):
-    """Charged stable bottom-up merge; no dict hashing or custom sort key."""
+    """Paid stable bottom-up merge. Only fixed-size integer lookup keys."""
     port.charge(2)
     cache = type(port) is _CachedEncodingPort
     if cache:
@@ -228,13 +229,35 @@ def _sorted_report_pairs(value, port):
             return existing[1]
     pairs = value._pairs
     _require(type(pairs) is tuple)
-    source = []
-    for pair in pairs:
+    # A paid index permutation may span distinct frozen mappings, never
+    # their values. The bounded scalar key is only a candidate selector.
+    # Validate every pair and compare every key by identity on each hit.
+    n = len(pairs)
+    candidate = None
+    reuse = cache and 3 <= n <= 32
+    if reuse:
+        port.charge(5)
+        first = pairs[0]
+        _require(type(first) is tuple and len(first) == 2 and type(first[0]) is str)
+        lookup = (n, id(first[0]))
+        candidate = port._orders.get(lookup)
+    for position, pair in enumerate(pairs):
         port.charge(3)
         _require(type(pair) is tuple and len(pair) == 2)
         _require(type(pair[0]) is str)
-        source.append(pair)
-    n, width = len(source), 1
+        if candidate is not None:
+            port.charge(1)
+            if pair[0] is not candidate[0][position]:
+                candidate = None
+    if candidate is not None:
+        port.charge(2 * n + 5)
+        result = tuple(pairs[index] for index in candidate[1])
+        port._pairs[key] = (value, result)
+        port.check()
+        return result
+    port.charge(n + 1)
+    source = list(range(n))
+    width = 1
     while width < n:
         port.charge(1)
         target = []
@@ -243,7 +266,7 @@ def _sorted_report_pairs(value, port):
             j = middle
             while i < middle or j < end:
                 if j == end or (i < middle and
-                        _compare_text(source[i][0], source[j][0], port) <= 0):
+                        _compare_text(pairs[source[i]][0], pairs[source[j]][0], port) <= 0):
                     port.charge(1)
                     target.append(source[i])
                     i += 1
@@ -255,9 +278,14 @@ def _sorted_report_pairs(value, port):
         width *= 2
     for position in range(1, n):
         port.charge(1)
-        _require(_compare_text(source[position - 1][0], source[position][0], port) < 0)
-    port.charge(n + 1)
-    result = tuple(source)
+        _require(_compare_text(pairs[source[position - 1]][0], pairs[source[position]][0], port) < 0)
+    port.charge(2 * n + 1)
+    result = tuple(pairs[index] for index in source)
+    if reuse:
+        port.charge(2)
+        if len(port._orders) < 256:
+            port.charge(3 * n + 6)
+            port._orders[lookup] = (tuple(pair[0] for pair in pairs), tuple(source))
     if cache:
         port.charge(4)
         port._pairs[key] = (value, result)
