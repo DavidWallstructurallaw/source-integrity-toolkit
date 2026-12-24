@@ -398,6 +398,17 @@ P4_ACCEPTED_PARENTS = (
 )
 P4_PLAN = "PHASE_4_PLAN.md"
 P4_PLAN_SHA256 = "5fac7a2a796338faae9b98af6e0cc4519396e378ba10b8c5afeb4d029d97cd48"
+# One owner-approved transition after the W09 public checkpoint. These are
+# fixed replacements, never general activation or additional W09 permissions.
+P4_REPAIR_PARENT = "4637b98bd51681ced4f98f547ad9e175df321ab8"
+P4_REVISED_PLAN_SHA256 = "845ba52b795c38003acb64c2828457c4b6654ca62a8dd0f27f7e9183b16ff345"
+P4_FINDINGS = "src/source_integrity_toolkit/analysis/findings.py"
+P4_REPAIR_BLOBS = {
+    P4_FINDINGS: "90dc0d57d3053a9421b3724dce5759a27049eb27",
+    "tests/unit/test_findings.py": "a5ddce4a3d4f8f5d6f2abbc70267e493f6c6085c",
+}
+P4_REPAIR_EDGE = frozenset((*P4_REPAIR_BLOBS, P4_PLAN, "tools/check_scaffold_boundary.py",
+                            "tests/contract/test_verification_boundary.py"))
 P4_REPOSITORY = "DavidWallstructurallaw/source-integrity-toolkit"
 P4_BRANCH = "phase4/public-report"
 P4_SUITE_TIMEOUT = 2400
@@ -789,7 +800,7 @@ def _current_retained_parts(path, raw, stage):
     return ast.dump(ReceiptContext().visit(tree), include_attributes=False)
 
 
-def current_scope(baseline, actual, read_blob, stage=1):
+def current_scope(baseline, actual, read_blob, stage=1, *, repaired=False):
     """Cumulative path/byte ceiling; per-commit ownership is checked separately."""
     current_active(stage)
     allowed = frozenset().union(*(P4_UNIT_PATHS[n] for n in range(1, stage + 1)))
@@ -797,6 +808,10 @@ def current_scope(baseline, actual, read_blob, stage=1):
     require(set(actual) - set(baseline) <= P4_PATHS, "current_unlisted_path")
     require(not set(baseline) - set(actual), "current_forbidden_deletion")
     require(P4_PLAN in actual, "current_approved_plan_missing")
+    if repaired:
+        require(stage >= 9 and all(actual[path] == ("100644", oid)
+                for path, oid in P4_REPAIR_BLOBS.items()), "current_findings_repair_mismatch")
+        allowed = allowed.union(P4_REPAIR_BLOBS)
     for path, row in actual.items():
         require(row[0] == (baseline[path][0] if path in baseline else "100644"), "current_file_mode_changed")
         if row != baseline.get(path):
@@ -825,7 +840,8 @@ def current_scope(baseline, actual, read_blob, stage=1):
         if actual[path] != baseline[path]:
             require(_current_retained_parts(path, read_blob(baseline[path][1]), stage) ==
                     _current_retained_parts(path, read_blob(actual[path][1]), stage), "current_mixed_semantics_changed")
-    require(hashlib.sha256(read_blob(actual[P4_PLAN][1])).hexdigest() == P4_PLAN_SHA256,
+    expected_plan = P4_REVISED_PLAN_SHA256 if repaired else P4_PLAN_SHA256
+    require(hashlib.sha256(read_blob(actual[P4_PLAN][1])).hexdigest() == expected_plan,
             "current_approved_plan_changed")
 
 def current_history(root, base, head, authority=None):
@@ -846,6 +862,7 @@ def current_history(root, base, head, authority=None):
             "current_empty_or_malformed_history")
     metadata = current_commit_metadata(root, commits)
     snapshots, stages, rows = {P4_ACCEPTED_HEAD: baseline}, {P4_ACCEPTED_HEAD: 0}, []
+    repaired = set()
     def read_blob(oid):
         if oid not in known_blobs:
             known_blobs.update(_current_objects(root, [oid], "blob"))
@@ -862,18 +879,26 @@ def current_history(root, base, head, authority=None):
         actual = _current_snapshot(root, commit)
         missing = sorted({row[1] for row in actual.values()} - set(known_blobs))
         known_blobs.update(_current_objects(root, missing, "blob"))
-        current_scope(baseline, actual, read_blob, stage)
+        transition = parents == [P4_REPAIR_PARENT]
+        if transition:
+            require(owner == 1 and previous == 9, "current_findings_repair_owner")
+        if transition or repaired.intersection(parents):
+            repaired.add(commit)
+        current_scope(baseline, actual, read_blob, stage, repaired=commit in repaired)
         edges = []
         for parent in parents:
             before = snapshots[parent]
             require(not set(before) - set(actual), "current_forbidden_deletion")
             changed = sorted(p for p in set(before) | set(actual) if before.get(p) != actual.get(p))
+            if transition:
+                require(set(changed) == P4_REPAIR_EDGE, "current_findings_repair_scope")
             inherited = []
             for path in changed:
                 if any(actual.get(path) == snapshots[other].get(path) for other in parents if other != parent):
                     inherited.append(path)
                 else:
-                    require(path in P4_UNIT_PATHS[owner], "current_unit_path_not_allowed")
+                    require(path in P4_UNIT_PATHS[owner] or (transition and path in P4_REPAIR_BLOBS),
+                            "current_unit_path_not_allowed")
             edges.append({"parent": parent, "changed_paths": changed, "inherited_paths": inherited})
         snapshots[commit], stages[commit] = actual, stage
         rows.append({"commit": commit, **meta, "unit": unit, "owner_unit": unit, "activation_stage": stage,
@@ -977,7 +1002,8 @@ def current_checkout(root, head, authority=None, *, require_clean=True, stage=No
         if oid not in blobs:
             blobs.update(_current_objects(root, [oid], "blob"))
         return blobs[oid]
-    current_scope(baseline, index, read_blob, stage)
+    repaired = committed[P4_FINDINGS] != baseline[P4_FINDINGS]
+    current_scope(baseline, index, read_blob, stage, repaired=repaired)
     unknown = _current_git(root, "ls-files", "--others", "--exclude-standard", "-z")
     paths = set(index) | {p.decode("utf-8") for p in unknown.split(b"\0") if p}
     actual, work_blobs = {}, dict(blobs)
@@ -995,7 +1021,7 @@ def current_checkout(root, head, authority=None, *, require_clean=True, stage=No
         oid = git_blob(data)
         mode = ("100755" if info.st_mode & 0o111 else "100644") if os.name != "nt" else index.get(path, ("100644",))[0]
         actual[path], work_blobs[oid] = (mode, oid), data
-    current_scope(baseline, actual, work_blobs.__getitem__, stage)
+    current_scope(baseline, actual, work_blobs.__getitem__, stage, repaired=repaired)
     if not require_clean:
         for snapshot in (index, actual):
             require(all(path in P4_UNIT_PATHS[owner] for path in set(snapshot) | set(committed)
@@ -1038,8 +1064,11 @@ def current_module_issues(sources, stage=1):
         raw = sources[path]
         if len(raw) > (262144 if path in active else 16384):
             issues.append((path, "oversize_module")); continue
-        if (path not in P4_ACTIVATION or stage < P4_ACTIVATION[path]) and git_blob(raw) != P4_MODULE_PINS[path]:
-            issues.append((path, "accepted_blob_changed"))
+        if path not in P4_ACTIVATION or stage < P4_ACTIVATION[path]:
+            pin = (P4_REPAIR_BLOBS[P4_FINDINGS] if path == "analysis/findings.py" and stage >= 9
+                   else P4_MODULE_PINS[path])
+            if git_blob(raw) != pin:
+                issues.append((path, "accepted_blob_changed"))
         try:
             source = raw.decode("utf-8")
         except UnicodeDecodeError:

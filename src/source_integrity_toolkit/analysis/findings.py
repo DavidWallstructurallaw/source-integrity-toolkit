@@ -8,7 +8,7 @@ in this job. No content classifier, threat score, intervention or public report.
 from dataclasses import dataclass
 
 from ..contracts.bundle import _require, _lookup_pair
-from ..contracts.evidence import _QualificationContext, _SourceAddress
+from ..contracts.evidence import _ProviderFact, _QualificationContext, _SourceAddress
 from ..contracts import results as _r
 from ..contracts.report import _charge_scope, _charge_link, _charge_frozen
 from ..validation.structure import _field
@@ -608,6 +608,27 @@ def _channel_overlap(rows, prepared, ledger, port, profile):
                 'institutional capture or invalid correction.')
 
 
+def _path_qualified(graph, edges, port):
+    provider = _check_edge_eligibility(graph, edges, port)
+    _require(type(provider) is _ProviderFact and provider.check_id == 'PC04' and
+             provider.prepared is graph.prepared and provider.context is graph.context)
+    if provider.state == 'met':
+        return True
+    # A denial can point to its own support. The native link exists, but
+    # PC04 correctly withholds positive use of the owning relation. Preserve
+    # the actual path for the absence distinction and independent loop checks.
+    _require(graph.context.graph_view == 'assertion_assurance' and provider.state == 'unmet')
+    for edge in edges:
+        port.charge(4)
+        owner = edge.source_entity
+        if (edge.predicate is None and owner.collection == 'assertions' and
+                edge.source_ref.selector == 'provenance.evidence_ref_ids' and
+                _field(owner.node.fields, 'assertion_kind', port) == 'relation' and
+                _field(_field(owner.node.fields, 'data', port), 'polarity', port) == 'denied'):
+            return False
+    raise TypeError('invalid_private_representation')
+
+
 def _graph_findings(rows, prepared, parent, ledger, port, request):
     _require(type(request) is tuple and len(request) == 3)
     context, start_id, target_id = request
@@ -628,9 +649,7 @@ def _graph_findings(rows, prepared, parent, ledger, port, request):
     reach = _reachable(graph, (start_node,), port)
     path = _shortest_path(graph, start_node, target_node, port)
     scope = _scope(prepared, context, (start, target), port)
-    if path is not None and path.edges:
-        provider = _check_edge_eligibility(graph, path.edges, port)
-        _require(provider.state == 'met')
+    if path is not None and path.edges and _path_qualified(graph, path.edges, port):
         witness = _path_witness(path, ledger, port)
         entities = []
         for edge in path.edges:

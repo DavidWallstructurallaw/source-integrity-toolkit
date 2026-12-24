@@ -29,6 +29,12 @@ PARENTS = ["2413a29b839b7e1de8f76a449762f031de19d52b", "ce05c5dda9368182dbee0742
 ENTRY = "3dc6c7860e8206158338179d41d10ca6c37d13f1"
 ENTRY_TREE = "b7fb26d515432776f4663550a26baf5826cebfa4"
 PLAN_HASH = "5fac7a2a796338faae9b98af6e0cc4519396e378ba10b8c5afeb4d029d97cd48"
+REPAIR_BASE = "4637b98bd51681ced4f98f547ad9e175df321ab8"
+REPAIR_SHA256 = {
+    "PHASE_4_PLAN.md": "845ba52b795c38003acb64c2828457c4b6654ca62a8dd0f27f7e9183b16ff345",
+    "src/source_integrity_toolkit/analysis/findings.py": "024d9b6a052dfd96334274282afb4f987089f4b585eb341374142888a32d1775",
+    "tests/unit/test_findings.py": "c983d76c246710c2728c1c27a077c70257c1c71c54c8b05b1268b1283bcab9ff",
+}
 PROJECT = "DavidWallstructurallaw/source-integrity-toolkit"
 BRANCH = "phase4/public-report"
 PRODUCT = "src/source_integrity_toolkit/runtime/boundary.py"
@@ -213,7 +219,9 @@ def repo_seed(tmp_path_factory):
     path = parent / 'repository'
     git(parent, "clone", "--quiet", "--no-checkout", "--no-hardlinks", str(ROOT), str(path))
     git(path, "checkout", "--quiet", "--detach", ANCHOR)
-    (path / PLAN).write_bytes((ROOT / PLAN).read_bytes())
+    original = git(path, 'cat-file', 'blob', REPAIR_BASE + ':' + PLAN)
+    assert hashlib.sha256(original).hexdigest() == PLAN_HASH
+    (path / PLAN).write_bytes(original)
     assert commit(path, "Synthetic P4 bootstrap") == ENTRY
     # Entry bytes and metadata are fixed independently of the mutable HEAD.
     _bootstrap_identity(path)
@@ -304,6 +312,10 @@ def test_current_anchor_and_frozen_records(repo, monkeypatch):
     assert guard.P4_ACCEPTED_HEAD == ANCHOR and guard.P4_ACCEPTED_TREE == TREE
     assert list(guard.P4_ACCEPTED_PARENTS) == PARENTS
     assert guard.P4_PLAN_SHA256 == PLAN_HASH and set(guard.P4_PATHS) == SCOPES
+    assert guard.P4_REPAIR_PARENT == REPAIR_BASE
+    assert guard.P4_REVISED_PLAN_SHA256 == REPAIR_SHA256[PLAN]
+    for path, digest in REPAIR_SHA256.items():
+        assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
     assert guard.P4_PLAN == PLAN and guard.P4_REPOSITORY == PROJECT and guard.P4_BRANCH == BRANCH
     assert len(SCOPES) == 59 and len(ACTIVATION) == 12
     assert {int(str(n).removeprefix('P4-W')): set(v) for n, v in guard.P4_UNIT_PATHS.items()} == UNIT_PATHS
@@ -453,13 +465,46 @@ def test_current_package_probe_cannot_substitute_for_checkout_authorization(repo
         guard.current_checkout(repo, ENTRY)
 
 
+def test_findings_repair_has_one_atomic_parent_edge_and_refreezes_both_paths(repo, monkeypatch):
+    # Use an isolated ordered history to exercise the same transition at a
+    # synthetic parent. Keep original plan and source pins through that parent.
+    parent = advance(repo, 9)[9]
+    for path in REPAIR_SHA256:
+        (repo / path).write_bytes((ROOT / path).read_bytes())
+    for path in ('tools/check_scaffold_boundary.py', 'tests/contract/test_verification_boundary.py'):
+        edit(repo, path)
+    repaired = commit(repo)
+    with pytest.raises(ValueError, match='^current_frozen_file_changed$'):
+        guard.current_history(repo, ANCHOR, repaired)
+    monkeypatch.setattr(guard, 'P4_REPAIR_PARENT', parent)
+    assert guard.current_checkout(repo, repaired)['clean']
+    assert guard.current_history(repo, ANCHOR, repaired)[-1]['activation_stage'] == 9
+    for path in REPAIR_SHA256:
+        original = (repo / path).read_bytes()
+        edit(repo, path)
+        expected = 'current_approved_plan_changed' if path == PLAN else 'current_findings_repair_mismatch'
+        with pytest.raises(ValueError, match='^' + expected + '$'):
+            guard.current_checkout(repo, repaired, require_clean=False)
+        (repo / path).write_bytes(original)
+    changed = 'tests/unit/test_findings.py'
+    git(repo, 'checkout', parent, '--', changed)
+    commit(repo, unit=9)
+    git(repo, 'checkout', repaired, '--', changed)
+    restored = commit(repo, unit=9)
+    assert git(repo, 'diff', '--name-only', repaired, restored) == b''
+    with pytest.raises(ValueError, match='^current_findings_repair_mismatch$'):
+        guard.current_history(repo, ANCHOR, restored)
+
+
 def test_current_package_frozen_preparation_bytes_have_positive_and_negative_controls(current_stage):
     sources = module_sources()
     frozen = {path for path in SOURCE_SHA256
               if path not in ACTIVATION or current_stage < ACTIVATION[path]}
     assert set(sources) == set(SOURCE_SHA256)
-    assert {p: hashlib.sha256(sources[p]).hexdigest() for p in frozen} == {
-        p: SOURCE_SHA256[p] for p in frozen}
+    pinned = dict(SOURCE_SHA256)
+    if current_stage >= 9:
+        pinned['analysis/findings.py'] = REPAIR_SHA256['src/source_integrity_toolkit/analysis/findings.py']
+    assert {p: hashlib.sha256(sources[p]).hexdigest() for p in frozen} == {p: pinned[p] for p in frozen}
     # The anchor test still checks all 48 original hashes. Current bytes remain
     # pinned only until their independently transcribed activation boundary.
     assert guard.current_module_issues(sources, stage=current_stage) == []

@@ -359,6 +359,61 @@ def test_independence_conflict_preserves_original_and_contrary_assessments():
         (input_ids(row) | {ref.identifier for ref in row.contrary_input_refs}) for row in rows)
 
 
+def test_denied_route_has_a_support_link_but_no_positive_or_absent_assurance_path(monkeypatch):
+    source = r.small(direct=False, authority=False)
+    r.edge(source, 'denied-leg', 'channel', 'claim')['data']['polarity'] = 'denied'
+    query = graph_query(source, 'assertion_assurance', 'denied-leg', 'support')
+    check = findings._check_edge_eligibility
+    observed = []
+
+    def observe(graph, edges, port):
+        fact = check(graph, edges, port)
+        observed.append((fact.state, tuple((edge.source_ref.record_id, edge.source_ref.selector,
+            edge.target.identifier) for edge in edges)))
+        return fact
+
+    monkeypatch.setattr(findings, '_check_edge_eligibility', observe)
+    baseline, _, _, before, _ = run(source)
+    out, _, _, after, _ = run(source, queries=(query,))
+    assert observed == [('unmet', (('denied-leg', 'provenance.evidence_ref_ids', 'support'),))]
+    assert not any(row.scope_ref.graph_view == 'assertion_assurance' for row in out.findings)
+    assert after.witnesses._retained_witnesses == before.witnesses._retained_witnesses
+    assert after.witnesses._retained_members == before.witnesses._retained_members
+    assert len(out.findings) == len(baseline.findings)
+
+
+@pytest.mark.parametrize('fault', ('unmet_affirmation', 'unknown', 'foreign_context'))
+def test_denial_exception_cannot_mask_an_inconsistent_assurance_provider(monkeypatch, fault):
+    source = r.small(direct=False, authority=False)
+    leg = r.edge(source, 'leg', 'channel', 'claim')
+    if fault != 'unmet_affirmation':
+        leg['data']['polarity'] = 'denied'
+    query = graph_query(source, 'assertion_assurance', 'leg', 'support')
+    check = findings._check_edge_eligibility
+
+    def inconsistent(graph, edges, port):
+        fact = check(graph, edges, port)
+        if fault == 'foreign_context':
+            return replace(fact, context=replace(fact.context))
+        return replace(fact, state='unknown' if fault == 'unknown' else 'unmet')
+
+    monkeypatch.setattr(findings, '_check_edge_eligibility', inconsistent)
+    with pytest.raises(TypeError, match='invalid_private_representation'):
+        run(source, queries=(query,))
+
+
+def test_denied_assurance_owner_preserves_a_real_support_cycle_as_a_gap():
+    source = self_support()
+    h.cases.by_id(source, 'H7-L01')['data']['polarity'] = 'denied'
+    query = graph_query(source, 'assertion_assurance', 'H7-L01', 'W12-SELF', dimension='acquisition')
+    out = run(source, queries=(query,))[0]
+    row, = selected(out, 'assurance_loop_limitation')
+    assert row.observation_kind == 'qualification_gap'
+    assert {'H7-L01', 'W12-SELF'} <= input_ids(row)
+    assert not selected(out, 'scoped_no_witness')
+    assert not selected(out, 'view_cycle_witness')
+
+
 def test_source_assurance_loop_is_gap_and_cannot_authenticate_itself():
     source = self_support()
     out = run(source, queries=(graph_query(source, 'assertion_assurance', 'H7-L01', 'W12-SELF',
