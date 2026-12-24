@@ -7952,5 +7952,152 @@
     "failure": "Run 40273272046 failed in the current verification matrix. Reproduced locally: 10107 nodes; only tests/integration/test_public_installed_runtime.py was absent among 86 files (current_test_file_omitted).",
     "change": "Exercise the generated installed witness's independent byte comparison against the W02 reference and reject truncation in either format, a changed report ID and a removed Reason details marker. The existing installed invocations still use the same checks.",
     "verification": "Python 3.12: the initial negative test caught its own unchanged escaped marker; corrected to actual line feeds and reran (1 passed). Five-scope collection: 10108 distinct nodes, all 86 files, current_collection passed. No workflow, gate or runtime change; neither full suite nor hosted success claimed."
+  },
+  "w09a_performance_checkpoint": {
+    "scope": "P4-W09 first performance checkpoint only. P4-W08 CI collection repair and subsequent P4-W05/W06/W03 original-owner repairs were separately committed. No authorization, full matrix, installation, release or 228-obligation completion claim.",
+    "baseline": "7102222dc62461ce44d3a32c46f1a947b4baea59",
+    "product_head": "2c4a569c9fb7b5f0796304fae3b8eb7ea4015b58",
+    "product_tree": "96b290e4737b5c5144b6e777d792101b9a3d0988",
+    "repairs": [
+      {
+        "sha": "92d2c83f968555dc06cad71d854e7b39896f37c4",
+        "owner": "P4-W08",
+        "change": "Exercise the installed public byte witness in full collection"
+      },
+      {
+        "sha": "f838b24bec0d7624413e37b5395bd6f8b4aef4c2",
+        "owner": "P4-W05",
+        "change": "Reuse paid short JSON tokens within one report finalization"
+      },
+      {
+        "sha": "f1391e44d4d5209a8b6accea89c84ab7113520a3",
+        "owner": "P4-W06",
+        "change": "Reuse frozen fence bounds and batch bounded Markdown line syntax"
+      },
+      {
+        "sha": "c6adbba6666bb5f14592d16d08b3190d0feb5c99",
+        "owner": "P4-W05",
+        "change": "Compare checked JSON tokens in place at each output position"
+      },
+      {
+        "sha": "55fbc43c7d31ed672e5dbf00986367a5f7b5e7ef",
+        "owner": "P4-W03",
+        "change": "Bound repeated anchor construction, witness lookup and report reference walks"
+      },
+      {
+        "sha": "456cd285236f068c08e164ff6d89792f09987226",
+        "owner": "P4-W03",
+        "change": "Defer check ordering and compare full typed witness projections directly"
+      },
+      {
+        "sha": "f468fa539842c5039b73c0fd25fbb63e288d4979",
+        "owner": "P4-W05",
+        "change": "Batch repeated compact key prefixes with independent byte checks"
+      },
+      {
+        "sha": "2c4a569c9fb7b5f0796304fae3b8eb7ea4015b58",
+        "owner": "P4-W06",
+        "change": "Retain exact depth and opening syntax in Markdown member prefixes"
+      }
+    ],
+    "changes": "N12 and N15 require two real public completions, keep the two-seed global stop as an explicit stress control, and retain the original reference input and all independent golden bytes. D04 maps these obligations. D05 records the checkpoint.",
+    "limits": {
+      "_WORK_LIMIT": 10000000,
+      "_EMERGENCY_RESERVE": 1024,
+      "_JOB_WORK_LIMIT": 1000000,
+      "_DEADLINE_NS": 60000000000,
+      "_REPORT_OUTPUT_LIMIT": 67108864
+    },
+    "method": "Python 3.12.16; ordinary audit_bundle with one original ledger, clock and emergency reserve per invocation. External observers delegated to original functions and recorded charged deltas; independent plain one-origin/two-seed calls agreed. Stops report spent prefixes only. The 05e9b33 local candidate has exactly the published product tree. Subsequent edits in this unit touch only tests, fixture and evidence.",
+    "cases": {
+      "P4-REFERENCE-ONE-ORIGIN": {
+        "input_sha256": "5025d0085a747506b4d701f671b484b1782f86bfafa8ccc31afe4fea4b1db439",
+        "before_units": 9999999,
+        "before": {
+          "result": "AuditAbort",
+          "processing_state": "interrupted",
+          "input_validation_state": "accepted",
+          "reason_code": "resource_limit_reached"
+        },
+        "after_units": 9127022,
+        "after": {
+          "result": "AuditReport",
+          "processing_state": "completed",
+          "input_validation_state": "accepted",
+          "json_bytes": 421307,
+          "json_sha256": "8b65b805bcc8fa8f0b2cb6701d5bd88b028142f7037c25166c90dbddbc61bf48",
+          "markdown_bytes": 564555,
+          "markdown_sha256": "776b2eaae10b3301681cb5a106753823bff5e4a9ff4a5a09325ed3a271f49bdd"
+        },
+        "stop": null,
+        "before_assembly": 3342628,
+        "assembly": 2933987,
+        "encoding_checks_delivery_spent": 2850407
+      },
+      "test_analytical_pipeline._documented_value": {
+        "input_sha256": "2923c24d4941bcb36ffb58c8de43f50c92c8e8c0f9fed2a5de9ce25690b65d56",
+        "before_units": 10000000,
+        "before": {
+          "result": "AuditAbort",
+          "processing_state": "interrupted",
+          "input_validation_state": "accepted",
+          "reason_code": "resource_limit_reached"
+        },
+        "after_units": 9999999,
+        "after": {
+          "result": "AuditAbort",
+          "processing_state": "interrupted",
+          "input_validation_state": "accepted",
+          "reason_code": "resource_limit_reached"
+        },
+        "stop": "WU9-L11",
+        "before_assembly": 4077207,
+        "assembly": 3851274,
+        "encoding_checks_delivery_spent": 2071518
+      },
+      "declared": {
+        "input_fixture_sha256": "bbee5205ae14eb5bfe3fe84ee74437ce328a6dd1274eb282a8ed5ce8484759e3",
+        "before_units": 9999999,
+        "before": "AuditAbort",
+        "after_units": 7043945,
+        "after": "AuditReport",
+        "identical_to_previous_pair": null,
+        "json_bytes": 325093,
+        "markdown_bytes": 447442
+      },
+      "artifact": {
+        "input_fixture_sha256": "fa382445619e3ecf87d7cb3df5a76a5ed3d5a72dc9678b24f17f401b9b8a4ebc",
+        "before_units": 7776111,
+        "before": "AuditReport",
+        "after_units": 4521581,
+        "after": "AuditReport",
+        "identical_to_previous_pair": true,
+        "json_bytes": 221402,
+        "markdown_bytes": 306546
+      },
+      "minimal": {
+        "input_fixture_sha256": "9fab12b3dac7589a01c328a27eeb0596092e33a9e3bf02240a456d42a399c180",
+        "before_units": 7637284,
+        "before": "AuditReport",
+        "after_units": 4415180,
+        "after": "AuditReport",
+        "identical_to_previous_pair": true,
+        "json_bytes": 219712,
+        "markdown_bytes": 302556
+      }
+    },
+    "inputs": "One-origin and two-seed hashes are sorted compact UTF-8 JSON, ensure_ascii=False. Other input hashes use the archived indented fixture files, one LF. declared is the dossier of P4-DECLARED-ORIGIN-PAIR; minimal is test_public_audit._minimal_value(); artifact adds a selected artifact from _family_value to test_analytical_pipeline._minimal_value().",
+    "scoped_checks": [
+      "N01: 5745 passed after contract optimization. N02/N03/N08: 136 passed after final assembly changes.",
+      "Independent encoding worktree with W08 baseline plus P05/N04/N05: 328 passed across N04/N05/N09/N10 (281 and complementary 47). Executable P05 matched the integrated candidate except for a docstring.",
+      "Integrated candidate: N12/N14 17 passed; 41 selected N10 whole-invocation, failure, cancellation, corruption and related checks passed (61 deselected). N14 here exercises the generated helper, not a clean install.",
+      "Current five-directory collection: 10150 distinct nodes, 86 files, no omissions. This is collection, not full execution. Counts across runs overlap."
+    ],
+    "failed_attempts": [
+      "N14 marker spelling incident in w09a_w08_collection_repair. First W06 new cancellation test missed the immediate exception from cancel; corrected and reverified.",
+      "Initial new N12 helper had a missing except line, breaking N12 import and N10 fixture setup; restored the original AuditAbort handling, reran both scopes successfully."
+    ],
+    "hosted": "W08 run 40273272046 failed collection. Intermediate runs 51548095307, 51548666946 and 51549100230 were cancelled following new checkpoints. Hosted results for the final checkpoint must be verified independently.",
+    "remaining": "Two-seed stress case still stops in Markdown encoding at WU9-L11 after accepted input; no report is delivered. Its private coalescing cost is unchanged (1446534 units). Do not count this case as completed. The 57-field/228-obligation evidence, four original heroes, remaining controls and W10 gates are pending."
   }
 }

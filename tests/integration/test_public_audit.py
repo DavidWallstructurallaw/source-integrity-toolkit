@@ -339,11 +339,13 @@ def test_structural_rejection_delivers_complete_safe_diagnostic_formats(mutation
         assert canary not in report.to_json_bytes() + report.to_markdown_bytes()
 
 
-def test_full_reference_is_subject_to_the_actual_whole_invocation_limit(monkeypatch):
-    """W02 component completion does not authorize another report allowance."""
+def _public_case(case_id):
     cases = json.loads((ROOT / 'tests/fixtures/micro/phase4_public_cases.json').read_bytes())
-    assert cases['cases'][0]['id'] == 'P4-REFERENCE-ONE-ORIGIN'
-    source = cases['cases'][0]['dossier']
+    case, = (case for case in cases['cases'] if case['id'] == case_id)
+    return case['dossier']
+
+
+def _observed_delivery(source, monkeypatch, *, allow_global_stop=False):
     before = copy.deepcopy(source)
     owners = []
     factory = boundary._new_analysis_budget
@@ -357,17 +359,76 @@ def test_full_reference_is_subject_to_the_actual_whole_invocation_limit(monkeypa
     try:
         report = audit_bundle(source)
     except AuditAbort as stopped:
+        assert allow_global_stop, 'required finite public report stopped'
         assert stopped.processing_state == 'interrupted'
         assert stopped.input_validation_state == 'accepted'
         assert stopped.reason_code == 'resource_limit_reached'
         assert stopped.publication_state == 'not_published'
         assert len(owners) == 1 and owners[0]._cause.limit_id == 'WU9-L11'
         assert owners[0]._stop_kind == 'global' and owners[0]._emergency_taken
-    else:
-        # If a future scoped integration eliminates redundant work legitimately,
-        # success must still satisfy both unchanged independent complete goldens.
-        assert report.to_json_bytes() == (ROOT / 'tests/golden/phase4_reference_report.json').read_bytes()
-        assert report.to_markdown_bytes() == (ROOT / 'tests/golden/phase4_reference_report.md').read_bytes()
-        _assert_complete_formats(report)
+        report = None
     assert len(owners) == 1 and 1024 < owners[0].used <= 10_000_000
     assert source == before
+    owner = owners[0]
+    assert owner.remaining == 10_000_000 - owner.used
+    if report is not None:
+        assert not owner._emergency_taken and owner._stop_kind is None
+        assert report.run['processing_state'] == 'completed'
+        assert report.input_validation['state'] == 'accepted'
+        assert owner._json_output_bytes == len(report.to_json_bytes())
+        assert owner._markdown_output_bytes == len(report.to_markdown_bytes())
+    return report
+
+
+def test_full_reference_is_subject_to_the_actual_whole_invocation_limit(monkeypatch):
+    """The unchanged complete independent pair must now fit one real ledger."""
+    report = _observed_delivery(_public_case('P4-REFERENCE-ONE-ORIGIN'), monkeypatch)
+    assert report.to_json_bytes() == (ROOT / 'tests/golden/phase4_reference_report.json').read_bytes()
+    assert report.to_markdown_bytes() == (ROOT / 'tests/golden/phase4_reference_report.md').read_bytes()
+    document = _assert_complete_formats(report)
+    assert len(document['checks']) == 671 and len(document['results']) == 78
+
+
+def test_declared_pair_completes_without_promoting_attributed_independence(monkeypatch):
+    source = _public_case('P4-DECLARED-ORIGIN-PAIR')
+    report = _observed_delivery(source, monkeypatch)
+    document = _assert_complete_formats(report)
+    rows = [row for row in document['results'] if row['diagnostic_id'] == 'SIT-M003']
+
+    def result(name):
+        row, = (row for row in rows if row['field_key'] == name)
+        return row
+
+    submitted = result('submitted_comparison_member_count')
+    assert submitted['result_state'] == 'available' and submitted['value'] == 2
+    population, = (p for p in document['populations']
+                   if p['id'] in submitted['population_refs'] and p['unit'] == 'comparison_member')
+    assert len(population['member_refs']) == 2
+    assert {r['identifier'] for r in population['member_refs']} == {'origin', 'origin2'}
+    for key in ('qualified_process_set_member_count', 'qualified_origin_set_member_count'):
+        qualified = result(key)
+        assert qualified['result_state'] == 'unavailable' and qualified['value'] is None
+        codes = {reason['code'] for reason in document['reasons']
+                 if reason['id'] in qualified['reason_refs']}
+        assert {'documentary_basis_incomplete', 'support_uninspectable'} <= codes
+    disclosure = result('independence_assessment_disclosures')
+    assert disclosure['result_state'] == 'available'
+    assert disclosure['result_origin'] == 'attributed_record'
+    record, = disclosure['value']['records']
+    assert record['source']['collection'] == 'assertions'
+    assert record['source']['identifier'] == 'comparison'
+    native = record['fields']['native_record']
+    assert native['data']['subject_refs'] == ['origin', 'origin2']
+    assert native['data']['details']['conclusion'] == 'independent_process'
+    assert native['provenance']['basis_kind'] == 'declaration'
+
+
+def test_documented_two_seed_boundary_never_delivers_a_partial_report(monkeypatch):
+    """This larger stress case is not used as positive public field coverage."""
+    pipeline = _load('sit_w09_analytical_cases', 'tests/integration/test_analytical_pipeline.py')
+    report = _observed_delivery(pipeline._documented_value(), monkeypatch, allow_global_stop=True)
+    if report is not None:
+        document = _assert_complete_formats(report)
+        counts = [r for r in document['results'] if r['field_key'] == 'seed_evidence_item_count']
+        assert len(counts) == 1 and counts[0]['result_state'] == 'available'
+        assert counts[0]['value'] == 2

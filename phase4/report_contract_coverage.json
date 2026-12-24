@@ -18936,5 +18936,27 @@
         }
       }
     }
+  },
+  "w09a_public_pipeline_checkpoint": {
+    "scope": "First P4-W09 checkpoint only. These are delivery and accounting regressions, not completion of G04/G05 or an installed/hosted receipt.",
+    "source": "PHASE_4_PLAN.md §§4.3, 4.4 and 6 P4-W09; REPOSITORY_ARCHITECTURE.md §19; OBSERVABILITY_AND_REPORTING.md §§12-19. Tests in tests/integration/test_public_audit.py.",
+    "cases": [
+      {
+        "id": "P4-REFERENCE-ONE-ORIGIN",
+        "test": "test_full_reference_is_subject_to_the_actual_whole_invocation_limit",
+        "requirement": "One accepted, completed invocation and exact unchanged W02 JSON and Markdown goldens, including 671 Checks and 78 Results. No quota-stop alternative."
+      },
+      {
+        "id": "P4-DECLARED-ORIGIN-PAIR",
+        "test": "test_declared_pair_completes_without_promoting_attributed_independence",
+        "requirement": "One accepted, completed invocation. Two submitted comparison members. Preserve attributed independent_process and declaration; unavailable process and origin counts each retain incomplete documentary basis and uninspectable support. Independent JSON, Markdown and schema checks."
+      },
+      {
+        "id": "test_analytical_pipeline._documented_value",
+        "test": "test_documented_two_seed_boundary_never_delivers_a_partial_report",
+        "requirement": "Stress boundary: actual accepted global WU9-L11 abort without publication, or a complete independently parsed pair with two seed evidence items. The observed abort is not positive semantic proof."
+      }
+    ],
+    "remaining": "The 228 original obligations, controls and four hero executions require separate public evidence. No changes to the original heroes, analytical semantics, budgets, or release status."
   }
 }
