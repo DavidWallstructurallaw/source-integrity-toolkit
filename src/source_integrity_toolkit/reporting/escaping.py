@@ -181,20 +181,21 @@ def _atom_length(atom, port):
 
 
 class _CachedEncodingPort:
-    """One finalization's paid ordering of immutable representation objects.
+    """One finalization's paid reuse of immutable representation fragments.
 
-    Analytical jobs have already ended. This stores only exact frozen mapping
-    identities and already charged sorted pairs, never source interpretations.
+    Analytical jobs have already ended. This holds sorted pairs and short
+    J tokens by exact object identity, never source interpretations.
     The context is local to one encoding pair and is never delivered or global.
     Every consumption and all actual encoding/comparison still debit the same
     original restricted port. This object cannot start a budget or a job.
     """
-    __slots__ = ('_port', '_pairs')
+    __slots__ = ('_port', '_pairs', '_strings')
 
     def __init__(self, port):
-        port.charge(3)
+        port.charge(4)
         self._port = port
         self._pairs = {}
+        self._strings = {}
 
     @property
     def _owner(self):
@@ -297,6 +298,44 @@ class _JWriter:
         self._retain(fragment)
 
     def string(self, value):
+        """Reuse a paid one-block token only within this finalization.
+
+        Strong references guard against identity reuse. Misses retain the
+        original reservation order; hits still reserve every emitted byte.
+        The independent checking writer decodes actual output on every visit.
+        """
+        port = self._port
+        if type(port) is not _CachedEncodingPort:
+            return self._write_string(value)
+        port.charge(3)
+        _require(type(value) is str)
+        if len(value) > 64:
+            return self._write_string(value)
+        identity = id(value)
+        existing = port._strings.get(identity)
+        if existing is not None:
+            port.charge(2)
+            _require(existing[0] is value)
+            port.check()
+            self._reserve(len(existing[1]))
+            self._retain(existing[1])
+            return
+        port.charge(3)
+        if len(port._strings) >= 4096:
+            return self._write_string(value)
+        start, before = len(self._parts), self._length
+        self._write_string(value)
+        # At most three fragments and 386 bytes. Pay separately for the
+        # fragment slice, join and insertion, after all output reservations.
+        count = len(self._parts) - start
+        port.charge(count + 2)
+        _byte_work(port, self._length - before, count + 1)
+        token = b''.join(self._parts[start:])
+        port.charge(4)
+        port.check()
+        port._strings[identity] = (value, token)
+
+    def _write_string(self, value):
         port = self._port
         self.literal(b'"')
         for start in range(0, len(value), 64):

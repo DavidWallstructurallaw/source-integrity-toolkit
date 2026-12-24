@@ -261,3 +261,95 @@ def test_report_entry_requires_frozen_project_root():
         with pytest.raises(_ReportContractError, match='^invalid_report_contract$'):
             _encode_json_report(value, JsonPort())
     assert Hostile.calls == []
+
+
+@pytest.mark.parametrize(('value', 'expected'), (
+    ('', b'""'),
+    ('"\\\n\u2066文💬', b'"\\"\\\\\\u000a\\u2066' + '文💬'.encode('utf-8') + b'"'),
+    ('\x00' * 64, b'"' + b'\\u0000' * 64 + b'"'),
+))
+def test_paid_short_token_reuse_preserves_exact_bytes_on_each_output(value, expected):
+    from source_integrity_toolkit.reporting import escaping
+
+    real = JsonPort()
+    port = escaping._CachedEncodingPort(real)
+    assert _encode_j(value, port) == expected
+    before = real.units
+    assert _encode_j(value, port, encoding='markdown') == expected
+    assert 0 < real.units - before < before
+    assert real.output == {'json': len(expected), 'markdown': len(expected)}
+
+
+def test_token_cache_is_local_and_requires_the_same_exact_string():
+    from source_integrity_toolkit.reporting import escaping
+
+    left = 'unique-scalar-文'
+    right = left.encode().decode()
+    assert left == right and left is not right
+    first = escaping._CachedEncodingPort(JsonPort())
+    second = escaping._CachedEncodingPort(JsonPort())
+    assert _encode_j(left, first) == _encode_j(right, first)
+    assert second._strings == {}
+    assert first._strings[id(left)][0] is left
+    assert first._strings[id(right)][0] is right
+    first._strings[id(right)] = first._strings[id(left)]
+    with pytest.raises(_ReportContractError):
+        _encode_j(right, first)
+
+
+def test_short_token_cache_limit_and_long_string_fall_back_to_normal_encoding():
+    from source_integrity_toolkit.reporting import escaping
+
+    port = escaping._CachedEncodingPort(JsonPort())
+    assert _encode_j('x' * 65, port) == b'"' + b'x' * 65 + b'"'
+    assert port._strings == {}
+    for i in range(4097):
+        value = str(i)
+        assert _encode_j(value, port) == b'"' + value.encode('ascii') + b'"'
+    assert len(port._strings) == 4096 and id(value) not in port._strings
+
+
+def test_failed_or_invalid_short_token_is_never_published():
+    from source_integrity_toolkit.reporting import escaping
+
+    real = JsonPort()
+    port = escaping._CachedEncodingPort(real)
+    with pytest.raises(_ReportContractError):
+        _encode_j('\udfff', port)
+    real.charge_output('markdown', 67_108_864 - 2)
+    with pytest.raises(AssertionError):
+        _encode_j('x', port, encoding='markdown')
+    assert port._strings == {}
+
+
+def test_paid_token_hit_reserves_the_entire_token_before_retention():
+    from source_integrity_toolkit.contracts.execution import _ReportAborted
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.runtime import resources
+
+    owner = resources._new_analysis_budget()
+    owner.record_input_acceptance()
+    finalizer = owner.begin_finalization()
+    port = escaping._CachedEncodingPort(owner.begin_report_encoding(finalizer))
+    value = '\n'
+    assert _encode_j(value, port) == b'"\\u000a"'
+    port.charge_output('markdown', 67_108_864 - 7)
+    writer = escaping._JWriter(port, 'markdown')
+    with pytest.raises(_ReportAborted) as stopped:
+        writer.string(value)
+    assert stopped.value.limit_id == 'WU9-L14'
+    assert (owner._json_output_bytes, owner._markdown_output_bytes) == (8, 67_108_864 - 7)
+    assert writer._length == 0 and writer._parts == []
+
+
+def test_independent_check_still_decodes_actual_bytes_after_reuse():
+    from source_integrity_toolkit.reporting import escaping
+    from source_integrity_toolkit.reporting.json_report import _verify_json_report
+
+    real = JsonPort()
+    port = escaping._CachedEncodingPort(real)
+    document = _ReportMapping((('name', 'same'),))
+    assert _encode_json_report(document, port) == b'{"name":"same"}\n'
+    with pytest.raises(_ReportContractError):
+        _verify_json_report(document, b'{"name":"some"}\n', port)
+    assert real.output == {'json': 16, 'markdown': 0}
