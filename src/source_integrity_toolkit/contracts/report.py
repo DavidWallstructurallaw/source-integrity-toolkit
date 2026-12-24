@@ -1657,13 +1657,14 @@ def _report_text_work(value, port):
     port.check()
 
 
-def _copy_report_value(value, port):
+def _copy_report_value(value, port, *, array_type=list):
     """Explicit-stack private capture; aliases are copied as separate occurrences.
 
     Exact-type checks precede every protocol-sensitive operation. Active
     ancestry detects cycles without hashing/comparing caller objects. Each
     creation, traversal, comparison and copying pass is prospectively charged.
     """
+    _report_require(array_type is list or array_type is tuple)
     result = []
     stack = [('visit', value, result)]
     active = set()
@@ -1684,7 +1685,7 @@ def _copy_report_value(value, port):
             continue
         kind = type(current)
         _report_require(current is None or kind is str or kind is bool or
-                        kind is int or kind is dict or kind is list)
+                        kind is int or kind is dict or kind is array_type)
         if kind is str:
             _report_text_work(current, port)
             port.charge(1)
@@ -2108,7 +2109,7 @@ def _validate_report_component(value, shape, port):
     port.check()
 
 
-def _freeze_report_document(document, port):
+def _freeze_report_document(document, port, *, assembled=False):
     """Check and detach a logical document, not a finished AuditReport.
 
     A successful result contains only immutable, project-owned mappings,
@@ -2118,7 +2119,11 @@ def _freeze_report_document(document, port):
     complete both encoded siblings before an AuditReport can be delivered.
     """
     _report_require(type(document) is dict)
-    frozen = _copy_report_value(document, port)
+    _report_require(type(assembled) is bool)
+    # The private assembler already has exact tuples. Capture them once
+    # instead of first copying every leaf into an intermediate list tree.
+    # The ordinary schema boundary still accepts only JSON-style lists.
+    frozen = _copy_report_value(document, port, array_type=tuple if assembled else list)
     _report_shape(frozen, 'AuditReport', port)
     port.check()
     return frozen
@@ -3047,9 +3052,9 @@ def _walk_report_references(document, indexes, inputs, source_ids, port):
             selected = 'then' if _report_matches(value, specification['if'], port) else 'else'
             if selected in specification:
                 pending.append((value, specification[selected]))
-        if type(value) is _ReportMapping:
+        if type(value) is _ReportMapping and 'properties' in specification:
             fields = _report_fields(value, port)
-            for name, subspec in specification.get('properties', {}).items():
+            for name, subspec in specification['properties'].items():
                 _byte_work(port, 4 * len(name), 2)
                 if name in fields:
                     pending.append((fields[name], subspec))
@@ -3093,7 +3098,8 @@ def _validate_report_references(document, prepared, port):
     """
     _report_require(type(document) is _ReportMapping)
     _report_require(prepared is None or type(prepared) is _PreparedBundle)
-    port = _ReferenceViewPort(port)
+    if type(port) is not _ReferenceViewPort:
+        port = _ReferenceViewPort(port)
     root = _report_fields(document, port)
     inputs = {} if prepared is None else _input_index(prepared, port)
     source_ids = {}

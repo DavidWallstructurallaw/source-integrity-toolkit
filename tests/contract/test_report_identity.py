@@ -753,3 +753,17 @@ def test_deep_witness_equality_pays_for_long_shared_prefix():
     with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
         assembly_product._semantic_equal(left, right, port)
     assert not assembly_product._semantic_equal(left, right, RecordingPort())
+
+
+def test_natural_merge_preserves_ties_and_prefixes_across_odd_runs():
+    # Equal keys occur in three different runs with no ordering on the bodies.
+    short = 'a' * 32
+    long = short + 'b'
+    rows = [(long, object()), (short, object()), ('z', object()), (short, object()),
+            (long, object()), ('a', object()), (short, object())]
+    port = RecordingPort()
+    assert assembly_product._groups(rows, port) == [
+        ('a', [rows[5][1]]), (short, [rows[i][1] for i in (1, 3, 6)]),
+        (long, [rows[i][1] for i in (0, 4)]), ('z', [rows[2][1]])]
+    with pytest.raises(RuntimeError, match='controlled_assembly_stop'):
+        assembly_product._groups(rows, RecordingPort(port.units - 1))

@@ -8203,5 +8203,15 @@
     "cumulative": 228,
     "fields": "SIT-VF006 to SIT-VF008, SIT-VF013 to SIT-VF024",
     "scope": "The 60 single-seed, frontier, baseline, qualification and empty-seed companions passed on the field-dispatch tree. All four cases per field checked. A separate refinement adds multi-origin incidence and shared-origin positive controls. No original H7 population was replaced."
+  },
+  "w09b_return_to_w03_shared_origins": {
+    "unit": "P4-W03",
+    "owner_paths": [
+      "P01",
+      "P03",
+      "N03"
+    ],
+    "reason": "Bounded stable bottom-up merges use known runs, check identifiers are grouped before full result keys, exact immutable reference fragments are reused within assembly, and trusted tuples are captured without a second mutable tree. Shape and reference passes share only immutable member lookups.",
+    "checks": "216 tests across N02 assembly, N03 identity and report resource limits passed. Includes stable tie handling across odd runs, reference bytes, mutation rejection and interruption. Shared and multi-origin companions are run through the complete public path."
   }
 }

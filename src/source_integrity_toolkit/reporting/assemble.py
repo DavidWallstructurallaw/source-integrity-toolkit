@@ -38,7 +38,7 @@ class _WitnessLinks:
 
 @dataclass(frozen=True, slots=True, repr=False, eq=False)
 class _CheckLinks:
-    """Already registered checks, awaiting semantic or final-ID ordering."""
+    """Registered references awaiting semantic or final-ID ordering."""
     refs: tuple
 
 
@@ -111,6 +111,13 @@ def _compare_key(left, right, port):
     if type(left) in (str, bytes):
         step = 32 if type(left) is str else 128
         size = min(len(left), len(right))
+        if size <= step:
+            # Both complete comparison passes fit one bounded fragment.
+            _byte_work(port, size * (8 if type(left) is str else 2), 2)
+            if left == right:
+                return 0
+            _byte_work(port, size * (8 if type(left) is str else 2), 1)
+            return -1 if left < right else 1
         for start in range(0, size, step):
             end = min(start + step, size)
             _byte_work(port, (end - start) * (8 if type(left) is str else 2), 5)
@@ -124,21 +131,33 @@ def _compare_key(left, right, port):
     return -1 if left < right else 1 if left > right else 0
 
 
-def _sort(values, port):
+def _sort(values, port, *, pairs=False):
     """Prospectively charged stable merge, including long tie-body bytes."""
     port.charge(len(values) + 1)
     source = list(values)
-    width = 1
-    while width < len(source):
+    # Preserve all already ordered runs instead of rebuilding singleton
+    # runs on every pass. The merge consumes equal left keys first.
+    port.charge(3)
+    runs = [0]
+    for pos in range(1, len(source)):
+        port.charge(3)
+        a, b = source[pos - 1], source[pos]
+        if _compare_key(a[0] if pairs else a, b[0] if pairs else b, port) > 0:
+            port.charge(1)
+            runs.append(pos)
+    runs.append(len(source))
+    while len(runs) > 2:
         target = []
-        for start in range(0, len(source), width * 2):
-            port.charge(4)
-            middle, end = min(start + width, len(source)), min(start + width * 2, len(source))
-            left, right = start, middle
+        for i in range(0, len(runs) - 1, 2):
+            port.charge(6)
+            left, middle = runs[i], runs[i + 1]
+            end = runs[min(i + 2, len(runs) - 1)]
+            right = middle
             while left < middle or right < end:
                 port.charge(4)
                 if left < middle and right < end:
-                    take = _compare_key(source[left], source[right], port) <= 0
+                    a, b = source[left], source[right]
+                    take = _compare_key(a[0] if pairs else a, b[0] if pairs else b, port) <= 0
                 else:
                     take = left < middle
                 if take:
@@ -146,7 +165,8 @@ def _sort(values, port):
                 else:
                     target.append(source[right]); right += 1
         source = target
-        width *= 2
+        port.charge(len(runs) + 1)
+        runs = runs[:-1:2] + [len(source)]
     return _c._paid_tuple(source, port)
 
 
@@ -157,15 +177,15 @@ def _groups(entries, port):
         # Visit the pair, retain both fields and create the pair and inner list.
         port.charge(5 * len(entries))
         return [(key, [item]) for key, item in entries]
-    port.charge(2 * len(entries) + 1)
-    order = _sort([(key, i) for i, (key, _) in enumerate(entries)], port)
+    # Stable merges already preserve source order among equal keys.
+    order = _sort(entries, port, pairs=True)
     groups = []
-    for key, i in order:
+    for key, item in order:
         port.charge(4)
         if not groups or _compare_key(groups[-1][0], key, port):
             port.charge(3)
             groups.append((key, []))
-        groups[-1][1].append(entries[i][1])
+        groups[-1][1].append(item)
     return groups
 
 
@@ -200,6 +220,8 @@ class _AssemblyKeys:
         port.charge(3)
         self.port = port
         self.anchors, self.scalars = {}, {}
+        port.charge(3)
+        self.fragments, self.layouts, self.text_tokens = {}, {}, {}
 
     def anchor(self, value):
         self.port.charge(4)
@@ -223,7 +245,14 @@ class _AssemblyKeys:
         if cached is not None:
             _require(cached[0] is value)
             return cached[1]
-        encoded = _j_scalar(value, self.port)
+        # Equal text can occur in different detached objects. Pay the
+        # full hash and equality walk before consulting its exact J bytes.
+        _byte_work(self.port, 8 * len(value), 3)
+        encoded = self.text_tokens.get(value)
+        if encoded is None:
+            encoded = _j_scalar(value, self.port)
+            _byte_work(self.port, 8 * len(value), 3)
+            self.text_tokens[value] = encoded
         self.port.charge(4)
         self.scalars[id(value)] = (value, encoded)
         return encoded
@@ -256,6 +285,13 @@ def _j_parts(value, keys, pieces):
         _byte_work(port, 17, 3)
         pieces.append(str(value).encode('ascii'))
     elif type(value) is tuple:
+        port.charge(3)
+        cached = keys.fragments.get(id(value))
+        if cached is not None:
+            _require(cached[0] is value)
+            port.charge(1)
+            pieces.append(cached[1])
+            return
         port.charge(2 * len(value) + 1)
         pieces.append(b'[')
         for index, child in enumerate(value):
@@ -267,7 +303,17 @@ def _j_parts(value, keys, pieces):
         _require(type(value) is dict)
         port.charge(5 * len(value) + 1)
         pieces.append(b'{')
-        for index, name in enumerate(_sort(list(value), port)):
+        layout = tuple(value)
+        for name in layout:
+            _require(type(name) is str)
+            _byte_work(port, 8 * len(name), 2)
+        order = keys.layouts.get(layout)
+        if order is None:
+            order = _sort(layout, port)
+            for name in layout:
+                _byte_work(port, 8 * len(name), 2)
+            keys.layouts[layout] = order
+        for index, name in enumerate(order):
             if index:
                 pieces.append(b',')
             pieces.append(keys.scalar(name))
@@ -361,6 +407,9 @@ class _Assembly:
         return row
 
     def ordered(self, refs):
+        if len(refs) < 2:
+            self.port.charge(2 + len(refs))
+            return tuple(refs)
         entries, seen = [], set()
         for ref in refs:
             self.port.charge(6)
@@ -576,7 +625,17 @@ class _Assembly:
         if type(value) not in (_r._ResultRef, _r._WitnessRef) and id(value) in self.objects:
             row = self.objects[id(value)]
             self.port.charge(2)
-            return self.reference_tokens.get(id(row['owner']), (row['anchor'], None))
+            ref = self.reference_tokens.get(id(row['owner']))
+            if ref is None:
+                return (row['anchor'], None)
+            # The already named row's ID-free reference is fixed for this
+            # pass. Reuse only its bytes, not any comparison or final copy.
+            self.port.charge(3)
+            if id(ref) not in self.keys.fragments:
+                encoded = _j_key(ref, self.keys)
+                self.port.charge(3)
+                self.keys.fragments[id(ref)] = (ref, encoded)
+            return ref
         return ((self.result_anchor(value) if type(value) is _r._ResultRef else self.keys.anchor(value)), None)
 
     def scope_identity(self, scope):
@@ -637,10 +696,28 @@ class _Assembly:
                 self.port.charge(5)
                 entries.append((self.sorting_anchor(row), row))
             ordered = []
+            if kind == 'checks':
+                # The fixed first token and check ID precede the Result
+                # in every check anchor. Partition on them once to avoid
+                # comparing all Results across different prerequisites.
+                buckets = {}
+                for key, row in entries:
+                    _byte_work(self.port, 8 * len(key[1]), 5)
+                    buckets.setdefault(key[1], []).append((key[2], row))
+                self.port.charge(len(buckets) + 1)
+                grouped = []
+                for name in _sort(buckets, self.port):
+                    _byte_work(self.port, 8 * len(name), 3)
+                    group = buckets[name]
+                    for result, items in _groups(group, self.port):
+                        self.port.charge(5)
+                        grouped.append((('check', name, result), items))
+            else:
+                grouped = _groups(entries, self.port)
             # Lexicographic (anchor, tie) order: once anchors are sorted, only
             # ties in the same bucket need sorting. Keep all aliases bound to
             # the first equal body and its final ID, including duplicate rows.
-            for anchor, group in _groups(entries, self.port):
+            for anchor, group in grouped:
                 self.port.charge(2)
                 ties = []
                 for row in group:
@@ -736,7 +813,7 @@ class _Assembly:
         if type(value) is _WitnessLinks:
             return self.witness_links(value.refs, value.result_ref)
         if type(value) is _CheckLinks:
-            # Every check was registered before row naming. Resolve every
+            # Every link was registered before row naming. Resolve every
             # occurrence and sort/deduplicate by final ID exactly once.
             self.port.charge(2 * len(value.refs) + 1)
             return self.strings([self.resolve_link(ref) for ref in value.refs])
@@ -756,17 +833,18 @@ class _Assembly:
                 self.check(check)
             for reason in cap.reason_refs:
                 self.reason(reason)
-            scopes = self.ordered(tuple(ref.scope for ref in cap.result_refs))
+            self.port.charge(2 * len(cap.result_refs) + 1)
+            scopes = tuple(ref.scope for ref in cap.result_refs)
             self.add('capabilities', cap, self.keys.anchor(cap), {
                 'diagnostic_id': cap.family,
                 'inquiry_ref': _r._InputRef('inquiries', cap.inquiry_ref),
-                'scope_refs': scopes, 'check_refs': _CheckLinks(cap.check_refs),
-                'result_refs': self.ordered(cap.result_refs),
-                'available_result_refs': self.ordered(cap.available_result_refs),
-                'unavailable_result_refs': self.ordered(cap.unavailable_result_refs),
-                'not_applicable_result_refs': self.ordered(cap.not_applicable_result_refs),
-                'not_evaluated_result_refs': self.ordered(cap.not_evaluated_result_refs),
-                'reason_refs': self.ordered(cap.reason_refs), 'scope_note': _SCOPE_NOTE})
+                'scope_refs': _CheckLinks(scopes), 'check_refs': _CheckLinks(cap.check_refs),
+                'result_refs': _CheckLinks(cap.result_refs),
+                'available_result_refs': _CheckLinks(cap.available_result_refs),
+                'unavailable_result_refs': _CheckLinks(cap.unavailable_result_refs),
+                'not_applicable_result_refs': _CheckLinks(cap.not_applicable_result_refs),
+                'not_evaluated_result_refs': _CheckLinks(cap.not_evaluated_result_refs),
+                'reason_refs': _CheckLinks(cap.reason_refs), 'scope_note': _SCOPE_NOTE})
 
     def domains(self):
         domains = []
@@ -785,7 +863,9 @@ class _Assembly:
                     groups[name].extend(refs)
             row = {'level_index': index, 'label': label}
             for name, refs in groups.items():
-                row[name] = self.ordered(refs)
+                # These lists close directly to final IDs. There is no
+                # intermediate anchor or tie-body order to preserve.
+                row[name] = _c._paid_tuple(refs, self.port)
             domains.append(self.resolve(row))
         return tuple(domains)
 
@@ -1008,8 +1088,11 @@ def _scope_key(scope, assembly):
 
 def _scope_equal(left, right, assembly):
     assembly.port.charge(3)
-    return left is right or _compare_key(
-        _scope_key(left, assembly), _scope_key(right, assembly), assembly.port) == 0
+    if left is right:
+        return True
+    if _compare_key(assembly.keys.anchor(left), assembly.keys.anchor(right), assembly.port):
+        return False
+    return _compare_key(_scope_key(left, assembly)[1], _scope_key(right, assembly)[1], assembly.port) == 0
 
 
 def _component_matches_path(path, trace, assembly):
@@ -1483,18 +1566,6 @@ def _trace_home(group, assembly):
 
 
 
-def _document_values(value, port):
-    port.charge(1)
-    if type(value) is dict:
-        return {name: _document_values(child, port) for name, child in value.items()}
-    if type(value) is tuple:
-        return [_document_values(child, port) for child in value]
-    _require(value is None or type(value) in (str, bool, int))
-    if type(value) is str:
-        _byte_work(port, 4 * len(value), 1)
-    return value
-
-
 def _identity(prepared, port):
     qualification = ('In-process input has no raw file digest; no canonical object fingerprint is invented.',)
     if prepared is None:
@@ -1619,7 +1690,10 @@ def _assemble_report(outcome, selection, port, *, tool_version='0.1.0.dev0', res
             rows.append(body)
         document[kind] = tuple(rows)
     document['observability_domains'] = assembly.domains()
-    frozen = _c._freeze_report_document(_document_values(document, port), port)
+    # One paid immutable field view per occurrence for both shape and
+    # closure. The view and its port never leave this invocation.
+    port = _c._ReferenceViewPort(port)
+    frozen = _c._freeze_report_document(document, port, assembled=True)
     _c._validate_report_references(frozen, outcome.prepared, port)
     port.check()
     return frozen
@@ -1653,7 +1727,10 @@ def _assemble_diagnostic(stopped, port, *, prepared=None, tool_version='0.1.0.de
         'scope_ref': None, 'affected_result_refs': (), 'input_refs': (),
         'detail': 'The invocation did not produce an ordinary analytical report.',
         'classification': 'execution'},)
-    frozen = _c._freeze_report_document(_document_values(document, port), port)
+    # One paid immutable field view per occurrence for both shape and
+    # closure. The view and its port never leave this invocation.
+    port = _c._ReferenceViewPort(port)
+    frozen = _c._freeze_report_document(document, port, assembled=True)
     _c._validate_report_references(frozen, prepared, port)
     port.check()
     return frozen
