@@ -8171,5 +8171,12 @@
     ],
     "reason": "Retain an exact terminal comparison search under the existing scoped_no_witness condition. Require M003 or corrective M013 comparison owner, matching claim, all starts examined as terminals, correct count, no frontier, eligible edge or unexamined start. Preserve excluded observations as witness material, not new documentary premises.",
     "checks": "17 N02 trace, reference and same scope checks passed. First test design with missing coverage correctly retained an existing gap rather than demonstrating the missing-home path; the successful control supplies both documented boundaries."
+  },
+  "w09b_comparisons_and_context": {
+    "unit": "P4-W09",
+    "passed": 52,
+    "cumulative": 168,
+    "scope": "VF009 to VF012: explicit pairs, set, conflicting native assessments, typed origins, models and evaluations. VF049 to VF057: corrective review, anomaly, stance, tail linkage and provenance.",
+    "checks": "16 comparison tests passed. Context run: 35 passed and VF049-B failed its test assumption about snapshot eligibility. All four VF049 tests passed on rerun asserting unknown_endpoint in each of two preserved observations and unmet process qualification. The other 32 tests were unchanged. Do not count duplicate tests."
   }
 }

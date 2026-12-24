@@ -1033,7 +1033,7 @@ def _tail_check(code, doc, case):
     elif number <= 48:
         _tail_events(doc, case, number)
     else:
-        raise AssertionError(code)
+        _tail_more_check(doc, case, number)
 
 
 def _tail_mutate(code, doc):
@@ -1052,7 +1052,569 @@ def _tail_mutate(code, doc):
     elif number == 48:
         _tail_disclosures(doc, 48)['capacity']['native_record']['data']['details']['reported_capacity'] = 0.7
     else:
-        raise AssertionError(code)
+        _tail_more_mutate(doc, number)
+
+
+def _tail_review(mode):
+    t = _tail_typed()
+    r = _module('tests/unit/test_correction_routes.py')
+    c = _module('tests/unit/test_correction_outcomes.py')
+    source = _tail_compact(t.pool(), 'evaluation', 'artifact2')
+    q = source['inquiries'][0]
+    q.update(dependency_dimensions=['analytical_method'])
+    actor = t.by_id(source, 'actor')
+    actor['data'].update(identity_disclosure='protected', display_name=None)
+    actor['gaps'] = [{'field': 'data.display_name', 'reason': 'withheld', 'detail': 'Protected person.'}]
+    t.by_id(source, 'support').update(reference_kind='protected_attestation', attestor_ref='actor',
+                                     excerpt='Reviewer checked the dated claim against the supplied method.')
+    review = c.supported(t.by_id(source, 'evaluation'))
+    review['provenance']['basis_kind'] = 'protected_attestation'
+    review['data'].update(evaluation_kind='human_review', occurred_at=r.known(),
+                          review_contribution='Compared dates and explained the discrepancy.',
+                          result_refs=['artifact2'], role_bindings=[
+                              dict(role=role, object_ref=obj, evidence_ref_ids=['support'], qualifications=[])
+                              for role, obj in [('human_reviewer', 'actor'), ('method_input', 'artifact')]])
+    if mode == 'missing':
+        review['data']['review_contribution'] = None
+        review['gaps'] = [{'field': 'data.review_contribution', 'reason': 'not_recorded',
+                           'detail': 'Reasoning absent.'}]
+        review['data']['role_bindings'].pop()
+    q.update(as_of=t.unknown(), time_window=t.window())
+    return _tail_log(source)
+
+
+def _tail_stage(anchored):
+    stages = _module('tests/unit/test_pipeline_cohorts.py')
+    source = stages.small()
+    keep = {'H7-PREP', 'H7-C1', 'H7-DOC-PIPE', 'H7-AN1', 'H7-PS-F'}
+    source['records'] = [r for r in source['records'] if r['id'] in keep]
+    stages.by_id(source, 'H7-PS-F')['data']['subject_ref'] = 'H7-AN1'
+    coverage = stages.by_id(source, 'H7-COV-SEL')
+    coverage['data']['subject_refs'] = ['H7-PS-F']
+    coverage['data']['details']['member_refs'] = ['H7-AN1']
+    source['assertions'] = [coverage] if anchored else []
+    source['inquiries'][0].update(coverage_assertion_refs=['H7-COV-SEL'] if anchored else [],
+                                  dependency_dimensions=[])
+    return source
+
+
+def _tail_stance():
+    t = _tail_typed()
+    source = _tail_compact(t.pool(), 'e', 'origin')
+    source['inquiries'][0].update(seed_evidence_refs=['e'], seed_artifact_refs=['artifact'])
+    source['assertions'] = [t.relation('contradicts'), t.relation('originates_from')]
+    source['evidence_references'] = []
+    return _tail_log(source)
+
+
+def _tail_gaps():
+    t = _tail_typed()
+    source = _tail_compact(t.pool(), 'anomaly', 'artifact2')
+    q = source['inquiries'][0]
+    q['seed_artifact_refs'] = ['artifact', 'artifact2']
+    def by_id(name):
+        return t.by_id(source, name)
+    for availability in ('locator_only', 'withheld', 'unavailable'):
+        ref = dict(by_id('support'), id=availability, reference_kind='external_locator',
+                   availability=availability, excerpt=None, artifact_ref=None,
+                   locator='https://example.invalid/' + availability)
+        source['evidence_references'].append(ref)
+    by_id('support').update(reference_kind='protected_attestation', attestor_ref='actor',
+                            excerpt='Visible attestation only; underlying record withheld.')
+    q['provenance']['evidence_ref_ids'] = ['support', 'locator_only', 'withheld', 'unavailable']
+    by_id('claim')['provenance'].update(basis_kind='documented_record', evidence_ref_ids=['locator_only'])
+    by_id('artifact')['provenance'].update(basis_kind='upstream_inference')
+    by_id('artifact2')['provenance'].update(basis_kind='documented_record', method=None)
+    by_id('artifact2')['gaps'] = [{'field': 'provenance.method', 'reason': 'not_recorded',
+                                   'detail': 'Method absent.'}]
+    by_id('actor')['provenance']['basis_kind'] = 'unspecified'
+    anomaly = by_id('anomaly')
+    anomaly['provenance'].update(basis_kind='protected_attestation', evidence_ref_ids=['support'])
+    anomaly['data'].update(classification_state='caller_classified', caller_label='Timing',
+                           original_context=None, context_evidence_ref='withheld')
+    anomaly['gaps'] = [{'field': 'data.original_context', 'reason': 'withheld', 'detail': 'Protected context.'}]
+    return source
+
+
+def _tail_omitted():
+    t = _tail_typed()
+    source = _tail_route('absent')
+    t.by_id(source, 'coverage')['data']['details'].update(
+        state='complete_for_scope', universe_enumerated=True, omitted_refs=['unresolved'])
+    source['records'].append(t.by_id(t.pool(), 'unresolved'))
+    return source
+
+
+TAIL_CASES.update({
+    'tail-review': lambda: _tail_review('recorded'),
+    'tail-missing': lambda: _tail_review('missing'),
+    'tail-omitted': _tail_omitted,
+    'tail-cohort': lambda: _tail_stage(True),
+    'tail-no-cohort': lambda: _tail_stage(False),
+    'tail-stance': _tail_stance,
+    'tail-gaps': _tail_gaps,
+})
+
+
+TAIL_FIELDS.update({
+    49: 'corrective_independence_disclosures',
+    50: 'human_contribution_disclosures',
+    51: 'anomaly_context_disclosures',
+    52: 'contestation_disclosures',
+    53: 'tail_stage_result_links',
+    54: 'coverage_disclosures',
+    55: 'documentary_basis_gap_disclosures',
+    56: 'declared_basis_inventory',
+    57: 'reference_availability_inventory',
+})
+
+TAIL_ROWS.update({
+    '049-N': ('tail-review', 'A human reviewer alone cannot supply independent corrective capacity.'),
+    '049-M': ('tail-review', 'A recorded contribution survives a missing comparison.'),
+    '050-P': ('tail-review', 'Preserve the reviewer, method, result, contribution and attestation.'),
+    '050-N': ('tail-review', 'Software cannot fill the human reviewer role.'),
+    '050-M': ('tail-missing', 'A named human with an explicit contribution gap remains missing.'),
+    '050-B': ('tail-review', 'A protected person and visible attestation retain their limits.'),
+    '051-P': ('tail-cohort', 'The timing concern remains unclassified with no claim binding.'),
+    '051-N': ('tail-cohort', 'The timing concern may not be forced into a claim taxonomy.'),
+    '051-M': ('tail-gaps', 'Protected context remains null with its gap and withheld reference.'),
+    '051-B': ('tail-gaps', 'Timing is an attributed caller label only.'),
+    '052-P': ('tail-stance', 'One contradicting seed retains its acquisition assertion.'),
+    '052-N': ('tail-stance', 'Contradiction cannot remove the source from the seed population.'),
+    '052-M': ('minimal', 'An empty stance inventory discloses no supplied contestation.'),
+    '052-B': ('tail-stance', 'A contrary stance coexists with an affirmed acquisition edge.'),
+    '053-P': ('tail-cohort', 'Links address the eligible M010 rows for the supplied anomaly.'),
+    '053-N': ('tail-cohort', 'A link cannot duplicate a numerator as a second metric.'),
+    '053-M': ('tail-no-cohort', 'The same stage observation without intake has no fraction.'),
+    '053-B': ('tail-cohort', 'The independent anomaly cohort has one F member despite no seeds.'),
+    '054-P': ('reference', 'Preserve exact acquisition coverage predicates, subjects and members.'),
+    '054-N': ('reference', 'Acquisition coverage cannot be promoted to model history.'),
+    '054-M': ('tail-direct', 'Absent coverage coexists with direct scoped positive witnesses.'),
+    '054-B': ('tail-omitted', 'The complete label survives beside a disqualifying omitted branch.'),
+    '055-P': ('tail-gaps', 'Locator-only support leaves a documentary label unqualified.'),
+    '055-N': ('tail-gaps', 'A support gap does not rewrite the declared documentary basis.'),
+    '055-M': ('tail-gaps', 'An explicit missing method keeps the input admissible with a gap.'),
+    '055-B': ('tail-gaps', 'Visible attestation and withheld content retain different availability.'),
+    '056-P': ('reference', 'All three scoped assertions retain documented labels in the full inventory.'),
+    '056-N': ('tail-gaps', 'An upstream inference cannot be silently upgraded to documentation.'),
+    '056-M': ('minimal', 'Every category has zero assertion members within the three-record inventory.'),
+    '056-B': ('tail-gaps', 'Six supplied records partition across all five declared labels.'),
+    '057-P': ('reference', 'The sole supplied reference is the whole availability population.'),
+    '057-N': ('tail-gaps', 'A locator-only reference cannot increase the supplied count.'),
+    '057-M': ('minimal', 'All four availability counts are zero beside documentary gaps.'),
+    '057-B': ('tail-gaps', 'Each availability has one explicit member, including visible attestation.'),
+})
+
+
+def _tail_review_check(doc, case):
+    original = TAIL_CASES[case]()
+    review = _tail_typed().by_id(original, 'evaluation')
+    fields = _tail_disclosures(doc, 50)
+    actor = fields['actor']['native_record']
+    assert actor['data'] == {'actor_kind': 'human', 'identity_disclosure': 'protected'}
+    assert actor['gaps'] == _tail_typed().by_id(original, 'actor')['gaps']
+    actual = fields['evaluation']
+    assert actual['native_record'] == review
+    assert actual['documentary_state'] == 'met'
+    assert actual['contribution_status'] == (
+        'missing_contribution' if case == 'tail-missing' else 'recorded_human_contribution')
+    support = fields['support']['native_record']
+    assert support['reference_kind'] == 'protected_attestation' and support['availability'] == 'supplied'
+    comparison = _one(doc, TAIL_FIELDS[49])
+    assert 'missing_comparison_assessment' in _codes(doc, comparison)
+    for entry in comparison['value']['records']:
+        assert entry['fields'].get('process_qualification_state') != 'met'
+        assert 'independent_corrective_capacity' not in entry['fields']
+
+
+def _tail_records(doc, number):
+    rows = _rows(doc, TAIL_FIELDS[number])
+    assert rows and all(row['result_state'] == 'available' for row in rows)
+    return [entry for row in rows for entry in row['value']['records']]
+
+
+def _tail_context(doc, case, number):
+    if number == 52:
+        records = _tail_records(doc, 52)
+        if case == 'minimal':
+            assert not records
+            return
+        entry, = records
+        stance = entry['fields']['native_record']
+        assert stance['data'] == _tail_typed().relation('contradicts')['data']
+        context = {r['id']: r for r in entry['fields']['context_records']}
+        assert context['r-originates_from']['data'] == _tail_typed().relation('originates_from')['data']
+        seed = _one(doc, 'seed_evidence_item_count')
+        assert seed['value'] == 1 and _ids(_pop(doc, seed)['member_refs']) == ['e']
+        return
+    subject = 'anomaly' if case == 'tail-gaps' else 'H7-AN1'
+    expected = _tail_typed().by_id(TAIL_CASES[case](), subject)
+    anomalies = _tail_records(doc, 51)
+    assert anomalies
+    for entry in anomalies:
+        fields = entry['fields']
+        assert fields['native_record'] == expected
+        if case == 'tail-gaps':
+            refs = {r['id']: r for r in fields['context_records']}
+            assert 'context_withheld_or_unavailable' in fields['reason_codes']
+            assert refs['withheld']['availability'] == 'withheld'
+            assert refs['support']['reference_kind'] == 'protected_attestation'
+            assert refs['support']['availability'] == 'supplied'
+    if number != 53:
+        return
+    links = _tail_records(doc, 53)
+    eligible = {r['id'] for r in doc['results']
+                if r['diagnostic_id'] == 'SIT-M010' and r['result_state'] == 'available'}
+    assert sorted(entry['source'] for entry in links) == sorted(eligible)
+    for entry in links:
+        target = _lookup(doc, 'results', entry['source'])
+        assert entry['fields'] == {'source_result_state': 'available', 'source_value_kind': target['value_kind']}
+    fractions = _rows(doc, 'stage_occurrence_fraction')
+    if case == 'tail-no-cohort':
+        assert fractions
+        for row in fractions:
+            assert row['value'] is None and 'cohort_universe_unestablished' in _codes(doc, row)
+    else:
+        assert [r['value'] for r in fractions if r['value']] == [{'numerator': 0, 'denominator': 1}]
+        partition, = [r['value'] for r in _rows(doc, 'stage_member_partition') if r['value']]
+        assert {c['label']: _ids(c['member_refs']) for c in partition['categories']} == {
+            'Y': [], 'F': ['H7-AN1'], 'U': []}
+        assert _one(doc, 'seed_evidence_item_count')['value'] == 0
+
+
+def _tail_provenance(doc, case, number):
+    if number == 54:
+        coverage = _tail_disclosures(doc, 54)
+        if case == 'tail-direct':
+            assert coverage == {}
+            _tail_routing(doc, case)
+            return
+        if case == 'reference':
+            source = _case('P4-REFERENCE-ONE-ORIGIN')
+            row = coverage['P4-COVER']
+            assert row['qualification_state'] == 'met'
+            assert row['native_record'] == _tail_typed().by_id(source, 'P4-COVER')
+        else:
+            row = coverage['coverage']
+            details = row['native_record']['data']['details']
+            assert details['state'] == 'complete_for_scope' and details['omitted_refs'] == ['unresolved']
+            assert row['qualification_state'] == 'unmet' and 'upstream_coverage_incomplete' in row['reason_codes']
+        return
+    if number == 55:
+        gaps = _tail_disclosures(doc, 55)
+        claim = gaps['claim']
+        assert claim['native_record']['provenance']['basis_kind'] == 'documented_record'
+        assert claim['native_record']['provenance']['evidence_ref_ids'] == ['locator_only']
+        assert claim['qualification_state'] == 'unmet' and 'support_uninspectable' in claim['reason_codes']
+        missing = gaps['artifact2']
+        assert missing['native_record']['provenance']['method'] is None
+        assert missing['native_record']['gaps'][0]['field'] == 'provenance.method'
+        assert 'documentary_basis_incomplete' in missing['reason_codes']
+        _tail_context(doc, case, 51)
+        return
+    if case == 'reference':
+        source = _case('P4-REFERENCE-ONE-ORIGIN')
+    else:
+        source = _minimal() if case == 'minimal' else TAIL_CASES[case]()
+    if number == 56:
+        expected = {label: [] for label in ('declaration', 'documented_record', 'upstream_inference',
+                                            'protected_attestation', 'unspecified')}
+        for collection in ('inquiries', 'records', 'assertions'):
+            for item in source[collection]:
+                expected[item['provenance']['basis_kind']].append((collection, item['id']))
+    else:
+        expected = {label: [] for label in ('supplied', 'locator_only', 'withheld', 'unavailable')}
+        for item in source['evidence_references']:
+            expected[item['availability']].append(('evidence_references', item['id']))
+        if case == 'minimal':
+            assert 'support_uninspectable' in _tail_disclosures(doc, 55)['P4-W07-CLAIM']['reason_codes']
+    row = _one(doc, TAIL_FIELDS[number])
+    value = row['value']
+    assert row['result_state'] == 'available' and value['total'] == sum(map(len, expected.values()))
+    assert {c['label'] for c in value['categories']} == expected.keys()
+    for category in value['categories']:
+        members = expected[category['label']]
+        assert category['count'] == len(members)
+        assert sorted((r['collection'], r['identifier']) for r in category['member_refs']) == sorted(members)
+        if number == 56 and case == 'minimal':
+            assert not any(r['collection'] == 'assertions' for r in category['member_refs'])
+
+
+def _tail_more_check(doc, case, number):
+    if case in ('tail-compare', 'tail-unknown-method'):
+        _tail_comparison_check(doc, case)
+    elif number <= 50:
+        _tail_review_check(doc, case)
+    elif number <= 53:
+        _tail_context(doc, case, number)
+    else:
+        _tail_provenance(doc, case, number)
+
+
+def _tail_more_mutate(doc, number):
+    if number == 49:
+        entry = next(e for e in _tail_records(doc, 49) if 'contribution_status' in e['fields'])
+        entry['fields']['independent_corrective_capacity'] = 1
+    elif number == 50:
+        _tail_disclosures(doc, 50)['actor']['native_record']['data']['actor_kind'] = 'software_agent'
+    elif number == 51:
+        _tail_records(doc, 51)[0]['fields']['native_record']['data']['claim_ref'] = 'H7-C1'
+    elif number == 52:
+        _pop(doc, _one(doc, 'seed_evidence_item_count'))['member_refs'] = []
+    elif number == 53:
+        link = next(e for e in _tail_records(doc, 53)
+                    if _lookup(doc, 'results', e['source'])['field_key'] == 'stage_occurrence_fraction')
+        link['fields']['numerator'] = 0
+    elif number == 54:
+        _tail_disclosures(doc, 54)['P4-COVER']['native_record']['data']['details']['dimensions'] = ['model_ancestry']
+    elif number == 55:
+        _tail_disclosures(doc, 55)['claim']['native_record']['provenance']['basis_kind'] = 'declaration'
+    elif number == 56:
+        categories = _one(doc, TAIL_FIELDS[56])['value']['categories']
+        next(c for c in categories if c['label'] == 'upstream_inference')['label'] = 'documented_record'
+    elif number == 57:
+        categories = _one(doc, TAIL_FIELDS[57])['value']['categories']
+        next(c for c in categories if c['label'] == 'supplied')['count'] = 2
+    else:
+        raise AssertionError(number)
+
+
+def _tail_comparison(unresolved):
+    typed = _tail_typed()
+    events = _module('tests/unit/test_correction_outcomes.py')
+    source = _tail_compact(typed.pool(), 'evaluation')
+    source['inquiries'][0]['dependency_dimensions'] = ['analytical_method']
+    review = typed.by_id(source, 'evaluation')
+    review['data'].update(evaluation_kind='human_review', target_refs=['claim'], result_refs=[],
+                          role_bindings=[dict(role='human_reviewer', object_ref='actor',
+                                              evidence_ref_ids=[], qualifications=[])],
+                          review_contribution='Checked dates directly.')
+    second = events.duplicate(source, 'evaluation', 'other')
+    second['data']['review_contribution'] = 'Recomputed elapsed time.'
+    typed.by_id(source, 'support')['excerpt'] = (
+        'Two procedures for one claim: date check and elapsed time calculation.')
+    if unresolved:
+        source['records'].append(typed.by_id(typed.pool(), 'unresolved'))
+        events.duplicate(source, 'unresolved', 'missing')
+        for item, dependency in ((review, 'missing'), (second, 'unresolved')):
+            item['data']['role_bindings'][0].update(role='method_input', object_ref=dependency)
+    else:
+        events.duplicate(source, 'actor', 'peer')
+        second['data']['role_bindings'][0]['object_ref'] = 'peer'
+    assessment = typed.assertion('pair', 'assessment', dict(
+        assessment_kind='independence', subject_refs=['evaluation', 'other'],
+        details=dict(comparison_form='pairwise', dimension='analytical_method',
+                     conclusion='independent_process', examined_dependency_refs=[],
+                     unexamined_dimensions=['acquisition', 'model_ancestry', 'evaluation_rubric',
+                                            'organizational_control'],
+                     coverage_ref=None, scope_note='Two procedures on one object; method only.')))
+    assessment['gaps'] = [dict(field='data.details.coverage_ref', reason='not_recorded', detail='No census.')]
+    source['assertions'] = [events.supported(assessment)]
+    for item in (review, second):
+        events.supported(item)
+    return _tail_log(source)
+
+
+TAIL_CASES.update({
+    'tail-compare': lambda: _tail_comparison(False),
+    'tail-unknown-method': lambda: _tail_comparison(True),
+})
+
+TAIL_ROWS.update({
+    '049-P': ('tail-compare', 'The two methods on one claim qualify only in the analytical dimension.'),
+    '049-B': ('tail-unknown-method', 'Unknown method inputs block qualification but retain both native reviews.'),
+})
+
+
+def _tail_comparison_check(doc, case):
+    expected = TAIL_CASES[case]()
+    typed = _tail_typed()
+    entries = _tail_records(doc, 49)
+    pair, = [e['fields'] for e in entries if 'process_qualification_state' in e['fields']]
+    assert pair['native_record'] == typed.by_id(expected, 'pair')
+    assert pair['origin_qualification_state'] == 'not_applicable'
+    for name in ('evaluation', 'other'):
+        record, = [e['fields'] for e in entries if e['source']['identifier'] == name
+                   and 'contribution_status' in e['fields']]
+        assert record['native_record']['data'] == typed.by_id(expected, name)['data']
+        assert record['documentary_state'] == 'met'
+    assert _one(doc, 'submitted_comparison_member_count')['value'] == 2
+    result = _one(doc, 'qualified_process_set_member_count')
+    if case == 'tail-compare':
+        assert pair['process_qualification_state'] == 'met'
+        assert result['result_state'] == 'available' and result['value'] == 2
+        assert sorted(_ids(_pop(doc, result)['member_refs'])) == ['evaluation', 'other']
+    else:
+        assert pair['process_qualification_state'] == 'unmet' and 'unknown_endpoint' in pair['reason_codes']
+        assert result['result_state'] == 'unavailable' and result['value'] is None
+        assert 'unknown_endpoint' in _codes(doc, result)
+        traces = [c for f in doc['findings'] if 'SIT-M013' in f['diagnostic_refs'] and f['witness']
+                  for c in f['witness']['components'] if c.get('kind') == 'complete_trace']
+        assert any(len(t['observations']) == 2 and all('unknown_endpoint' in e['reason_codes'] for e in t['observations'])
+                   for t in traces)
+
+
+def _comparison(kind):
+    h = _module('tests/unit/test_origins.py')
+    source = _case('P4-DECLARED-ORIGIN-PAIR')
+    assessment, = source['assertions']
+    data = assessment['data']
+    detail = data['details']
+    if kind == 'triple':
+        third = dict(copy.deepcopy(source['records'][-1]), id='third')
+        third['data']['event_key'] = 'third'
+        source['records'].append(third)
+        data['subject_refs'].append('third')
+        detail['comparison_form'] = 'setwise'
+        return source
+    if kind in ('overlap', 'contrary'):
+        if kind == 'overlap':
+            source['records'] = _comparison('triple')['records']
+        second = dict(copy.deepcopy(assessment), id='second')
+        if kind == 'overlap':
+            second['data']['subject_refs'] = ['origin2', 'third']
+        else:
+            second['data']['details']['conclusion'] = 'shared_dependency'
+        source['assertions'].append(second)
+        return source
+    source['evidence_references'] = h.cases.pool()['evidence_references']
+    if kind == 'models':
+        rows = _pool('model', 'model2')['records'][-2:]
+        source['records'] = source['records'][:3] + rows
+        data['subject_refs'] = [r['id'] for r in rows]
+        detail.update(dimension='analytical_method', unexamined_dimensions=[
+            'acquisition', 'model_ancestry', 'evaluation_rubric', 'organizational_control'])
+        source['inquiries'][0]['dependency_dimensions'] = ['analytical_method']
+    members = data['subject_refs']
+    h.add_coverage(source, members, subjects=members, predicates=() if kind == 'models' else ('depends_on',),
+                   dimension=detail['dimension'], identifier='compare')
+    examined = []
+    if kind != 'models':
+        for index, member in enumerate(members):
+            name = 'boundary' + str(index)
+            h.add_boundary(source, origin=member, identifier=name, coverage='compare')
+            examined.append(name)
+    detail.update(coverage_ref='compare', examined_dependency_refs=examined + ['compare'])
+    assessment['gaps'] = []
+    h.supplied(assessment)
+    if kind == 'weak':
+        assessment['provenance'].update(basis_kind='declaration', evidence_ref_ids=[])
+    return source
+
+
+COMP_CASES = {key: (lambda key=key: _comparison(key)) for key in (
+    'triple', 'overlap', 'contrary', 'models', 'strong', 'weak')}
+
+COMP_ROWS = {
+    '009-P': ('strong', 'Two named origins in one submitted pair, scoped to its assessment.'),
+    '009-N': ('overlap', 'Overlapping pairs cannot be summed into a four-member assessment.'),
+    '009-M': ('reference', 'No assessment means unavailable, not an empty submitted set.'),
+    '009-B': ('triple', 'Three explicit setwise members survive weak documentation.'),
+    '010-P': ('strong', 'Two qualified acquisition processes with four unexamined dimensions.'),
+    '010-N': ('weak', 'Self-declaration alone removes qualification without changing subjects.'),
+    '010-M': ('reference', 'The missing process comparison has its own blocker.'),
+    '010-B': ('tail-compare', 'Two Evaluation procedures qualify only in analytical method.'),
+    '011-P': ('strong', 'Both pair members have the two required documented origin boundaries.'),
+    '011-N': ('models', 'Two model procedures cannot substitute for origin subjects.'),
+    '011-M': ('triple', 'Unqualified origin boundaries withhold the three-member count.'),
+    '011-B': ('tail-compare', 'A process qualification on Evaluations is not an origin count.'),
+    '012-P': ('strong', 'Native conclusion, provenance, examined assertions and coverage preserved.'),
+    '012-N': ('contrary', 'Removing the contrary dependence record must fail.'),
+    '012-M': ('reference', 'No supplied independence assessment, no invented member.'),
+    '012-B': ('contrary', 'Both differing conclusions remain under both assessment scopes.'),
+}
+COMP_DELTAS = {'010-N': 'strong'}
+
+
+def _comp_check(code, doc, case):
+    keys = [_FIELD[i][0] for i in range(9, 13)]
+    if case == 'reference':
+        for name in keys[:3]:
+            r = _one(doc, name)
+            assert r['result_state'] == 'unavailable' and r['value'] is None
+            assert 'missing_comparison_assessment' in _codes(doc, r)
+        assert _one(doc, keys[3])['value'] == {'records': []}
+        return
+    if case == 'tail-compare':
+        _tail_comparison_check(doc, case)
+        row = _one(doc, keys[2])
+        assert _scope(doc, row)['dependency_dimension'] == 'analytical_method'
+        assert row['result_state'] == 'not_applicable' and row['value'] is None
+        assert 'no_applicable_subject' in _codes(doc, row)
+        return
+    source = COMP_CASES[case]()
+    supplied = {a['id']: a for a in source['assertions']}
+    pairs = {'comparison': ['origin', 'origin2']}
+    if case == 'triple':
+        pairs['comparison'].append('third')
+    elif case in ('overlap', 'contrary'):
+        pairs['second'] = ['origin2', 'third'] if case == 'overlap' else ['origin', 'origin2']
+    elif case == 'models':
+        pairs['comparison'] = ['model', 'model2']
+    for key in keys:
+        assert len(_rows(doc, key)) == len(pairs)
+    for owner, members in pairs.items():
+        def selected(name):
+            row, = [r for r in _rows(doc, name) if _ids(_scope(doc, r)['target_refs']) == [owner]]
+            return row
+
+        submitted, process, origin, disclosures = map(selected, keys)
+        assert {r['scope_ref'] for r in (submitted, process, origin)} == {disclosures['scope_ref']}
+        scope = _scope(doc, submitted)
+        assert _ids(scope['claim_refs']) == ['claim']
+        assert scope['dependency_dimension'] == ('analytical_method' if case == 'models' else 'acquisition')
+        for row in (submitted, process, origin):
+            assert _ids(_pop(doc, row)['member_refs']) == members
+        assert submitted['value'] == len(members)
+        entries = disclosures['value']['records']
+        by_source = {r['source']['identifier']: r['fields'] for r in entries}
+        assert len(entries) == len(by_source)
+        expected = {owner} if case == 'overlap' else set(supplied)
+        assert set(by_source) == expected
+        for name in expected:
+            assert by_source[name]['native_record'] == supplied[name]
+        native = by_source[owner]['native_record']['data']
+        assert native['subject_refs'] == members
+        assert native['details']['comparison_form'] == ('setwise' if case == 'triple' else 'pairwise')
+        assert len(native['details']['unexamined_dimensions']) == 4
+        if case in ('strong', 'models'):
+            assert process['value'] == 2 and by_source[owner]['process_qualification_state'] == 'met'
+            if case == 'strong':
+                assert origin['value'] == 2 and by_source[owner]['origin_qualification_state'] == 'met'
+                assert _ids(scope['coverage_refs']) == ['compare']
+                for i, member in enumerate(members):
+                    boundary = by_source['boundary' + str(i)]['native_record']['data']
+                    assert boundary['subject_refs'] == [member]
+                    assert boundary['details']['boundary_role'] == 'documented_origin'
+                witness, = [_lookup(doc, 'findings', ref) for ref in process['witness_refs']]
+                assert witness['condition_code'] == 'scoped_no_witness'
+                assert witness['threat_family_refs'] == [] and witness['scope_ref'] == process['scope_ref']
+                trace, = witness['witness']['components']
+                assert trace['kind'] == 'complete_trace' and not trace['examined_edges']
+                assert [n['ref']['identifier'] for n in trace['terminals']] == members
+            else:
+                assert origin['value'] is None and origin['result_state'] == 'not_applicable'
+                assert 'no_applicable_subject' in _codes(doc, origin)
+        else:
+            assert process['value'] is None and origin['value'] is None
+            assert by_source[owner]['process_qualification_state'] != 'met'
+            assert 'documentary_basis_incomplete' in _codes(doc, process)
+            if case == 'triple':
+                assert 'unqualified_origin_boundary' in _codes(doc, origin)
+            if case == 'contrary' and owner == 'comparison':
+                assert 'premise_disputed' in _codes(doc, process)
+
+
+def _comp_mutate(code, doc):
+    if code == '009-N':
+        _rows(doc, _FIELD[9][0])[0]['value'] = 4
+    elif code == '011-N':
+        _one(doc, _FIELD[11][0])['value'] = 2
+    else:
+        assert code == '012-N'
+        row = next(r for r in _rows(doc, _FIELD[12][0]) if _ids(_scope(doc, r)['target_refs']) == ['comparison'])
+        entries = row['value']['records']
+        entries.remove(next(r for r in entries if r['source']['identifier'] == 'second'))
 
 
 # Field number, public field key, diagnostic and value kind (Reporting §17).
@@ -1105,14 +1667,24 @@ _FIELD = {
     46: ('correction_case_disclosures', 'SIT-M012', 'record_disclosures'),
     47: ('correction_target_change_disclosures', 'SIT-M012', 'record_disclosures'),
     48: ('reported_capacity_disclosures', 'SIT-M012', 'record_disclosures'),
+    49: ('corrective_independence_disclosures', 'SIT-M013', 'record_disclosures'),
+    50: ('human_contribution_disclosures', 'SIT-M013', 'record_disclosures'),
+    51: ('anomaly_context_disclosures', 'SIT-M014', 'record_disclosures'),
+    52: ('contestation_disclosures', 'SIT-M014', 'record_disclosures'),
+    53: ('tail_stage_result_links', 'SIT-M014', 'record_disclosures'),
+    54: ('coverage_disclosures', 'SIT-M015', 'record_disclosures'),
+    55: ('documentary_basis_gap_disclosures', 'SIT-M015', 'record_disclosures'),
+    56: ('declared_basis_inventory', 'SIT-M015', 'partition'),
+    57: ('reference_availability_inventory', 'SIT-M015', 'partition'),
 }
-_ROWS = {**INV_ROWS, **MID_ROWS, **TAIL_ROWS}
-_CASES = {**BASE_CASES, **MID_CASES, **TAIL_CASES}
-_DELTAS = {**MID_DELTAS, **TAIL_DELTAS}
+_ROWS = {**INV_ROWS, **MID_ROWS, **TAIL_ROWS, **COMP_ROWS}
+_CASES = {**BASE_CASES, **MID_CASES, **TAIL_CASES, **COMP_CASES}
+_DELTAS = {**MID_DELTAS, **TAIL_DELTAS, **COMP_DELTAS}
 _HANDLERS = {
     **dict.fromkeys(INV_ROWS, (_inv_check, _inv_mutate)),
     **dict.fromkeys(MID_ROWS, (_mid_check, _mid_mutate)),
     **dict.fromkeys(TAIL_ROWS, (_tail_check, _tail_mutate)),
+    **dict.fromkeys(COMP_ROWS, (_comp_check, _comp_mutate)),
 }
 
 
