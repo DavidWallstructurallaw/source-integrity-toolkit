@@ -284,7 +284,8 @@ def advance(root, stage):
     for unit in range(2, stage + 1):
         record = root / 'phase4/implementation_evidence.json'
         record.parent.mkdir(exist_ok=True)
-        record.write_text(json.dumps({'synthetic_unit': unit}) + '\n', encoding='utf-8')
+        # Match .gitattributes even on Windows: checkout compares raw bytes.
+        record.write_text(json.dumps({'synthetic_unit': unit}) + '\n', encoding='utf-8', newline='\n')
         checkpoints[unit] = commit(root, 'Synthetic ordered checkpoint', unit=unit)
     return checkpoints
 
