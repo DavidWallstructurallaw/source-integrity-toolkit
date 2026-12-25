@@ -593,6 +593,18 @@
       ],
       "verification": "Linux CPython 3.13.5: 80 passed in 280.352s (b5.xml); 23 named inputs, 23 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
       "status": "228/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Restore the runtime owner annotation on the unsupported platform slot",
+      "previous": "464a58c690ed2a267003ec5ddc584bf73d7de6bd",
+      "scope": [
+        "P09",
+        "D05"
+      ],
+      "verification": "Hosted run 51852880192 at 72dc38d: six module checks failed after W02 removed the owner prefix. All 48 catalog entries and 19 owners now match by literal inspection. Local uncommitted probe owners.xml blocked on current_unit_path_not_allowed under W11; rerun on committed repairs.",
+      "status": "Only the P09 docstring changed. The Windows file operation remains unavailable. A separate W09 constructor compatibility failure remains."
     }
   ]
 }
