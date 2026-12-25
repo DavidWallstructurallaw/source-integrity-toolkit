@@ -172,3 +172,29 @@ def test_native_profile(monkeypatch, record_testsuite_property):
             assert os.listdir(parent) == []
             profile["result"] = "relative-open+rename+EEXIST+identities"
     record_testsuite_property("P5-W02-linux", json.dumps(profile, sort_keys=True))
+
+
+@contextmanager
+def _capture_root(record, node):
+    """Every profile records a native result or an exercised refusal."""
+    from source_integrity_toolkit import AuditAbort
+    from source_integrity_toolkit.runtime import boundary
+
+    profile = {"node": node}
+    with _private_root(profile) as root:
+        if root is None:
+            assert profile["result"].startswith("rejected-")
+            if sys.platform != "linux":
+                with pytest.raises(AuditAbort) as caught:
+                    boundary._capture_file("/synthetic/in", "/synthetic/out")
+                assert caught.value.reason_code == "execution_failed"
+            else:
+                assert profile["result"] in ("rejected-host", "rejected-ancestor", "rejected-volume")
+            yield None
+        else:
+            path, parent, _ = root
+            assert os.listdir(parent) == []
+            yield path
+            assert os.listdir(parent) == []
+            profile["result"] = "native"
+    record("P5-W04-" + node, json.dumps(profile, sort_keys=True))

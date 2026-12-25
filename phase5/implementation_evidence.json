@@ -228,6 +228,30 @@
         "Validated both syntaxes before platform routing, hostile protocols, zero path probes, global and size equality, monotonic time, fixed cancellation and publication facts. File API still refuses."
       ],
       "status": "Linux development under the owner-approved W02 split. Windows 11 target outstanding. Hosted run 51836924625 is for the previous checkpoint only."
+    },
+    {
+      "unit": "P5-W04",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Private Linux regular-file capture",
+      "previous": "8cec98a0c9f6ae6172cae6f316f95228e9570402",
+      "scope": [
+        "P05",
+        "P08",
+        "N01",
+        "N03",
+        "N04",
+        "N07",
+        "N14",
+        "D05"
+      ],
+      "host": "Linux 6.18.64 x86_64, CPython 3.13.5, glibc 2.41, private 0700 directory on tmpfs",
+      "verification": [
+        "Initial socket fixture failed with EPERM during AF_UNIX construction (w04-socket-setup-failed.xml). Replaced the fixture with a real filesystem socket inode, no listener. Focused retry passed.",
+        "N01/N03/N04/N07: 15 passed (w04.xml); 48-module stage 4 inspection passed.",
+        "0, 1, 255, 256, 257 (short reads), 16777215, 16777216 and 16777217 bytes. Last case stopped before any data read. Links, FIFO, directory, socket, synthetic device type and writable ancestor never reached data open.",
+        "Observed replacements and mutations rejected. 30 operation sites x failure, cancellation and deadline: 90 injections, same source bytes, no residual output and every acquired fd closed. Close errors injected after actual release."
+      ],
+      "status": "Linux development only. File API and CLI audit remain closed. Native Windows 11 x64 NTFS, matching-candidate W02 evidence and W05 are pending. No final platform acceptance."
     }
   ]
 }

@@ -79,3 +79,22 @@ def test_bad_abi_or_missing_symbol(monkeypatch, fault):
         monkeypatch.setattr(ctypes, "sizeof" if fault == "size" else "alignment", lambda _: 1)
     assert linux._can_bind_rename() is False
     assert calls == ([None] if _linux_abi() and fault in ("symbol", "loader") else [])
+
+
+def test_missing_linux_binding_prevents_any_open(monkeypatch):
+    from source_integrity_toolkit import AuditAbort
+    from source_integrity_toolkit.runtime import boundary
+
+    calls = []
+
+    def attempted(*args, **kwargs):
+        calls.append(True)
+        raise AssertionError("file access")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(linux, "_can_bind_rename", lambda: False)
+        patch.setattr(os, "open", attempted)
+        with pytest.raises(AuditAbort) as caught:
+            boundary._capture_file("/synthetic/in", "/synthetic/out")
+    assert caught.value.reason_code == "execution_failed"
+    assert not calls

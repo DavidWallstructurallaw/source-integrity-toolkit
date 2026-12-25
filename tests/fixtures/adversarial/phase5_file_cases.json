@@ -43,5 +43,11 @@
     "C:\\COM¹.txt",
     "C:\\prn    .txt",
     "/a/b:stream"
-  ]
+  ],
+  "capture": {
+    "sizes": [0, 1, 255, 256, 257, 16777215, 16777216, 16777217],
+    "non_regular": ["leaf-link", "directory", "fifo", "socket", "device"],
+    "parents": ["first-link", "nested-link", "writable"],
+    "changes": ["swap-before-open", "swap-after-read", "swap-parent", "rewrite", "shrink", "grow"]
+  }
 }

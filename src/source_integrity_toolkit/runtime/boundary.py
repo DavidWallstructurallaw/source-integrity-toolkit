@@ -1372,3 +1372,23 @@ def _begin_file(source, destination, options=None):
     except Exception:
         error = _file_failure("not_completed", "not_published")
     raise error from None
+
+
+def _capture_file(source, destination, options=None):
+    """Internal only: keep the job in admission and preserve the same ledger."""
+    request, budget = _begin_file(source, destination, options)
+    try:
+        if request.source.anchor != "/":
+            budget.fail()
+        from ..io import platform_linux
+
+        raw = platform_linux._capture_linux(request.source.components, _CapturePort(budget))
+        budget.check()
+        return request, raw, budget
+    except (_PreparationAborted, _AnalysisAborted, _AuditCancelled) as cause:
+        error = _file_abort(cause, "not_published")
+    except KeyboardInterrupt:
+        error = _file_cancelled(budget.input_state, "not_published")
+    except Exception:
+        error = _file_failure(budget.input_state, "not_published")
+    raise error from None
