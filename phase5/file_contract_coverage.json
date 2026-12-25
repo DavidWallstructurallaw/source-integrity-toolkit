@@ -1,7 +1,7 @@
 {
   "format": "sit-phase5-file-coverage/1",
-  "unit": "P5-W01",
-  "status": "pending",
+  "unit": "P5-W11",
+  "status": "development_evidence_pending_final_run",
   "purpose": "Review index only. No runtime, authorization, collection, expected-value or activation input. P5-W11 binds observations; P5-W12 checks the actual final candidate.",
   "baseline": {
     "commit": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
@@ -90,7 +90,7 @@
       "denials": "P4records#/w09c_findings_repair"
     },
     "planned_tests": "N identifiers map to plan section 4, not executed tests. Normalization refers to the unchanged component checks; full realization needs separate evidence.",
-    "current": "Every pending item has no P5 observation. No prior result, negative control, unavailable platform, conditional result or release deferral earns P5 execution credit."
+    "current": "Per-batch records refer to Linux development runs only. API and CLI use separate new destinations, default digest off, exit 0, exact same complete pair. Source and pair hashes are keyed by exact constructor input. Unassessed or conditional items earn no credit. Final candidate evidence is external."
   },
   "planned_tests": {
     "N01": "tests/security/test_native_capabilities.py",
@@ -113,8 +113,7 @@
     "profiles": [
       "Linux 64-bit glibc local RENAME_NOREPLACE / CPython 3.11",
       "Linux 64-bit glibc local RENAME_NOREPLACE / CPython 3.13",
-      "Windows 11 64-bit local NTFS / CPython 3.11",
-      "Windows 11 64-bit local NTFS / CPython 3.13"
+      "Windows Server 2025 / both minors: file refusal and portable checks only"
     ],
     "per_observation": [
       "checkpoint and source identity",
@@ -132,7 +131,7 @@
     "controls": "Each output negative starts from a conforming observation and changes just one property. Every input delta runs both distinct inputs. Record eligible reuse by exact bytes, options, profile, candidate, entry and unmodified path within one test process only.",
     "comparison": "Match all roots and references, exact JSON J plus LF, independently decoded Markdown and scope. Only source mode, raw digest and directly related qualifications may differ on equivalent completed inputs. Record genuine stop differences independently.",
     "separation": "Report constructor names, distinct bytes, calls, assertions and original hero outcomes separately. Include failures and untriggered conditions. Leave self-referential candidate run identities to external records.",
-    "release": "Release clauses including SIT-VG026 remain deferred. No Windows Server substitution for Windows 11. No original hero completion, platform claim or publication inferred."
+    "release": "No Windows file support. Final on-candidate checks and independent release approval outstanding."
   },
   "counts": {
     "fields": 57,
@@ -162,8 +161,53 @@
       "source": "examples::INV_ROWS",
       "expected_rows": 20,
       "cumulative_rows": 20,
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        {
+          "run": "b1.xml",
+          "xml_sha256": "b2ecde533da9b6b7bd1a1876bf0f8ac3b40f2b1490cf6280424ed5204de423f0",
+          "seconds": 38.059,
+          "native": {
+            "api_calls": 5,
+            "cases": {
+              "minimal": "e490c6a6f2ab19a0adccff170e464b3c682e7b3202ac01dd316737201bb18450",
+              "shared": "c0c474ec605db3ff608356a3ca5eaa27c04ab82449514558451936525374d6d4",
+              "unassigned": "bda63ea0f987ce379cf2bd96149c7497e21d072783863df2eb63452f268d9280",
+              "unresolved": "d74899f17ee1756bd728d209c70733f2b89ad1d0a44b7da90f320c4b0bd60249",
+              "versions": "af8d649e54a5a3c318029f7f85a63a26f7003a2122b351d54c3bd0f0f9084929"
+            },
+            "cli_calls": 5,
+            "closed": 4,
+            "digest": false,
+            "filesystem": "tmpfs",
+            "libc": "glibc 2.41",
+            "pairs": {
+              "af8d649e54a5a3c318029f7f85a63a26f7003a2122b351d54c3bd0f0f9084929": [
+                "204280e0de7e5dad7a9eec570bf1267b7cb498c4b6a178a3ffac771c811af2c6",
+                "84527b57766e15ac58a9643a7093ac552e58f9f899f617da8257441b28c246e8"
+              ],
+              "bda63ea0f987ce379cf2bd96149c7497e21d072783863df2eb63452f268d9280": [
+                "2dfd3972b7bf73fa47fade6e54ba70d310edab00b9cc476fea1b28324f7b066b",
+                "1d88d4172230d3a63b3f9779f314296dbc04d410871347e7e4412bd731a85803"
+              ],
+              "c0c474ec605db3ff608356a3ca5eaa27c04ab82449514558451936525374d6d4": [
+                "55f51873fddb1fdeef43eda8df2cd0ca99783bbb00d6473ffdf96092f8e54512",
+                "4db71dee6e07f99e6b0058e35c8b2dc5874f24d80f0bae8d5b094e37a8337b68"
+              ],
+              "d74899f17ee1756bd728d209c70733f2b89ad1d0a44b7da90f320c4b0bd60249": [
+                "eed861dfd55b3f770c641ab5a322dc44fd2e5fda91a3430f017a4fdb0120059e",
+                "530f33f9911771e9c778034c94e74fa6add2911352754abc9c9513f212784483"
+              ],
+              "e490c6a6f2ab19a0adccff170e464b3c682e7b3202ac01dd316737201bb18450": [
+                "061708a2f54816b5b4a5e67135f7624e11d5a4f038f7706dd1fe28706b231f21",
+                "6049cf64029abe0c148a3a5bc1f7f3671920716196f12d1db89a76dd070ad490"
+              ]
+            },
+            "protected": true,
+            "removed": true
+          }
+        }
+      ]
     },
     {
       "batch": "B2",
@@ -216,8 +260,11 @@
       "rendering": "P4#/field_obligations/0/rendering",
       "case": "versions",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF001-P]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF001-N",
@@ -236,8 +283,11 @@
       "rendering": "P4#/field_obligations/1/rendering",
       "case": "versions",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF001-N]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF001-M",
@@ -256,8 +306,11 @@
       "rendering": "P4#/field_obligations/2/rendering",
       "case": "minimal",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF001-M]",
+        "B1:minimal"
+      ]
     },
     {
       "test_id": "SIT-VF001-B",
@@ -276,8 +329,11 @@
       "rendering": "P4#/field_obligations/3/rendering",
       "case": "shared",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF001-B]",
+        "B1:shared"
+      ]
     },
     {
       "test_id": "SIT-VF002-P",
@@ -296,8 +352,11 @@
       "rendering": "P4#/field_obligations/4/rendering",
       "case": "unresolved",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF002-P]",
+        "B1:unresolved"
+      ]
     },
     {
       "test_id": "SIT-VF002-N",
@@ -316,8 +375,11 @@
       "rendering": "P4#/field_obligations/5/rendering",
       "case": "versions",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF002-N]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF002-M",
@@ -336,8 +398,11 @@
       "rendering": "P4#/field_obligations/6/rendering",
       "case": "minimal",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF002-M]",
+        "B1:minimal"
+      ]
     },
     {
       "test_id": "SIT-VF002-B",
@@ -356,8 +421,11 @@
       "rendering": "P4#/field_obligations/7/rendering",
       "case": "unresolved",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF002-B]",
+        "B1:unresolved"
+      ]
     },
     {
       "test_id": "SIT-VF003-P",
@@ -376,8 +444,11 @@
       "rendering": "P4#/field_obligations/8/rendering",
       "case": "versions",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF003-P]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF003-N",
@@ -396,8 +467,11 @@
       "rendering": "P4#/field_obligations/9/rendering",
       "case": "versions",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF003-N]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF003-M",
@@ -416,8 +490,11 @@
       "rendering": "P4#/field_obligations/10/rendering",
       "case": "unassigned",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF003-M]",
+        "B1:unassigned"
+      ]
     },
     {
       "test_id": "SIT-VF003-B",
@@ -436,8 +513,11 @@
       "rendering": "P4#/field_obligations/11/rendering",
       "case": "versions",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF003-B]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF004-P",
@@ -456,8 +536,11 @@
       "rendering": "P4#/field_obligations/12/rendering",
       "case": "versions",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF004-P]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF004-N",
@@ -476,8 +559,11 @@
       "rendering": "P4#/field_obligations/13/rendering",
       "case": "versions",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF004-N]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF004-M",
@@ -496,8 +582,11 @@
       "rendering": "P4#/field_obligations/14/rendering",
       "case": "unresolved",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF004-M]",
+        "B1:unresolved"
+      ]
     },
     {
       "test_id": "SIT-VF004-B",
@@ -516,8 +605,11 @@
       "rendering": "P4#/field_obligations/15/rendering",
       "case": "shared",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF004-B]",
+        "B1:shared"
+      ]
     },
     {
       "test_id": "SIT-VF005-P",
@@ -536,8 +628,11 @@
       "rendering": "P4#/field_obligations/16/rendering",
       "case": "unassigned",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF005-P]",
+        "B1:unassigned"
+      ]
     },
     {
       "test_id": "SIT-VF005-N",
@@ -556,8 +651,11 @@
       "rendering": "P4#/field_obligations/17/rendering",
       "case": "versions",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF005-N]",
+        "B1:versions"
+      ]
     },
     {
       "test_id": "SIT-VF005-M",
@@ -576,8 +674,11 @@
       "rendering": "P4#/field_obligations/18/rendering",
       "case": "minimal",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF005-M]",
+        "B1:minimal"
+      ]
     },
     {
       "test_id": "SIT-VF005-B",
@@ -596,8 +697,11 @@
       "rendering": "P4#/field_obligations/19/rendering",
       "case": "shared",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b1_field[SIT-VF005-B]",
+        "B1:shared"
+      ]
     },
     {
       "test_id": "SIT-VF006-P",

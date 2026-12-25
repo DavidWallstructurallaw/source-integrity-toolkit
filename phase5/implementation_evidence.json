@@ -527,6 +527,20 @@
       ],
       "verification": "28 CLI and guard tests passed locally (cli.xml). Three clean installations matched Python and CLI bytes, normal 0 and target conflict 4 (install10smoke.log). Real processes exercised 0/2/3/4/64, injected cancellation 130, plus terminal fault. 48 modules passed.",
       "status": "Linux Python and CLI preview functional. W11 and W12 still require separate evidence."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B1 (20/228)",
+      "previous": "72dc38d60dca850cdab3bd641f7f982050c050f0",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "sample": "bench11.log: minimal, rejected, long whitespace, negative control; API and CLI 0/2/2/0, 47,372 KiB peak RSS each side; largest pair across both entries 1,142,566 bytes; negative sample 2.834s API, 3.781s CLI. Three clean installations already exercised at W10. Preserve 2400s combined budget.",
+      "verification": "Linux CPython 3.13.5: 20 passed in 38.059s (b1.xml); 5 named inputs, 5 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "20/228 Linux development observations, not final candidate credit."
     }
   ]
 }
