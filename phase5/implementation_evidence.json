@@ -580,6 +580,19 @@
       ],
       "verification": "Linux CPython 3.13.5: 52 passed in 264.883s (b4.xml); 24 named inputs, 24 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
       "status": "148/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B5 (228/228)",
+      "previous": "2002932c917907486084bf4fef7b0f23ab751ad3",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "verification": "Linux CPython 3.13.5: 80 passed in 280.352s (b5.xml); 23 named inputs, 23 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "228/228 Linux development observations, not final candidate credit."
     }
   ]
 }
