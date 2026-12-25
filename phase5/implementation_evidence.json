@@ -321,6 +321,20 @@
       ],
       "verification": "CPython 3.13.5 Linux x86_64: N01 + N04 15 passed (win-probe.xml), Linux native transaction passed, Windows platform refused; 48-module guard passed.",
       "status": "Require P5-W02-windows workstation-native with qualified=true and Linux native result on the exact same SHA. Server component observation never substitutes. W05 held."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Bound test disposal to confirmed FILE_CREATED handles",
+      "previous": "e6966eec16315a50d849479680ef23d917ae3fec",
+      "scope": [
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "reason": "Source review found an oversized four-byte backing value for the one-byte FILE_DISPOSITION_INFO flag. No assertion of a kernel failure. Track newly created handles separately and refuse unowned cleanup before any syscall.",
+      "verification": "16 N01/N04 nodes passed locally on Linux (disposition.xml), including the unowned handle negative control. 48 modules passed. Earlier candidate run 51843298306 is separate.",
+      "status": "Awaiting Windows native evidence. Workstation and cloud qualification remain external gates."
     }
   ]
 }

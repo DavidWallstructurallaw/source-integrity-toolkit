@@ -270,6 +270,7 @@ class _WindowsProbe:
          self.User, self.Acl, self.Ace) = layouts
         self.receipt = receipt
         self.acquired = self.closed = self.allocated = self.freed = 0
+        self.created = set()
 
     def _close(self, handle):
         _require_native(self.kernel.CloseHandle(handle), "CloseHandle")
@@ -382,8 +383,10 @@ class _WindowsProbe:
         _require_native(status == 0, "NtCreateFile", status)
         self._keep(stack, out)
         if create:
-            # Only a freshly created object may be scheduled for deletion.
-            assert iosb.information == 2
+            # Both the kernel result and its action must certify creation.
+            _require_native(not iosb.status_or_pointer and iosb.information == 2,
+                            "unconfirmed creation", int(iosb.information))
+            self.created.add(out.value)
             stack.callback(self._dispose, out)
         else:
             assert iosb.information == 1
@@ -417,7 +420,10 @@ class _WindowsProbe:
     def _dispose(self, handle):
         # FILE_DISPOSITION_INFO.DeleteFile = TRUE. The handle identifies only
         # an empty directory created by this probe, even after a rename.
-        delete = ctypes.c_int32(1)
+        if handle.value not in self.created:
+            raise AssertionError("unowned directory")
+        self.created.remove(handle.value)
+        delete = ctypes.c_ubyte(1)  # FILE_DISPOSITION_INFO.BOOLEAN, not BOOL
         _require_native(self.kernel.SetFileInformationByHandle(handle, 4, _ref(delete),
                                                                ctypes.sizeof(delete)), "dispose")
         self.receipt["disposed"] += 1
@@ -475,7 +481,7 @@ class _WindowsProbe:
             assert selected("target") == src_id and selected("other") == other_id
             self.receipt["identities_preserved"] = True
         assert self.acquired == self.closed and self.allocated == self.freed
-        assert self.receipt["disposed"] == 4
+        assert not self.created and self.receipt["disposed"] == 4
         self.receipt.update(handles_closed=self.closed, allocations_freed=self.freed)
 
 
@@ -515,3 +521,17 @@ def test_windows_native_profile(monkeypatch, record_testsuite_property):
                 assert not windows._can_bind_windows()
                 receipt["result"] = "server-component-only"
     record_testsuite_property("P5-W02-windows", json.dumps(receipt, sort_keys=True))
+
+
+def test_disposition_rejects_unowned_handles():
+    # No kernel object, platform simulation or OS operation: refusal must
+    # precede even access to SetFileInformationByHandle.
+    from source_integrity_toolkit.io import platform_windows as windows
+
+    if ctypes.sizeof(_P) == 8:
+        probe = _WindowsProbe((None, None, None, windows._layout()), {"disposed": 0})
+        with pytest.raises(AssertionError, match="unowned directory"):
+            probe._dispose(_P(77))
+        assert not probe.created and probe.receipt["disposed"] == 0
+    else:
+        assert windows._layout() is None and not windows._can_bind_windows()

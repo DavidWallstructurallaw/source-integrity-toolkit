@@ -299,3 +299,13 @@ used only on handles owned by this empty-directory probe. Disposals, closes
 and LocalFree calls are checked. No SID or home name belongs in receipts.
 Server AMD64 runs this component with product eligibility false. Only
 workstation-native evidence on Windows 11 x64 can satisfy the Windows gate.
+
+### Empty-directory cleanup review
+
+[FILE_DISPOSITION_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_disposition_info)
+contains one BOOLEAN, a single byte per the
+[Windows type definitions](https://learn.microsoft.com/en-us/windows/win32/winprog/windows-data-types).
+N04 passes exactly that length and consumes an ownership record before the
+attempt. The record is added only for successful FILE_CREATE with confirmed
+FILE_CREATED. Ordinary ancestor, token and verification handles are ineligible.
+A failed close or disposition fails the observation; no path-based retry.
