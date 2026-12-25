@@ -430,6 +430,21 @@
       ],
       "verification": "26 tests passed locally on Linux 3.13.5 including real transactions, drive syntax and no-effect controls (denial.xml); 48 modules passed.",
       "status": "W05 refusal checkpoint under the Linux-only amendment. Public file API and CLI still closed."
+    },
+    {
+      "unit": "P5-W06",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Render verified Linux file bytes with one audit ledger and optional raw digest",
+      "previous": "0c95544b9436e9c8e2b0e9817c0e45dae1f1f591",
+      "scope": [
+        "P05",
+        "P06",
+        "P07",
+        "N08",
+        "D05"
+      ],
+      "verification": "51 passed on Linux CPython 3.13.5 (file-report.xml), including actual finite dossier, memory regression, independent JSON/Markdown and schema checks, whitespace-sensitive digest, rejected UTF-8, duplicate keys, depth and retained IDs; 48 modules passed.",
+      "status": "Private file reports only; staging and publication still gated."
     }
   ]
 }

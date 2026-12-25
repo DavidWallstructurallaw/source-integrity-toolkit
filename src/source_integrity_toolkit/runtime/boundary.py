@@ -1191,7 +1191,7 @@ def _complete_report(document, port):
     return report
 
 
-def _stopped_report(budget, cause, prepared):
+def _stopped_report(budget, cause, prepared, *, file_identity=None):
     """Attempt one charged diagnostic, or spend the existing emergency reserve.
 
     A failed assembly or encoder is terminal. It cannot restart report work or
@@ -1203,7 +1203,8 @@ def _stopped_report(budget, cause, prepared):
                 finalizer = budget.begin_diagnostic_finalization()
                 port = budget.begin_report_encoding(finalizer)
                 retained = prepared if budget.input_state == 'accepted' else None
-                document = _assemble_diagnostic(cause, port, prepared=retained)
+                document = _assemble_diagnostic(cause, port, prepared=retained,
+                                                file_identity=file_identity)
                 return _complete_report(document, port)
             except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled):
                 raise
@@ -1397,3 +1398,39 @@ def _capture_file(source, destination, options=None):
     except Exception:
         error = _file_failure(budget.input_state, "not_published")
     raise error from None
+
+
+def _render_file(source, destination, options=None):
+    """Keep the verified octets, analysis and both encodings on one ledger."""
+    request, raw, budget = _capture_file(source, destination, options)
+    prepared = None
+    identity = None
+    try:
+        try:
+            digest = None
+            if request.digest:
+                import hashlib
+
+                _byte_work(budget, len(raw), 4)
+                digest = hashlib.sha256(raw).hexdigest()
+                budget.check()
+            identity = (digest,)
+            prepared = _admit(raw, supplied_utf8=True, budget=budget)
+            plan = _plan_analysis(prepared, budget)
+            budget.record_input_acceptance()
+            outcome, finalizer = _complete_analysis(prepared, plan, budget)
+            port = budget.begin_report_encoding(finalizer)
+            document = _assemble_selected_report(outcome, port, reserve_witnesses=True,
+                                                 file_identity=identity)
+            report = _complete_report(document, port)
+        except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled):
+            raise
+        except KeyboardInterrupt:
+            budget.cancel()
+        except Exception:
+            budget.fail()
+    except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled) as cause:
+        if identity is None or type(cause) is _AuditCancelled:
+            raise _file_abort(cause, "not_published") from None
+        report = _stopped_report(budget, cause, prepared, file_identity=identity)
+    return request, report, budget
