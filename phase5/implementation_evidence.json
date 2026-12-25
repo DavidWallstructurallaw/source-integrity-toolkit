@@ -252,6 +252,62 @@
         "Observed replacements and mutations rejected. 30 operation sites x failure, cancellation and deadline: 90 injections, same source bytes, no residual output and every acquired fd closed. Close errors injected after actual release."
       ],
       "status": "Linux development only. File API and CLI audit remain closed. Native Windows 11 x64 NTFS, matching-candidate W02 evidence and W05 are pending. No final platform acceptance."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Fixed Windows ABI declarations and independent workstation gate",
+      "previous": "348f4c55f487e9e6efc850128a19b3a7b14631eb",
+      "scope": [
+        "P09",
+        "N01",
+        "D02",
+        "D05"
+      ],
+      "prior_hosted": {
+        "run": 51838122227,
+        "attempt": 1,
+        "head": "348f4c55f487e9e6efc850128a19b3a7b14631eb",
+        "status": "4/4 successful, 10552 tests plus 572 successful subtest events each; verified four artifact digests, XML identities/order, six inventories and installation receipts per job.",
+        "columns": "OS, CPython, contract seconds, other seconds, suite elapsed seconds, remaining seconds (rounded)",
+        "jobs": [
+          [
+            "ubuntu-24.04",
+            "3.11",
+            1049.387,
+            1260.979,
+            1261.402,
+            1138.598
+          ],
+          [
+            "ubuntu-24.04",
+            "3.13",
+            614.465,
+            739.959,
+            740.294,
+            1659.706
+          ],
+          [
+            "windows-2025",
+            "3.11",
+            1538.966,
+            1553.386,
+            1553.937,
+            846.063
+          ],
+          [
+            "windows-2025",
+            "3.13",
+            1502.767,
+            1543.083,
+            1543.767,
+            856.233
+          ]
+        ],
+        "native": "Both Ubuntu jobs on ext4: rename, EEXIST and 90 fault injections each. Both Server jobs rejected Linux profile. No workstation receipt."
+      },
+      "verification": "CPython 3.13.5 Linux x86_64: N01 and existing no-native-loading tests, 14 passed (win-binding.xml); W04 activation guard: 48 modules passed.",
+      "status": "Pending controlled Windows transaction and matching Linux receipt. These checks do not qualify Windows 11."
     }
   ]
 }

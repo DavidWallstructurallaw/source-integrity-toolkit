@@ -222,3 +222,65 @@ identity, then -1/EEXIST and both identities unchanged. Other statuses fail.
 Directory FDs belong to the test and are closed once in reverse acquisition
 order, with EBADF checks. Cleanup removes only synthetic empty directories.
 No transaction, user path or library object is exposed by the product.
+
+## W02 Windows bindings, 2026-12-25 Pacific
+
+The Windows follow-up retains W02 ownership and W04 activation. P09 checks
+availability only. It does not perform a transaction or hand out pointers.
+The production gate requires Windows NT 10.0, build >= 22000, workstation
+product type 1 and a 64-bit interpreter. This predicate alone proves neither
+the CPU architecture nor volume type. Qualification requires a native AMD64
+receipt for the machine and interpreter plus independent NTFS evidence.
+Windows Server can exercise the binding component and must fail the target
+gate, irrespective of matching build numbers. W05 remains closed.
+
+### ABI and ownership
+
+Three literal WinDLL loads use the system32 search flag (0x800) and private
+last-error capture. No caller names, callbacks or user buffers. LLP64:
+P = opaque pointer or handle (8 bytes, alignment 8), * = pointer of the same
+width, U = unsigned 32-bit, I = signed 32-bit, B = 32-bit BOOL, W = 16-bit
+UTF-16 code unit; scalar alignments equal widths. All lengths in bytes
+except the two kernel32 wide output buffer capacities and path result in
+code units. No variable caller-supplied length is used. The W01 table is a
+ceiling; no read/write/flush symbols are needed for W02.
+
+| System library and symbol | Result (arguments) | Status, storage and lifetime |
+| --- | --- | --- |
+| ntdll NtCreateFile | I(P*,U,OBJECT_ATTRIBUTES*,IO_STATUS_BLOCK*,I64*,U,U,U,U,P,U) | Require synchronous success 0 and expected action. Close returned real handle. No EA or allocation size. |
+| kernel32 GetCurrentProcess | P() | Borrowed pseudo-handle, never close. |
+| kernel32 GetCurrentThread | P() | Borrowed pseudo-handle, never close. |
+| kernel32 GetFileType | U(P) | Accept disk (1) only. |
+| kernel32 GetFileInformationByHandle | B(P,FILE_INFO*) | Require nonzero; caller holds struct. |
+| kernel32 GetVolumeInformationByHandleW | B(P,W*,U,U*,U*,U*,W*,U) | Require nonzero, NTFS and persistent ACLs. |
+| kernel32 GetFinalPathNameByHandleW | U(P,W*,U,U) | Caller buffer; require positive bounded length and local volume GUID. |
+| kernel32 SetFileInformationByHandle | B(P,I,P,U) | Test only: FileRenameInfo, zero flags; nonzero means committed, collision must be separately identified. |
+| kernel32 CloseHandle | B(P) | Once per real handle; nonzero required. |
+| kernel32 LocalFree | P(P) | NULL means released; once per returned allocation. |
+| advapi32 OpenProcessToken | B(P,U,P*) | Require success with TOKEN_QUERY; close. |
+| advapi32 OpenThreadToken | B(P,U,B,P*) | Only ERROR_NO_TOKEN (1008) accepted; close any token returned and reject impersonation. |
+| advapi32 GetTokenInformation | B(P,I,P,U,U*) | TokenUser sizing with ERROR_INSUFFICIENT_BUFFER (122); caller retains buffer and bounds-checks SID. |
+| advapi32 GetSecurityInfo | U(P,I,U,P*,P*,P*,P*,P*) | Zero means success. Owner and DACL borrow from returned descriptor until LocalFree. |
+| advapi32 GetSecurityDescriptorControl | B(P,W*,U*) | Require nonzero, revision 1, protected DACL present. |
+| advapi32 ConvertStringSecurityDescriptorToSecurityDescriptorW | B(W*,U,P*,U*) | Require nonzero, revision 1. LocalFree descriptor after use. |
+| advapi32 ConvertSidToStringSidW | B(P,P*) | Require nonzero. LocalFree string after private descriptor conversion. |
+| advapi32 EqualSid | B(P,P) | Nonzero equality of two validated, still-live SIDs. |
+| advapi32 IsValidSid | B(P) | Nonzero required. |
+| advapi32 GetLengthSid | U(P) | Validate against live container before use. |
+| advapi32 GetAclInformation | B(P,P,U,I) | Caller ACL_SIZE_INFORMATION; require success and exactly one ACE. |
+| advapi32 GetAce | B(P,U,P*) | Nonzero; borrowed pointer, contained in live ACL. |
+| advapi32 IsValidAcl | B(P) | Nonzero required. |
+| advapi32 IsValidSecurityDescriptor | B(P) | Nonzero required. |
+
+Checked structure size/alignment and offsets: UNICODE_STRING 16/8 (0,2,8);
+OBJECT_ATTRIBUTES 48/8 (0,8,16,24,32,40); IO_STATUS_BLOCK 16/8 (0,8);
+FILE_RENAME_INFO 24/8 (0,8,16,20; inline name); BY_HANDLE_FILE_INFORMATION
+52/4 (volume 28, index 44/48); TOKEN_USER 16/8 (0,8); ACL_SIZE_INFORMATION
+12/4 (0,4,8); ACCESS_ALLOWED_ACE 12/4 (mask 4, SID 8). COUNTED_STRING
+length excludes its terminator; its maximum includes it. Rename length
+excludes the extra zero word. No pointer or host identity enters evidence.
+
+References: [NtCreateFile](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile),
+[FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info),
+[GetSecurityInfo](https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo)
+and architecture §22. Declarations require real runtime evidence.
