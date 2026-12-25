@@ -163,3 +163,119 @@ def test_restrictive_umask_never_writes(monkeypatch, record_testsuite_property):
         residue.chmod(0o700)
         assert not list(residue.iterdir())
         residue.rmdir()
+
+
+def _remove_pair(path):
+    for name in ("report.json", "report.md"):
+        (path / name).unlink()
+    path.rmdir()
+
+
+@pytest.mark.parametrize("kind", ["new", "exists", "alias", "race", "lost", "cancel", "close", "stopped"])
+def test_commit_facts(kind, monkeypatch, record_testsuite_property):
+    from source_integrity_toolkit import AuditAbort, AuditCancelled
+    from source_integrity_toolkit.io import platform_linux as linux
+
+    with _root(record_testsuite_property, "commit-" + kind) as root:
+        if root is None:
+            return
+        path = root / "input"
+        path.write_bytes(b"{}")
+        dest = path if kind == "alias" else root / "result"
+        if kind == "exists":
+            dest.mkdir()
+        commit = linux._rename_once
+        calls = []
+
+        def intercept(stage, target, port):
+            calls.append(True)
+            if kind == "race":
+                dest.mkdir()
+            elif kind == "stopped":
+                raise KeyboardInterrupt()
+            commit(stage, target, port)
+            if kind == "cancel":
+                raise KeyboardInterrupt()
+            if kind == "close":
+                raise OSError("private-after")
+            if kind == "lost":
+                stage.publication = "unknown"
+                raise OSError("lost-reply")
+
+        monkeypatch.setattr(linux, "_rename_once", intercept)
+        try:
+            args = str(path), str(dest)
+            if kind == "new":
+                doc, state, code = boundary._file_transaction(*args)
+                assert (state, code) == ("published", 2)
+                assert (dest / "report.json").read_bytes() == doc.to_json_bytes()
+                assert (dest / "report.md").read_bytes() == doc.to_markdown_bytes()
+            else:
+                with pytest.raises(AuditCancelled if kind in ("cancel", "stopped") else AuditAbort) as failure:
+                    boundary._file_transaction(*args)
+                error = failure.value
+                assert error.publication_state == {"lost": "unknown", "cancel": "published",
+                                                    "close": "published"}.get(kind, "not_published")
+                assert error.input_validation_state == "rejected"
+                assert error.__context__ is error.__cause__ is None
+                if kind not in ("cancel", "stopped"):
+                    assert error.reason_code == "execution_failed"
+            assert len(calls) == int(kind not in ("exists", "alias"))
+            assert not list(root.glob(".sit-stage-*"))
+            assert path.read_bytes() == b"{}"
+            if kind in ("new", "lost", "cancel", "close"):
+                assert {item.name for item in dest.iterdir()} == {"report.json", "report.md"}
+            if kind in ("race", "exists"):
+                assert not list(dest.iterdir())
+            if kind == "stopped":
+                assert not dest.exists()
+        finally:
+            path.unlink()
+            if dest.is_dir():
+                if (dest / "report.json").exists():
+                    _remove_pair(dest)
+                else:
+                    dest.rmdir()
+
+
+def test_two_competing_publishers(monkeypatch, record_testsuite_property):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from source_integrity_toolkit import AuditAbort
+    from source_integrity_toolkit.io import platform_linux as linux
+
+    with _root(record_testsuite_property, "concurrent-commit") as root:
+        if root is None:
+            return
+        paths = root / "a", root / "b"
+        dest = root / "result"
+        sync = Barrier(2, timeout=10)
+        commit = linux._rename_once
+
+        def together(*args):
+            sync.wait()
+            commit(*args)
+
+        def publish(path):
+            try:
+                return boundary._file_transaction(str(path), str(dest), {"raw_file_digest": True})
+            except AuditAbort as error:
+                assert error.reason_code == "execution_failed" and error.publication_state == "not_published"
+                return None
+
+        monkeypatch.setattr(linux, "_rename_once", together)
+        try:
+            for path in paths:
+                path.write_bytes(path.name.encode())
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(publish, paths))
+            (report, state, code), = [result for result in results if result is not None]
+            assert (state, code) == ("published", 2)
+            assert (dest / "report.json").read_bytes() == report.to_json_bytes()
+            assert (dest / "report.md").read_bytes() == report.to_markdown_bytes()
+            assert not list(root.glob(".sit-stage-*"))
+        finally:
+            for path in paths:
+                path.unlink()
+            if dest.exists():
+                _remove_pair(dest)

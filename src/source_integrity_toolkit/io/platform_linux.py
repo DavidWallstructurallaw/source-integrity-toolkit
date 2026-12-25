@@ -371,3 +371,27 @@ def _discard(stage):
     current = os.stat(stage.name, dir_fd=stage.parent, follow_symlinks=False)
     if (current.st_dev, current.st_ino) == stage.identity:
         os.rmdir(stage.name, dir_fd=stage.parent)
+
+
+def _rename_once(stage, target, port):
+    """Rename relative to one retained parent. Never infer a lost response."""
+    import ctypes
+
+    port.charge(6 + (4 * len(target) + 255) // 256)
+    src, dst = stage.name.encode("ascii"), target.encode("utf-8", "strict")
+    port.before()
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.renameat2.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
+                               ctypes.c_char_p, ctypes.c_uint)
+    libc.renameat2.restype = ctypes.c_int
+    port.check()
+    port.before()
+    stage.publication = "unknown"
+    result = libc.renameat2(stage.parent, src, stage.parent, dst, 1)
+    if result == 0:
+        stage.publication = "published"
+    else:
+        if result == -1 and ctypes.get_errno() > 0:
+            stage.publication = "not_published"
+        port.fail()
+    port.check()

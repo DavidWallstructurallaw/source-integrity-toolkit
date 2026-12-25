@@ -1434,3 +1434,27 @@ def _render_file(source, destination, options=None):
             raise _file_abort(cause, "not_published") from None
         report = _stopped_report(budget, cause, prepared, file_identity=identity)
     return request, report, budget
+
+
+def _file_transaction(source, destination, options=None):
+    """One fully rendered document, one directory commit, no fallback."""
+    from ..io.output_directory import _Stage
+    from ..io.publication import _publish
+    from .resources import _OutputPort
+
+    request, report, budget = _render_file(source, destination, options)
+    state = budget.input_state
+    stage = _Stage()
+    try:
+        if report.run["processing_state"] == "failed":
+            return report, "not_published", 4
+        code = {"completed": 0, "rejected": 2, "interrupted": 3}[report.run["processing_state"]]
+        _publish(stage, request.destination.components, report, _OutputPort(budget))
+        return report, stage.publication, code
+    except (_AuditCancelled, KeyboardInterrupt):
+        error = _file_cancelled(state, stage.publication)
+    except (_AnalysisAborted, _PreparationAborted, _ReportAborted) as cause:
+        error = _file_abort(budget._report_delivery_cause or cause, stage.publication)
+    except Exception:
+        error = _file_failure(state, stage.publication)
+    raise error from None
