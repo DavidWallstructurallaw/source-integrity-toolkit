@@ -618,6 +618,21 @@
       ],
       "verification": "Run 51852880192: test_two_encoders_share_one_ledger_and_keep_distinct_byte_counts correctly required the frozen diagnostic. Restore P02 byte-for-byte to the accepted baseline and the original anchored T11 assertion. That encoder test and test_public_direct_report_construction_cannot_fabricate_an_audit both pass (2/2).",
       "status": "Defer the cosmetic message update: direct construction still mentions audit_bundle only. audit_file returns the sealed document via AuditReportSummary. Neither frozen tests nor quotas changed."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Reconcile the Linux registry, denied routes and four original file outcomes",
+      "previous": "8dabb77f20af449ca418f3968dc360d7b3e5e7b4",
+      "scope": [
+        "N11",
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "registry_entry": "Separate clean test tree for registry development; no shared fixture state with batches. Original and finite checks to run again on the actual candidate.",
+      "verification": "Development: 94 passed (92 registry dispositions, two route cases; registry.xml, 491.846 s), then 7 passed for strengthened denial and component controls (routes.xml, 29.474 s). Five passed in original11.xml including four accepted WU9-L11 interruptions, CLI 3 and no directory. R14 not triggered. Checks used the W10 implementation before the two non-behavioral repairs; 63 + 8 subtests passed at 8dabb77 in 89.02 s (repaired.xml) including all seven previously failing nodes.",
+      "status": "Linux development only: 67 field inputs, 74 with registry, 228/228 field IDs. Remaining risks: H7 completion, full-suite time on current candidates, complete receipts on every profile. See D03 for cross-domain scope and non-credit."
     }
   ]
 }

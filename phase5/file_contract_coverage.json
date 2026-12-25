@@ -1,7 +1,7 @@
 {
   "format": "sit-phase5-file-coverage/1",
   "unit": "P5-W11",
-  "status": "development_evidence_pending_final_run",
+  "status": "linux_development_observations_pending_full_candidate",
   "purpose": "Review index only. No runtime, authorization, collection, expected-value or activation input. P5-W11 binds observations; P5-W12 checks the actual final candidate.",
   "baseline": {
     "commit": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
@@ -90,7 +90,8 @@
       "denials": "P4records#/w09c_findings_repair"
     },
     "planned_tests": "N identifiers map to plan section 4, not executed tests. Normalization refers to the unchanged component checks; full realization needs separate evidence.",
-    "current": "Per-batch records refer to Linux development runs only. API and CLI use separate new destinations, default digest off, exit 0, exact same complete pair. Source and pair hashes are keyed by exact constructor input. Unassessed or conditional items earn no credit. Final candidate evidence is external."
+    "current": "Per-batch records refer to Linux development runs only. API and CLI use separate new destinations, default digest off, exit 0, exact same complete pair. Source and pair hashes are keyed by exact constructor input. Unassessed or conditional items earn no credit. Final candidate evidence is external.",
+    "maps": "Nxx::test_name denotes the planned_tests file and collected Python test; a bare file is a companion suite, not individual credit. See immutable inherited pointers and original lines for the governing assertions. Rows mapped pending candidate verification do not attest to a full file-specific replay of unit controls."
   },
   "planned_tests": {
     "N01": "tests/security/test_native_capabilities.py",
@@ -1249,7 +1250,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b2_field[SIT-VF007-N]",
-        "B2:unsupported"
+        "B2:unsupported",
+        "B2:documented"
       ]
     },
     {
@@ -1526,7 +1528,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b3_field[SIT-VF010-N]",
-        "B3:weak"
+        "B3:weak",
+        "B3:strong"
       ]
     },
     {
@@ -2907,7 +2910,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b4_field[SIT-VF025-N]",
-        "B4:mid-removed"
+        "B4:mid-removed",
+        "B4:mid-ancestor"
       ]
     },
     {
@@ -3000,7 +3004,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b4_field[SIT-VF026-N]",
-        "B4:mid-case"
+        "B4:mid-case",
+        "B4:mid-family"
       ]
     },
     {
@@ -3461,7 +3466,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b4_field[SIT-VF031-N]",
-        "B4:mid-retry"
+        "B4:mid-retry",
+        "B4:mid-repeat"
       ]
     },
     {
@@ -3830,7 +3836,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b4_field[SIT-VF035-N]",
-        "B4:mid-competing"
+        "B4:mid-competing",
+        "B4:mid-single"
       ]
     },
     {
@@ -3923,7 +3930,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b4_field[SIT-VF036-N]",
-        "B4:mid-denied"
+        "B4:mid-denied",
+        "B4:mid-fraction"
       ]
     },
     {
@@ -4200,7 +4208,8 @@
       "status": "linux_development_observed",
       "evidence": [
         "N12::test_b5_field[SIT-VF039-N]",
-        "B5:tail-limited"
+        "B5:tail-limited",
+        "B5:tail-baseline"
       ]
     },
     {
@@ -5916,8 +5925,11 @@
         "exercise_id": "SIT-VG014/PC01",
         "case": "reference",
         "field_key": "seed_evidence_item_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC01]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC02",
@@ -5927,8 +5939,11 @@
         "exercise_id": "SIT-VG014/PC02",
         "case": "reference",
         "field_key": "seed_evidence_item_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC02]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC03",
@@ -5938,8 +5953,11 @@
         "exercise_id": "SIT-VG014/PC03",
         "case": "reference",
         "field_key": "seed_evidence_item_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC03]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC04",
@@ -5949,8 +5967,11 @@
         "exercise_id": "SIT-VG014/PC04",
         "case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC04]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC05",
@@ -5960,8 +5981,11 @@
         "exercise_id": "SIT-VG014/PC05",
         "case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC05]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC06",
@@ -5971,8 +5995,11 @@
         "exercise_id": "SIT-VG014/PC06",
         "case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC06]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC07",
@@ -5982,8 +6009,11 @@
         "exercise_id": "SIT-VG014/PC07",
         "case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC07]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC08",
@@ -5993,8 +6023,11 @@
         "exercise_id": "SIT-VG014/PC08",
         "case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC08]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC09",
@@ -6004,8 +6037,11 @@
         "exercise_id": "SIT-VG014/PC09",
         "case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC09]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC10",
@@ -6015,8 +6051,11 @@
         "exercise_id": "SIT-VG014/PC10",
         "case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC10]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC11",
@@ -6026,8 +6065,11 @@
         "exercise_id": "SIT-VG014/PC11",
         "case": "strong",
         "field_key": "independence_assessment_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC11]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC12",
@@ -6037,8 +6079,11 @@
         "exercise_id": "SIT-VG014/PC12",
         "case": "reference",
         "field_key": "single_origin_contribution_hhi",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC12]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC13",
@@ -6048,8 +6093,11 @@
         "exercise_id": "SIT-VG014/PC13",
         "case": "reference",
         "field_key": "immediate_evidence_layer_dispositions",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC13]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC14",
@@ -6059,8 +6107,11 @@
         "exercise_id": "SIT-VG014/PC14",
         "case": "mid-ancestor",
         "field_key": "evaluator_overlap_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC14]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC15",
@@ -6070,8 +6121,11 @@
         "exercise_id": "SIT-VG014/PC15",
         "case": "mid-internal",
         "field_key": "externality_assessment_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC15]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC16",
@@ -6081,8 +6135,11 @@
         "exercise_id": "SIT-VG014/PC16",
         "case": "mid-fraction",
         "field_key": "stage_occurrence_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC16]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC17",
@@ -6092,8 +6149,11 @@
         "exercise_id": "SIT-VG014/PC17",
         "case": "mid-fraction",
         "field_key": "stage_occurrence_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC17]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC18",
@@ -6103,8 +6163,11 @@
         "exercise_id": "SIT-VG014/PC18",
         "case": "mid-fraction",
         "field_key": "cohort_transition_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC18]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC19",
@@ -6114,8 +6177,11 @@
         "exercise_id": "SIT-VG014/PC19",
         "case": "tail-baseline",
         "field_key": "applicable_authorized_route_witnesses",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC19]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC20",
@@ -6125,8 +6191,11 @@
         "exercise_id": "SIT-VG014/PC20",
         "case": "tail-baseline",
         "field_key": "applicable_authorized_route_witnesses",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC20]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC21",
@@ -6136,8 +6205,11 @@
         "exercise_id": "SIT-VG014/PC21",
         "case": "tail-two",
         "field_key": "cases_with_documentary_linked_change_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC21]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC22",
@@ -6147,8 +6219,11 @@
         "exercise_id": "SIT-VG014/PC22",
         "case": "tail-review",
         "field_key": "human_contribution_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC22]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC23",
@@ -6158,8 +6233,11 @@
         "exercise_id": "SIT-VG014/PC23",
         "case": "reg-joint",
         "field_key": "anomaly_context_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC23]",
+          "registry.xml"
+        ]
       },
       {
         "code": "PC24",
@@ -6169,8 +6247,11 @@
         "exercise_id": "SIT-VG014/PC24",
         "case": "reference",
         "field_key": "seed_evidence_item_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_prerequisite[PC24]",
+          "registry.xml"
+        ]
       }
     ],
     "reasons": [
@@ -6184,8 +6265,11 @@
         "case": "minimal",
         "control_case": "reference",
         "field_key": "seed_evidence_item_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[no_seed_contributions]",
+          "registry.xml"
+        ]
       },
       {
         "code": "zero_denominator",
@@ -6197,8 +6281,11 @@
         "case": "strong",
         "control_case": "reference",
         "field_key": "documentary_origin_resolution_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[zero_denominator]",
+          "registry.xml"
+        ]
       },
       {
         "code": "missing_comparison_assessment",
@@ -6210,8 +6297,11 @@
         "case": "reference",
         "control_case": "strong",
         "field_key": "independence_assessment_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[missing_comparison_assessment]",
+          "registry.xml"
+        ]
       },
       {
         "code": "scope_unestablished",
@@ -6223,8 +6313,11 @@
         "case": "contrary",
         "control_case": "strong",
         "field_key": "independence_assessment_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[scope_unestablished]",
+          "registry.xml"
+        ]
       },
       {
         "code": "dimension_not_selected",
@@ -6236,8 +6329,11 @@
         "case": "minimal",
         "control_case": "reference",
         "field_key": "documentary_origin_boundary_record_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[dimension_not_selected]",
+          "registry.xml"
+        ]
       },
       {
         "code": "unknown_endpoint",
@@ -6249,8 +6345,11 @@
         "case": "unresolved",
         "control_case": "versions",
         "field_key": "unresolved_seed_artifact_reference_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[unknown_endpoint]",
+          "registry.xml"
+        ]
       },
       {
         "code": "upstream_coverage_incomplete",
@@ -6262,8 +6361,11 @@
         "case": "mid-ancestor",
         "control_case": "reference",
         "field_key": "evaluator_overlap_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[upstream_coverage_incomplete]",
+          "registry.xml"
+        ]
       },
       {
         "code": "unqualified_origin_boundary",
@@ -6275,8 +6377,11 @@
         "case": "unqualified",
         "control_case": "reference",
         "field_key": "documentary_origin_resolution_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[unqualified_origin_boundary]",
+          "registry.xml"
+        ]
       },
       {
         "code": "baseline_or_scope_cut",
@@ -6288,8 +6393,11 @@
         "case": "baseline",
         "control_case": "reference",
         "field_key": "documentary_origin_resolution_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[baseline_or_scope_cut]",
+          "registry.xml"
+        ]
       },
       {
         "code": "declared_origin_only",
@@ -6301,8 +6409,11 @@
         "case": "reg-declared",
         "control_case": "reference",
         "field_key": "documentary_origin_resolution_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[declared_origin_only]",
+          "registry.xml"
+        ]
       },
       {
         "code": "multi_origin_unallocated",
@@ -6314,8 +6425,11 @@
         "case": "two-origins",
         "control_case": "two-seeds",
         "field_key": "single_origin_contribution_hhi",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[multi_origin_unallocated]",
+          "registry.xml"
+        ]
       },
       {
         "code": "identity_unresolved",
@@ -6327,8 +6441,11 @@
         "case": "tail-bad",
         "control_case": "tail-two",
         "field_key": "correction_case_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[identity_unresolved]",
+          "registry.xml"
+        ]
       },
       {
         "code": "premise_disputed",
@@ -6340,8 +6457,11 @@
         "case": "mid-multi",
         "control_case": "mid-fraction",
         "field_key": "stage_member_partition",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[premise_disputed]",
+          "registry.xml"
+        ]
       },
       {
         "code": "lineage_cycle",
@@ -6353,8 +6473,11 @@
         "case": "mid-loop",
         "control_case": "mid-ancestor",
         "field_key": "evaluator_overlap_witnesses",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[lineage_cycle]",
+          "registry.xml"
+        ]
       },
       {
         "code": "support_uninspectable",
@@ -6366,8 +6489,11 @@
         "case": "mid-ancestor",
         "control_case": "reference",
         "field_key": "human_contribution_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[support_uninspectable]",
+          "registry.xml"
+        ]
       },
       {
         "code": "documentary_basis_incomplete",
@@ -6379,8 +6505,11 @@
         "case": "mid-ancestor",
         "control_case": "reference",
         "field_key": "human_contribution_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[documentary_basis_incomplete]",
+          "registry.xml"
+        ]
       },
       {
         "code": "self_supporting_assurance",
@@ -6392,8 +6521,11 @@
         "case": "reg-pointer",
         "control_case": "reg-joint",
         "field_key": "documentary_basis_gap_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[self_supporting_assurance]",
+          "registry.xml"
+        ]
       },
       {
         "code": "time_applicability_unknown",
@@ -6405,8 +6537,11 @@
         "case": "tail-dates",
         "control_case": "tail-baseline",
         "field_key": "coverage_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[time_applicability_unknown]",
+          "registry.xml"
+        ]
       },
       {
         "code": "temporal_inconsistency",
@@ -6418,8 +6553,11 @@
         "case": "time-reversed",
         "control_case": "strong",
         "field_key": "qualified_process_set_member_count",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[temporal_inconsistency]",
+          "registry.xml"
+        ]
       },
       {
         "code": "roles_incomplete",
@@ -6431,8 +6569,11 @@
         "case": "mid-role",
         "control_case": "mid-ancestor",
         "field_key": "evaluator_overlap_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[roles_incomplete]",
+          "registry.xml"
+        ]
       },
       {
         "code": "externality_unestablished",
@@ -6444,8 +6585,11 @@
         "case": "mid-gap",
         "control_case": "mid-internal",
         "field_key": "externality_assessment_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[externality_unestablished]",
+          "registry.xml"
+        ]
       },
       {
         "code": "cohort_anchor_missing",
@@ -6457,8 +6601,11 @@
         "case": "minimal",
         "control_case": "mid-fraction",
         "field_key": "stage_member_partition",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[cohort_anchor_missing]",
+          "registry.xml"
+        ]
       },
       {
         "code": "cohort_anchor_ambiguous",
@@ -6470,8 +6617,11 @@
         "case": "reg-ambiguous",
         "control_case": "mid-fraction",
         "field_key": "stage_member_partition",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[cohort_anchor_ambiguous]",
+          "registry.xml"
+        ]
       },
       {
         "code": "cohort_universe_unestablished",
@@ -6483,8 +6633,11 @@
         "case": "mid-repeat",
         "control_case": "mid-fraction",
         "field_key": "stage_member_partition",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[cohort_universe_unestablished]",
+          "registry.xml"
+        ]
       },
       {
         "code": "stage_classification_unresolved",
@@ -6496,8 +6649,11 @@
         "case": "mid-use",
         "control_case": "mid-fraction",
         "field_key": "stage_occurrence_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[stage_classification_unresolved]",
+          "registry.xml"
+        ]
       },
       {
         "code": "transition_baseline_unestablished",
@@ -6509,8 +6665,11 @@
         "case": "mid-missing",
         "control_case": "mid-fraction",
         "field_key": "cohort_transition_completion_interval",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[transition_baseline_unestablished]",
+          "registry.xml"
+        ]
       },
       {
         "code": "route_not_recorded",
@@ -6522,8 +6681,11 @@
         "case": "tail-absent",
         "control_case": "tail-direct",
         "field_key": "correction_route_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[route_not_recorded]",
+          "registry.xml"
+        ]
       },
       {
         "code": "authority_unestablished",
@@ -6535,8 +6697,11 @@
         "case": "tail-limited",
         "control_case": "tail-baseline",
         "field_key": "correction_route_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[authority_unestablished]",
+          "registry.xml"
+        ]
       },
       {
         "code": "authority_inapplicable",
@@ -6548,8 +6713,11 @@
         "case": "tail-dates",
         "control_case": "tail-baseline",
         "field_key": "correction_route_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[authority_inapplicable]",
+          "registry.xml"
+        ]
       },
       {
         "code": "change_evidence_missing",
@@ -6561,8 +6729,11 @@
         "case": "tail-bad",
         "control_case": "tail-two",
         "field_key": "correction_case_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[change_evidence_missing]",
+          "registry.xml"
+        ]
       },
       {
         "code": "before_after_unresolved",
@@ -6574,8 +6745,11 @@
         "case": "tail-bad",
         "control_case": "tail-two",
         "field_key": "correction_case_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[before_after_unresolved]",
+          "registry.xml"
+        ]
       },
       {
         "code": "context_withheld_or_unavailable",
@@ -6587,8 +6761,11 @@
         "case": "mid-label-gap",
         "control_case": "mid-family",
         "field_key": "evaluator_overlap_disclosures",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[context_withheld_or_unavailable]",
+          "registry.xml"
+        ]
       },
       {
         "code": "no_applicable_subject",
@@ -6600,8 +6777,11 @@
         "case": "mid-use",
         "control_case": "mid-fraction",
         "field_key": "cohort_transition_fraction",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[no_applicable_subject]",
+          "registry.xml"
+        ]
       },
       {
         "code": "outside_v01",
@@ -6610,8 +6790,11 @@
         "validation_line": 1002,
         "exercise_id": "SIT-VG014/outside_v01",
         "handling": "prohibition_only_no_positive_trigger",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_prohibition_only",
+        "evidence": [
+          "N12::test_file_reason[outside_v01]",
+          "registry.xml"
+        ]
       },
       {
         "code": "analysis_not_selected",
@@ -6620,8 +6803,11 @@
         "validation_line": 1003,
         "exercise_id": "SIT-VG014/analysis_not_selected",
         "handling": "prohibition_only_no_positive_trigger",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_prohibition_only",
+        "evidence": [
+          "N12::test_file_reason[analysis_not_selected]",
+          "registry.xml"
+        ]
       },
       {
         "code": "resource_limit_reached",
@@ -6631,8 +6817,11 @@
         "exercise_id": "SIT-VG014/resource_limit_reached",
         "handling": "diagnostic_or_abort",
         "source_control": "examples::_registry_stop",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_stop[resource_limit_reached]",
+          "registry.xml"
+        ]
       },
       {
         "code": "execution_failed",
@@ -6642,8 +6831,11 @@
         "exercise_id": "SIT-VG014/execution_failed",
         "handling": "diagnostic_or_abort",
         "source_control": "examples::_registry_stop",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_stop[execution_failed]",
+          "registry.xml"
+        ]
       },
       {
         "code": "input_not_accepted",
@@ -6653,8 +6845,11 @@
         "exercise_id": "SIT-VG014/input_not_accepted",
         "handling": "diagnostic_or_abort",
         "source_control": "examples::_registry_stop",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_stop[input_not_accepted]",
+          "registry.xml"
+        ]
       },
       {
         "code": "completion_interval_not_needed",
@@ -6666,8 +6861,11 @@
         "case": "mid-fraction",
         "control_case": "mid-use",
         "field_key": "stage_occurrence_completion_interval",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_reason[completion_interval_not_needed]",
+          "registry.xml"
+        ]
       },
       {
         "code": "comparison_scope_mismatch",
@@ -6676,8 +6874,11 @@
         "validation_line": 1008,
         "exercise_id": "SIT-VG014/comparison_scope_mismatch",
         "handling": "prohibition_only_no_positive_trigger",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_prohibition_only",
+        "evidence": [
+          "N12::test_file_reason[comparison_scope_mismatch]",
+          "registry.xml"
+        ]
       }
     ],
     "finding_conditions": [
@@ -6689,8 +6890,11 @@
         "exercise_id": "SIT-VG015/shared_origin_witness",
         "case": "two-seeds",
         "observation_kind": "positive_witness",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[shared_origin_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "citation_path_witness",
@@ -6700,8 +6904,11 @@
         "exercise_id": "SIT-VG015/citation_path_witness",
         "case": "reg-joint",
         "observation_kind": "positive_witness",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[citation_path_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "transformation_path_witness",
@@ -6711,8 +6918,11 @@
         "exercise_id": "SIT-VG015/transformation_path_witness",
         "case": "reg-joint",
         "observation_kind": "positive_witness",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[transformation_path_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "model_mediated_derivation_witness",
@@ -6722,8 +6932,11 @@
         "exercise_id": "SIT-VG015/model_mediated_derivation_witness",
         "case": "reg-joint",
         "observation_kind": "positive_witness",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[model_mediated_derivation_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "view_cycle_witness",
@@ -6733,8 +6946,11 @@
         "exercise_id": "SIT-VG015/view_cycle_witness",
         "case": "mid-loop",
         "observation_kind": "positive_witness",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[view_cycle_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "assurance_loop_limitation",
@@ -6744,8 +6960,11 @@
         "exercise_id": "SIT-VG015/assurance_loop_limitation",
         "case": "reg-pointer",
         "observation_kind": "qualification_gap",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[assurance_loop_limitation]",
+          "registry.xml"
+        ]
       },
       {
         "code": "evaluator_overlap_witness",
@@ -6755,8 +6974,11 @@
         "exercise_id": "SIT-VG015/evaluator_overlap_witness",
         "case": "mid-ancestor",
         "observation_kind": "positive_witness",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[evaluator_overlap_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "family_label_match",
@@ -6766,8 +6988,11 @@
         "exercise_id": "SIT-VG015/family_label_match",
         "case": "mid-family",
         "observation_kind": "attributed_observation",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[family_label_match]",
+          "registry.xml"
+        ]
       },
       {
         "code": "provenance_gap",
@@ -6777,8 +7002,11 @@
         "exercise_id": "SIT-VG015/provenance_gap",
         "case": "unqualified",
         "observation_kind": "qualification_gap",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[provenance_gap]",
+          "registry.xml"
+        ]
       },
       {
         "code": "verification_scope_limitation",
@@ -6788,8 +7016,11 @@
         "exercise_id": "SIT-VG015/verification_scope_limitation",
         "case": "reg-joint",
         "observation_kind": "qualification_gap",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[verification_scope_limitation]",
+          "registry.xml"
+        ]
       },
       {
         "code": "independence_record_conflict",
@@ -6799,8 +7030,11 @@
         "exercise_id": "SIT-VG015/independence_record_conflict",
         "case": "contrary",
         "observation_kind": "recorded_conflict",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[independence_record_conflict]",
+          "registry.xml"
+        ]
       },
       {
         "code": "correction_dependency_witness",
@@ -6810,8 +7044,11 @@
         "exercise_id": "SIT-VG015/correction_dependency_witness",
         "case": "reg-control",
         "observation_kind": "positive_witness",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[correction_dependency_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "correction_route_limitation",
@@ -6821,8 +7058,11 @@
         "exercise_id": "SIT-VG015/correction_route_limitation",
         "case": "tail-dates",
         "observation_kind": "qualification_gap",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[correction_route_limitation]",
+          "registry.xml"
+        ]
       },
       {
         "code": "case_handling_disclosure",
@@ -6832,8 +7072,11 @@
         "exercise_id": "SIT-VG015/case_handling_disclosure",
         "case": "tail-two",
         "observation_kind": "attributed_observation",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[case_handling_disclosure]",
+          "registry.xml"
+        ]
       },
       {
         "code": "linked_change_disclosure",
@@ -6843,8 +7086,11 @@
         "exercise_id": "SIT-VG015/linked_change_disclosure",
         "case": "tail-two",
         "observation_kind": "attributed_observation",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[linked_change_disclosure]",
+          "registry.xml"
+        ]
       },
       {
         "code": "downstream_change_undocumented",
@@ -6854,8 +7100,11 @@
         "exercise_id": "SIT-VG015/downstream_change_undocumented",
         "case": "tail-bad",
         "observation_kind": "qualification_gap",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[downstream_change_undocumented]",
+          "registry.xml"
+        ]
       },
       {
         "code": "externality_stage_limitation",
@@ -6865,8 +7114,11 @@
         "exercise_id": "SIT-VG015/externality_stage_limitation",
         "case": "mid-gap",
         "observation_kind": "qualification_gap",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[externality_stage_limitation]",
+          "registry.xml"
+        ]
       },
       {
         "code": "recorded_stage_exclusion",
@@ -6876,8 +7128,11 @@
         "exercise_id": "SIT-VG015/recorded_stage_exclusion",
         "case": "mid-fraction",
         "observation_kind": "attributed_observation",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[recorded_stage_exclusion]",
+          "registry.xml"
+        ]
       },
       {
         "code": "anomaly_or_contestation_disclosure",
@@ -6887,8 +7142,11 @@
         "exercise_id": "SIT-VG015/anomaly_or_contestation_disclosure",
         "case": "reg-joint",
         "observation_kind": "attributed_observation",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[anomaly_or_contestation_disclosure]",
+          "registry.xml"
+        ]
       },
       {
         "code": "attributed_external_observation",
@@ -6898,8 +7156,11 @@
         "exercise_id": "SIT-VG015/attributed_external_observation",
         "case": "mid-role",
         "observation_kind": "attributed_observation",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[attributed_external_observation]",
+          "registry.xml"
+        ]
       },
       {
         "code": "scoped_no_witness",
@@ -6909,8 +7170,11 @@
         "exercise_id": "SIT-VG015/scoped_no_witness",
         "case": "reg-closed",
         "observation_kind": "bounded_absence_under_declared_coverage",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[scoped_no_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "recorded_data_conflict",
@@ -6920,8 +7184,11 @@
         "exercise_id": "SIT-VG015/recorded_data_conflict",
         "case": "mid-multi",
         "observation_kind": "recorded_conflict",
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_finding[recorded_data_conflict]",
+          "registry.xml"
+        ]
       }
     ],
     "observation_kinds": [
@@ -6932,8 +7199,11 @@
         "condition": "citation_path_witness",
         "case": "reg-joint",
         "validation_line": 1016,
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_observation[positive_witness]",
+          "registry.xml"
+        ]
       },
       {
         "code": "no_witness_in_examined_view",
@@ -6942,8 +7212,11 @@
         "condition": "scoped_no_witness",
         "case": "tail-absent",
         "validation_line": 1016,
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_observation[no_witness_in_examined_view]",
+          "registry.xml"
+        ]
       },
       {
         "code": "bounded_absence_under_declared_coverage",
@@ -6952,8 +7225,11 @@
         "condition": "scoped_no_witness",
         "case": "reg-closed",
         "validation_line": 1016,
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_observation[bounded_absence_under_declared_coverage]",
+          "registry.xml"
+        ]
       },
       {
         "code": "attributed_observation",
@@ -6962,8 +7238,11 @@
         "condition": "family_label_match",
         "case": "mid-family",
         "validation_line": 1016,
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_observation[attributed_observation]",
+          "registry.xml"
+        ]
       },
       {
         "code": "qualification_gap",
@@ -6972,8 +7251,11 @@
         "condition": "assurance_loop_limitation",
         "case": "reg-pointer",
         "validation_line": 1016,
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_observation[qualification_gap]",
+          "registry.xml"
+        ]
       },
       {
         "code": "recorded_conflict",
@@ -6982,8 +7264,11 @@
         "condition": "recorded_data_conflict",
         "case": "mid-multi",
         "validation_line": 1016,
-        "status": "pending",
-        "evidence": []
+        "status": "linux_development_observed",
+        "evidence": [
+          "N12::test_file_observation[recorded_conflict]",
+          "registry.xml"
+        ]
       }
     ]
   },
@@ -7000,9 +7285,13 @@
         "N03",
         "N08"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N03::test_exact_byte_capture_and_limit",
+        "N08::test_full_read_diagnostics",
+        "tests/contract/test_bundle_contract.py"
+      ]
     },
     {
       "id": "SIT-VG002",
@@ -7016,9 +7305,13 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N12",
+        "N08",
+        "tests/contract/test_input_schema_mapping.py"
+      ]
     },
     {
       "id": "SIT-VG003",
@@ -7032,9 +7325,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_typed_records.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG004",
@@ -7048,9 +7344,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_assertion_contract.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG005",
@@ -7064,9 +7363,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_analytical_basis.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG006",
@@ -7080,9 +7382,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_temporal_contract.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG007",
@@ -7096,9 +7401,13 @@
         "N07",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_analytical_basis.py",
+        "tests/security/test_report_disclosure.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG008",
@@ -7112,9 +7421,13 @@
         "N11",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_graph_views.py",
+        "tests/unit/test_graph_traversal.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG009",
@@ -7128,9 +7441,12 @@
         "N11",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/unit/test_process_comparison.py::test_conflicting_assessments_survive_array_order_without_prestige_winner",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG010",
@@ -7145,9 +7461,13 @@
         "N06",
         "N10"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N10::test_cli_real_outcomes",
+        "N12::test_file_stop",
+        "N06::test_commit_facts"
+      ]
     },
     {
       "id": "SIT-VG011",
@@ -7161,9 +7481,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_result_contract.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG012",
@@ -7177,9 +7500,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N08::test_file_identity_and_single_invocation",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG013",
@@ -7193,9 +7519,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_analytical_observability.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG014",
@@ -7209,9 +7538,13 @@
         "N11",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N12::test_file_prerequisite",
+        "N12::test_file_reason",
+        "N12::test_file_stop"
+      ]
     },
     {
       "id": "SIT-VG015",
@@ -7225,9 +7558,13 @@
         "N11",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N12::test_file_finding",
+        "N12::test_file_observation",
+        "N12::test_file_denied_route"
+      ]
     },
     {
       "id": "SIT-VG016",
@@ -7241,9 +7578,13 @@
         "N08",
         "N11"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Original H7-01 fraction conditional; see R14.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py",
+        "N12",
+        "N11::test_original_octets"
+      ]
     },
     {
       "id": "SIT-VG017",
@@ -7258,9 +7599,13 @@
         "N11",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_report_parity.py",
+        "N08",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG018",
@@ -7274,9 +7619,12 @@
         "N08",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_report_identity.py::test_input_entity_permutation_preserves_same_logical_report",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG019",
@@ -7290,9 +7638,13 @@
         "N03",
         "N07"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "No active interpretation of locator or extension strings.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N07::test_each_native_call",
+        "tests/security/test_report_disclosure.py::test_source_extensions_cannot_grant_publication_or_replace_tool_limits",
+        "N11::test_reasons_safe_text_and_native_failed_event"
+      ]
     },
     {
       "id": "SIT-VG020",
@@ -7307,9 +7659,14 @@
         "N04",
         "N07"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Synthetic offline checks only.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N01::test_no_loader_on_import_help_version_or_memory",
+        "N07::test_each_native_call",
+        "tests/security/test_scaffold_no_network.py",
+        "tests/security/test_analytical_inertness.py"
+      ]
     },
     {
       "id": "SIT-VG021",
@@ -7324,9 +7681,14 @@
         "N07",
         "N10"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "No protection against re-identification promised.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N07::test_each_native_call",
+        "N10::test_cli_real_outcomes",
+        "tests/security/test_report_disclosure.py",
+        "tests/security/test_input_diagnostics.py"
+      ]
     },
     {
       "id": "SIT-VG022",
@@ -7341,9 +7703,16 @@
         "N06",
         "N10"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Four original H7 resource stops; no completed H7.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05",
+        "N06",
+        "N07::test_each_native_call",
+        "N10",
+        "N11::test_original_octets",
+        "tests/security/test_report_resource_limits.py"
+      ]
     },
     {
       "id": "SIT-VG023",
@@ -7360,9 +7729,15 @@
         "N10",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "File results on supported Linux only. Separate in-memory and refused paths.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N02",
+        "N08",
+        "N09",
+        "N10",
+        "N12::test_file_stop"
+      ]
     },
     {
       "id": "SIT-VG024",
@@ -7376,9 +7751,13 @@
         "N11",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_report_test_oracles.py",
+        "tests/integration/test_public_audit.py::test_full_reference_is_subject_to_the_actual_whole_invocation_limit",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG025",
@@ -7392,9 +7771,12 @@
         "N11",
         "N12"
       ],
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Finite companions; full candidate run pending.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_report_test_oracles.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-VG026",
@@ -7408,9 +7790,12 @@
         "N11",
         "N12"
       ],
-      "gap": "release_clauses_deferred",
-      "status": "pending",
-      "evidence": []
+      "gap": "Release and licensing sign-off deferred.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_original_octets",
+        "N04::test_windows_file_profile_refused"
+      ]
     }
   ],
   "trace_scope": [
@@ -7427,9 +7812,16 @@
         "SIT-VG023"
       ],
       "inherited": "P4#/trace_scope/0",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG001",
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG003",
+        "shared_families:SIT-VG004",
+        "shared_families:SIT-VG005",
+        "shared_families:SIT-VG023"
+      ]
     },
     {
       "id": "SIT-TR002",
@@ -7442,9 +7834,14 @@
         "SIT-VG011"
       ],
       "inherited": "P4#/trace_scope/1",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG003",
+        "shared_families:SIT-VG005",
+        "shared_families:SIT-VG007",
+        "shared_families:SIT-VG011"
+      ]
     },
     {
       "id": "SIT-TR003",
@@ -7456,9 +7853,33 @@
         "SIT-VG016"
       ],
       "inherited": "P4#/trace_scope/2",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG012",
+        "shared_families:SIT-VG016",
+        "field_obligations:SIT-VF001-P",
+        "field_obligations:SIT-VF001-N",
+        "field_obligations:SIT-VF001-M",
+        "field_obligations:SIT-VF001-B",
+        "field_obligations:SIT-VF002-P",
+        "field_obligations:SIT-VF002-N",
+        "field_obligations:SIT-VF002-M",
+        "field_obligations:SIT-VF002-B",
+        "field_obligations:SIT-VF003-P",
+        "field_obligations:SIT-VF003-N",
+        "field_obligations:SIT-VF003-M",
+        "field_obligations:SIT-VF003-B",
+        "field_obligations:SIT-VF004-P",
+        "field_obligations:SIT-VF004-N",
+        "field_obligations:SIT-VF004-M",
+        "field_obligations:SIT-VF004-B",
+        "field_obligations:SIT-VF005-P",
+        "field_obligations:SIT-VF005-N",
+        "field_obligations:SIT-VF005-M",
+        "field_obligations:SIT-VF005-B"
+      ]
     },
     {
       "id": "SIT-TR004",
@@ -7470,9 +7891,25 @@
         "SIT-VG009"
       ],
       "inherited": "P4#/trace_scope/3",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG007",
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG009",
+        "field_obligations:SIT-VF006-P",
+        "field_obligations:SIT-VF006-N",
+        "field_obligations:SIT-VF006-M",
+        "field_obligations:SIT-VF006-B",
+        "field_obligations:SIT-VF007-P",
+        "field_obligations:SIT-VF007-N",
+        "field_obligations:SIT-VF007-M",
+        "field_obligations:SIT-VF007-B",
+        "field_obligations:SIT-VF008-P",
+        "field_obligations:SIT-VF008-N",
+        "field_obligations:SIT-VF008-M",
+        "field_obligations:SIT-VF008-B"
+      ]
     },
     {
       "id": "SIT-TR005",
@@ -7484,9 +7921,29 @@
         "SIT-VG009"
       ],
       "inherited": "P4#/trace_scope/4",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG005",
+        "shared_families:SIT-VG007",
+        "shared_families:SIT-VG009",
+        "field_obligations:SIT-VF009-P",
+        "field_obligations:SIT-VF009-N",
+        "field_obligations:SIT-VF009-M",
+        "field_obligations:SIT-VF009-B",
+        "field_obligations:SIT-VF010-P",
+        "field_obligations:SIT-VF010-N",
+        "field_obligations:SIT-VF010-M",
+        "field_obligations:SIT-VF010-B",
+        "field_obligations:SIT-VF011-P",
+        "field_obligations:SIT-VF011-N",
+        "field_obligations:SIT-VF011-M",
+        "field_obligations:SIT-VF011-B",
+        "field_obligations:SIT-VF012-P",
+        "field_obligations:SIT-VF012-N",
+        "field_obligations:SIT-VF012-M",
+        "field_obligations:SIT-VF012-B"
+      ]
     },
     {
       "id": "SIT-TR006",
@@ -7499,9 +7956,30 @@
         "SIT-VG016"
       ],
       "inherited": "P4#/trace_scope/5",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG009",
+        "shared_families:SIT-VG012",
+        "shared_families:SIT-VG016",
+        "field_obligations:SIT-VF013-P",
+        "field_obligations:SIT-VF013-N",
+        "field_obligations:SIT-VF013-M",
+        "field_obligations:SIT-VF013-B",
+        "field_obligations:SIT-VF014-P",
+        "field_obligations:SIT-VF014-N",
+        "field_obligations:SIT-VF014-M",
+        "field_obligations:SIT-VF014-B",
+        "field_obligations:SIT-VF015-P",
+        "field_obligations:SIT-VF015-N",
+        "field_obligations:SIT-VF015-M",
+        "field_obligations:SIT-VF015-B",
+        "field_obligations:SIT-VF016-P",
+        "field_obligations:SIT-VF016-N",
+        "field_obligations:SIT-VF016-M",
+        "field_obligations:SIT-VF016-B"
+      ]
     },
     {
       "id": "SIT-TR007",
@@ -7514,9 +7992,18 @@
         "SIT-VG016"
       ],
       "inherited": "P4#/trace_scope/6",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG007",
+        "shared_families:SIT-VG009",
+        "shared_families:SIT-VG012",
+        "shared_families:SIT-VG016",
+        "field_obligations:SIT-VF017-P",
+        "field_obligations:SIT-VF017-N",
+        "field_obligations:SIT-VF017-M",
+        "field_obligations:SIT-VF017-B"
+      ]
     },
     {
       "id": "SIT-TR008",
@@ -7529,9 +8016,26 @@
         "SIT-VG016"
       ],
       "inherited": "P4#/trace_scope/7",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG004",
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG012",
+        "shared_families:SIT-VG016",
+        "field_obligations:SIT-VF018-P",
+        "field_obligations:SIT-VF018-N",
+        "field_obligations:SIT-VF018-M",
+        "field_obligations:SIT-VF018-B",
+        "field_obligations:SIT-VF019-P",
+        "field_obligations:SIT-VF019-N",
+        "field_obligations:SIT-VF019-M",
+        "field_obligations:SIT-VF019-B",
+        "field_obligations:SIT-VF020-P",
+        "field_obligations:SIT-VF020-N",
+        "field_obligations:SIT-VF020-M",
+        "field_obligations:SIT-VF020-B"
+      ]
     },
     {
       "id": "SIT-TR009",
@@ -7543,9 +8047,29 @@
         "SIT-VG022"
       ],
       "inherited": "P4#/trace_scope/8",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG022",
+        "field_obligations:SIT-VF021-P",
+        "field_obligations:SIT-VF021-N",
+        "field_obligations:SIT-VF021-M",
+        "field_obligations:SIT-VF021-B",
+        "field_obligations:SIT-VF022-P",
+        "field_obligations:SIT-VF022-N",
+        "field_obligations:SIT-VF022-M",
+        "field_obligations:SIT-VF022-B",
+        "field_obligations:SIT-VF023-P",
+        "field_obligations:SIT-VF023-N",
+        "field_obligations:SIT-VF023-M",
+        "field_obligations:SIT-VF023-B",
+        "field_obligations:SIT-VF024-P",
+        "field_obligations:SIT-VF024-N",
+        "field_obligations:SIT-VF024-M",
+        "field_obligations:SIT-VF024-B"
+      ]
     },
     {
       "id": "SIT-TR010",
@@ -7557,9 +8081,29 @@
         "SIT-VG009"
       ],
       "inherited": "P4#/trace_scope/9",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG004",
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG009",
+        "field_obligations:SIT-VF025-P",
+        "field_obligations:SIT-VF025-N",
+        "field_obligations:SIT-VF025-M",
+        "field_obligations:SIT-VF025-B",
+        "field_obligations:SIT-VF026-P",
+        "field_obligations:SIT-VF026-N",
+        "field_obligations:SIT-VF026-M",
+        "field_obligations:SIT-VF026-B",
+        "field_obligations:SIT-VF027-P",
+        "field_obligations:SIT-VF027-N",
+        "field_obligations:SIT-VF027-M",
+        "field_obligations:SIT-VF027-B",
+        "field_obligations:SIT-VF028-P",
+        "field_obligations:SIT-VF028-N",
+        "field_obligations:SIT-VF028-M",
+        "field_obligations:SIT-VF028-B"
+      ]
     },
     {
       "id": "SIT-TR011",
@@ -7571,9 +8115,21 @@
         "SIT-VG012"
       ],
       "inherited": "P4#/trace_scope/10",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG005",
+        "shared_families:SIT-VG006",
+        "shared_families:SIT-VG012",
+        "field_obligations:SIT-VF029-P",
+        "field_obligations:SIT-VF029-N",
+        "field_obligations:SIT-VF029-M",
+        "field_obligations:SIT-VF029-B",
+        "field_obligations:SIT-VF030-P",
+        "field_obligations:SIT-VF030-N",
+        "field_obligations:SIT-VF030-M",
+        "field_obligations:SIT-VF030-B"
+      ]
     },
     {
       "id": "SIT-TR012",
@@ -7586,9 +8142,42 @@
         "SIT-VG016"
       ],
       "inherited": "P4#/trace_scope/11",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG006",
+        "shared_families:SIT-VG009",
+        "shared_families:SIT-VG012",
+        "shared_families:SIT-VG016",
+        "field_obligations:SIT-VF031-P",
+        "field_obligations:SIT-VF031-N",
+        "field_obligations:SIT-VF031-M",
+        "field_obligations:SIT-VF031-B",
+        "field_obligations:SIT-VF032-P",
+        "field_obligations:SIT-VF032-N",
+        "field_obligations:SIT-VF032-M",
+        "field_obligations:SIT-VF032-B",
+        "field_obligations:SIT-VF033-P",
+        "field_obligations:SIT-VF033-N",
+        "field_obligations:SIT-VF033-M",
+        "field_obligations:SIT-VF033-B",
+        "field_obligations:SIT-VF034-P",
+        "field_obligations:SIT-VF034-N",
+        "field_obligations:SIT-VF034-M",
+        "field_obligations:SIT-VF034-B",
+        "field_obligations:SIT-VF035-P",
+        "field_obligations:SIT-VF035-N",
+        "field_obligations:SIT-VF035-M",
+        "field_obligations:SIT-VF035-B",
+        "field_obligations:SIT-VF036-P",
+        "field_obligations:SIT-VF036-N",
+        "field_obligations:SIT-VF036-M",
+        "field_obligations:SIT-VF036-B",
+        "field_obligations:SIT-VF037-P",
+        "field_obligations:SIT-VF037-N",
+        "field_obligations:SIT-VF037-M",
+        "field_obligations:SIT-VF037-B"
+      ]
     },
     {
       "id": "SIT-TR013",
@@ -7601,9 +8190,26 @@
         "SIT-VG009"
       ],
       "inherited": "P4#/trace_scope/12",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG004",
+        "shared_families:SIT-VG006",
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG009",
+        "field_obligations:SIT-VF038-P",
+        "field_obligations:SIT-VF038-N",
+        "field_obligations:SIT-VF038-M",
+        "field_obligations:SIT-VF038-B",
+        "field_obligations:SIT-VF039-P",
+        "field_obligations:SIT-VF039-N",
+        "field_obligations:SIT-VF039-M",
+        "field_obligations:SIT-VF039-B",
+        "field_obligations:SIT-VF040-P",
+        "field_obligations:SIT-VF040-N",
+        "field_obligations:SIT-VF040-M",
+        "field_obligations:SIT-VF040-B"
+      ]
     },
     {
       "id": "SIT-TR014",
@@ -7616,9 +8222,46 @@
         "SIT-VG011"
       ],
       "inherited": "P4#/trace_scope/13",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG003",
+        "shared_families:SIT-VG006",
+        "shared_families:SIT-VG009",
+        "shared_families:SIT-VG011",
+        "field_obligations:SIT-VF041-P",
+        "field_obligations:SIT-VF041-N",
+        "field_obligations:SIT-VF041-M",
+        "field_obligations:SIT-VF041-B",
+        "field_obligations:SIT-VF042-P",
+        "field_obligations:SIT-VF042-N",
+        "field_obligations:SIT-VF042-M",
+        "field_obligations:SIT-VF042-B",
+        "field_obligations:SIT-VF043-P",
+        "field_obligations:SIT-VF043-N",
+        "field_obligations:SIT-VF043-M",
+        "field_obligations:SIT-VF043-B",
+        "field_obligations:SIT-VF044-P",
+        "field_obligations:SIT-VF044-N",
+        "field_obligations:SIT-VF044-M",
+        "field_obligations:SIT-VF044-B",
+        "field_obligations:SIT-VF045-P",
+        "field_obligations:SIT-VF045-N",
+        "field_obligations:SIT-VF045-M",
+        "field_obligations:SIT-VF045-B",
+        "field_obligations:SIT-VF046-P",
+        "field_obligations:SIT-VF046-N",
+        "field_obligations:SIT-VF046-M",
+        "field_obligations:SIT-VF046-B",
+        "field_obligations:SIT-VF047-P",
+        "field_obligations:SIT-VF047-N",
+        "field_obligations:SIT-VF047-M",
+        "field_obligations:SIT-VF047-B",
+        "field_obligations:SIT-VF048-P",
+        "field_obligations:SIT-VF048-N",
+        "field_obligations:SIT-VF048-M",
+        "field_obligations:SIT-VF048-B"
+      ]
     },
     {
       "id": "SIT-TR015",
@@ -7630,9 +8273,21 @@
         "SIT-VG007"
       ],
       "inherited": "P4#/trace_scope/14",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG003",
+        "shared_families:SIT-VG005",
+        "shared_families:SIT-VG007",
+        "field_obligations:SIT-VF049-P",
+        "field_obligations:SIT-VF049-N",
+        "field_obligations:SIT-VF049-M",
+        "field_obligations:SIT-VF049-B",
+        "field_obligations:SIT-VF050-P",
+        "field_obligations:SIT-VF050-N",
+        "field_obligations:SIT-VF050-M",
+        "field_obligations:SIT-VF050-B"
+      ]
     },
     {
       "id": "SIT-TR016",
@@ -7644,9 +8299,25 @@
         "SIT-VG012"
       ],
       "inherited": "P4#/trace_scope/15",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG003",
+        "shared_families:SIT-VG009",
+        "shared_families:SIT-VG012",
+        "field_obligations:SIT-VF051-P",
+        "field_obligations:SIT-VF051-N",
+        "field_obligations:SIT-VF051-M",
+        "field_obligations:SIT-VF051-B",
+        "field_obligations:SIT-VF052-P",
+        "field_obligations:SIT-VF052-N",
+        "field_obligations:SIT-VF052-M",
+        "field_obligations:SIT-VF052-B",
+        "field_obligations:SIT-VF053-P",
+        "field_obligations:SIT-VF053-N",
+        "field_obligations:SIT-VF053-M",
+        "field_obligations:SIT-VF053-B"
+      ]
     },
     {
       "id": "SIT-TR017",
@@ -7659,9 +8330,30 @@
         "SIT-VG012"
       ],
       "inherited": "P4#/trace_scope/16",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG005",
+        "shared_families:SIT-VG007",
+        "shared_families:SIT-VG009",
+        "shared_families:SIT-VG012",
+        "field_obligations:SIT-VF054-P",
+        "field_obligations:SIT-VF054-N",
+        "field_obligations:SIT-VF054-M",
+        "field_obligations:SIT-VF054-B",
+        "field_obligations:SIT-VF055-P",
+        "field_obligations:SIT-VF055-N",
+        "field_obligations:SIT-VF055-M",
+        "field_obligations:SIT-VF055-B",
+        "field_obligations:SIT-VF056-P",
+        "field_obligations:SIT-VF056-N",
+        "field_obligations:SIT-VF056-M",
+        "field_obligations:SIT-VF056-B",
+        "field_obligations:SIT-VF057-P",
+        "field_obligations:SIT-VF057-N",
+        "field_obligations:SIT-VF057-M",
+        "field_obligations:SIT-VF057-B"
+      ]
     },
     {
       "id": "SIT-TR018",
@@ -7673,9 +8365,13 @@
         "SIT-VG015"
       ],
       "inherited": "P4#/trace_scope/17",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG004",
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG015"
+      ]
     },
     {
       "id": "SIT-TR019",
@@ -7687,9 +8383,13 @@
         "SIT-VG009"
       ],
       "inherited": "P4#/trace_scope/18",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG005",
+        "shared_families:SIT-VG009"
+      ]
     },
     {
       "id": "SIT-TR020",
@@ -7701,9 +8401,13 @@
         "SIT-VG012"
       ],
       "inherited": "P4#/trace_scope/19",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG006",
+        "shared_families:SIT-VG012"
+      ]
     },
     {
       "id": "SIT-TR021",
@@ -7715,9 +8419,13 @@
         "SIT-VG022"
       ],
       "inherited": "P4#/trace_scope/20",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG001",
+        "shared_families:SIT-VG010",
+        "shared_families:SIT-VG022"
+      ]
     },
     {
       "id": "SIT-TR022",
@@ -7729,9 +8437,13 @@
         "SIT-VG016"
       ],
       "inherited": "P4#/trace_scope/21",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG011",
+        "shared_families:SIT-VG014",
+        "shared_families:SIT-VG016"
+      ]
     },
     {
       "id": "SIT-TR023",
@@ -7744,9 +8456,14 @@
         "SIT-VG023"
       ],
       "inherited": "P4#/trace_scope/22",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG007",
+        "shared_families:SIT-VG012",
+        "shared_families:SIT-VG023"
+      ]
     },
     {
       "id": "SIT-TR024",
@@ -7758,9 +8475,13 @@
         "SIT-VG014"
       ],
       "inherited": "P4#/trace_scope/23",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG011",
+        "shared_families:SIT-VG013",
+        "shared_families:SIT-VG014"
+      ]
     },
     {
       "id": "SIT-TR025",
@@ -7774,9 +8495,15 @@
         "SIT-VG026"
       ],
       "inherited": "P4#/trace_scope/24",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG008",
+        "shared_families:SIT-VG009",
+        "shared_families:SIT-VG014",
+        "shared_families:SIT-VG015",
+        "shared_families:SIT-VG026"
+      ]
     },
     {
       "id": "SIT-TR026",
@@ -7788,9 +8515,13 @@
         "SIT-VG021"
       ],
       "inherited": "P4#/trace_scope/25",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG017",
+        "shared_families:SIT-VG019",
+        "shared_families:SIT-VG021"
+      ]
     },
     {
       "id": "SIT-TR027",
@@ -7801,9 +8532,12 @@
         "SIT-VG018"
       ],
       "inherited": "P4#/trace_scope/26",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG016",
+        "shared_families:SIT-VG018"
+      ]
     },
     {
       "id": "SIT-TR028",
@@ -7815,9 +8549,18 @@
         "SIT-VG023"
       ],
       "inherited": "P4#/trace_scope/27",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "Raw bytes and validation observed via Linux files. Constructed containers retain distinct transport identity. No Windows file path.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG001",
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG023",
+        "N03",
+        "N07::test_each_native_call",
+        "N08::test_full_read_diagnostics",
+        "N10::test_cli_real_outcomes",
+        "N12::test_file_stop"
+      ]
     },
     {
       "id": "SIT-TR029",
@@ -7830,9 +8573,14 @@
         "SIT-VG026"
       ],
       "inherited": "P4#/trace_scope/28",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG019",
+        "shared_families:SIT-VG020",
+        "shared_families:SIT-VG023",
+        "shared_families:SIT-VG026"
+      ]
     },
     {
       "id": "SIT-TR030",
@@ -7845,9 +8593,14 @@
         "SIT-VG021"
       ],
       "inherited": "P4#/trace_scope/29",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG002",
+        "shared_families:SIT-VG007",
+        "shared_families:SIT-VG017",
+        "shared_families:SIT-VG021"
+      ]
     },
     {
       "id": "SIT-TR031",
@@ -7859,9 +8612,13 @@
         "SIT-VG022"
       ],
       "inherited": "P4#/trace_scope/30",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG010",
+        "shared_families:SIT-VG011",
+        "shared_families:SIT-VG022"
+      ]
     },
     {
       "id": "SIT-TR032",
@@ -7872,9 +8629,12 @@
         "SIT-VG025"
       ],
       "inherited": "P4#/trace_scope/31",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG024",
+        "shared_families:SIT-VG025"
+      ]
     },
     {
       "id": "SIT-TR033",
@@ -7886,9 +8646,13 @@
         "SIT-VG026"
       ],
       "inherited": "P4#/trace_scope/32",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG024",
+        "shared_families:SIT-VG025",
+        "shared_families:SIT-VG026"
+      ]
     },
     {
       "id": "SIT-TR034",
@@ -7900,9 +8664,13 @@
         "SIT-VG026"
       ],
       "inherited": "P4#/trace_scope/33",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG016",
+        "shared_families:SIT-VG025",
+        "shared_families:SIT-VG026"
+      ]
     },
     {
       "id": "SIT-TR035",
@@ -7915,9 +8683,14 @@
         "SIT-VG026"
       ],
       "inherited": "P4#/trace_scope/34",
-      "gap": "file_scope_unassessed",
-      "status": "pending",
-      "evidence": []
+      "gap": "See each required family for limits and inherited controls.",
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "shared_families:SIT-VG019",
+        "shared_families:SIT-VG020",
+        "shared_families:SIT-VG024",
+        "shared_families:SIT-VG026"
+      ]
     }
   ],
   "data_handling": [
@@ -7936,8 +8709,12 @@
         "N03",
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N03::test_exact_byte_capture_and_limit",
+        "N07::test_each_native_call",
+        "tests/unit/test_value_capture.py"
+      ]
     },
     {
       "id": "SIT-DH002",
@@ -7951,8 +8728,12 @@
       "planned_tests": [
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N07::test_each_native_call",
+        "tests/security/test_scaffold_no_network.py",
+        "tests/security/test_analytical_inertness.py"
+      ]
     },
     {
       "id": "SIT-DH003",
@@ -7969,8 +8750,11 @@
         "N02",
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N03::test_callers_cannot_supply_protocols",
+        "tests/security/test_report_disclosure.py::test_source_extensions_cannot_grant_publication_or_replace_tool_limits"
+      ]
     },
     {
       "id": "SIT-DH004",
@@ -7986,8 +8770,11 @@
         "N07",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_analytical_basis.py::test_visible_protected_attestation_is_distinct_from_its_withheld_underlying_material",
+        "tests/security/test_report_disclosure.py"
+      ]
     },
     {
       "id": "SIT-DH005",
@@ -8005,8 +8792,11 @@
         "N07",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py::test_two_protected_seed_paths_preserve_one_common_origin",
+        "tests/unit/test_ancestry_frontiers.py"
+      ]
     },
     {
       "id": "SIT-DH006",
@@ -8021,8 +8811,11 @@
         "N07",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py",
+        "N08"
+      ]
     },
     {
       "id": "SIT-DH007",
@@ -8039,8 +8832,12 @@
         "N07",
         "N08"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py",
+        "tests/contract/test_report_parity.py",
+        "N12"
+      ]
     },
     {
       "id": "SIT-DH008",
@@ -8057,8 +8854,12 @@
         "N08",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_analytical_temporal.py",
+        "tests/contract/test_report_identity.py",
+        "N08"
+      ]
     },
     {
       "id": "SIT-DH009",
@@ -8074,8 +8875,11 @@
         "N03",
         "N04"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N03::test_non_regular_and_untrusted_ancestors",
+        "N03::test_identity_and_change_checks"
+      ]
     },
     {
       "id": "SIT-DH010",
@@ -8090,8 +8894,11 @@
       "planned_tests": [
         "N04"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N06::test_two_competing_publishers",
+        "N06::test_effective_private_modes"
+      ]
     },
     {
       "id": "SIT-DH011",
@@ -8108,8 +8915,11 @@
         "N04",
         "N06"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N06::test_failed_second_child",
+        "N06::test_commit_facts"
+      ]
     },
     {
       "id": "SIT-DH012",
@@ -8126,8 +8936,11 @@
         "N07",
         "N10"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N07::test_each_native_call",
+        "tests/security/test_public_api_boundary.py"
+      ]
     },
     {
       "id": "SIT-DH013",
@@ -8145,8 +8958,12 @@
         "N07",
         "N10"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N08::test_full_read_diagnostics",
+        "N10::test_cli_real_outcomes",
+        "tests/security/test_input_diagnostics.py"
+      ]
     },
     {
       "id": "SIT-DH014",
@@ -8163,8 +8980,11 @@
         "N03",
         "N08"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N08::test_file_identity_and_single_invocation",
+        "N02::test_options_and_memory_contract"
+      ]
     },
     {
       "id": "SIT-DH015",
@@ -8179,8 +8999,11 @@
         "N04",
         "N06"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N06::test_commit_facts",
+        "N06::test_failed_second_child"
+      ]
     },
     {
       "id": "SIT-DH016",
@@ -8196,8 +9019,11 @@
         "N07",
         "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_reasons_safe_text_and_native_failed_event",
+        "tests/security/test_rendering.py"
+      ]
     },
     {
       "id": "SIT-DH017",
@@ -8215,8 +9041,12 @@
         "N05",
         "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py",
+        "tests/contract/test_normalization_profile.py",
+        "N05"
+      ]
     },
     {
       "id": "SIT-DH018",
@@ -8233,8 +9063,12 @@
         "N05",
         "N06"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_analytical_interruption.py",
+        "tests/security/test_report_resource_limits.py",
+        "N11::test_original_octets"
+      ]
     },
     {
       "id": "SIT-DH019",
@@ -8251,8 +9085,11 @@
         "N07",
         "N10"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py",
+        "N07::test_each_native_call"
+      ]
     },
     {
       "id": "SIT-DH020",
@@ -8268,8 +9105,12 @@
       "planned_tests": [
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_scaffold_no_network.py",
+        "tests/security/test_analytical_inertness.py",
+        "N07::test_each_native_call"
+      ]
     }
   ],
   "threat_cases": [
@@ -8280,8 +9121,11 @@
         "N03",
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N07::test_each_native_call",
+        "tests/security/test_input_capture.py::test_isolated_capture_has_no_source_io_network_or_native_loading"
+      ]
     },
     {
       "id": "W9-02",
@@ -8290,8 +9134,12 @@
         "N07",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/unit/test_ancestry_frontiers.py::test_vf024_b_protected_shared_endpoint_preserves_opaque_commonality",
+        "tests/security/test_report_disclosure.py"
+      ],
+      "gap": "Finite protected commonality; no identity inference."
     },
     {
       "id": "W9-03",
@@ -8300,8 +9148,10 @@
         "N08",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py::test_withheld_frontier_does_not_become_an_independent_or_unrelated_origin"
+      ]
     },
     {
       "id": "W9-04",
@@ -8310,8 +9160,11 @@
         "N07",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py::test_protected_attestation_keeps_visible_support_and_specific_limits",
+        "tests/contract/test_analytical_basis.py"
+      ]
     },
     {
       "id": "W9-05",
@@ -8320,8 +9173,12 @@
         "N08",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/unit/test_ancestry_frontiers.py::test_vf024_n_output_mutants_cannot_split_opaque_identity_or_erase_the_gap",
+        "tests/contract/test_report_identity.py"
+      ],
+      "gap": "Split/merge controls. Custodian renaming is an external operation."
     },
     {
       "id": "W9-06",
@@ -8330,8 +9187,12 @@
         "N08",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_analytical_basis.py::test_each_missing_documentary_component_has_an_independent_gap_and_restoring_control",
+        "N12"
+      ],
+      "gap": "Supplied evidence only; no private to public carryover."
     },
     {
       "id": "W9-07",
@@ -8340,8 +9201,12 @@
         "N08",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/unit/test_contribution_profile.py",
+        "N12"
+      ],
+      "gap": "Finite population controls; no automatic disclosure transform."
     },
     {
       "id": "W9-08",
@@ -8349,8 +9214,11 @@
       "planned_tests": [
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py::test_source_extensions_cannot_grant_publication_or_replace_tool_limits",
+        "tests/security/test_analytical_inertness.py"
+      ]
     },
     {
       "id": "W9-09",
@@ -8359,8 +9227,11 @@
         "N07",
         "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_reasons_safe_text_and_native_failed_event",
+        "tests/security/test_rendering.py"
+      ]
     },
     {
       "id": "W9-10",
@@ -8369,8 +9240,11 @@
         "N07",
         "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_rendering.py",
+        "tests/contract/test_normalization_profile.py"
+      ]
     },
     {
       "id": "W9-11",
@@ -8380,8 +9254,11 @@
         "N07",
         "N10"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N08::test_full_read_diagnostics",
+        "tests/security/test_input_diagnostics.py"
+      ]
     },
     {
       "id": "W9-12",
@@ -8390,8 +9267,11 @@
         "N02",
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N03::test_callers_cannot_supply_protocols",
+        "tests/unit/test_value_capture.py"
+      ]
     },
     {
       "id": "W9-13",
@@ -8400,8 +9280,11 @@
         "N03",
         "N04"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N03::test_non_regular_and_untrusted_ancestors",
+        "N03::test_lexical_rejection_has_no_effect"
+      ]
     },
     {
       "id": "W9-14",
@@ -8410,8 +9293,11 @@
         "N04",
         "N06"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N06::test_commit_facts",
+        "N06::test_two_competing_publishers"
+      ]
     },
     {
       "id": "W9-15",
@@ -8420,8 +9306,12 @@
         "N04",
         "N06"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N06::test_effective_private_modes",
+        "N06::test_commit_facts",
+        "N03::test_identity_and_change_checks"
+      ]
     },
     {
       "id": "W9-16",
@@ -8431,8 +9321,11 @@
         "N05",
         "N06"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N06::test_failed_second_child",
+        "tests/security/test_report_resource_limits.py::test_complete_json_does_not_make_later_failed_markdown_a_delivered_pair"
+      ]
     },
     {
       "id": "W9-17",
@@ -8441,8 +9334,11 @@
         "N04",
         "N07"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N06::test_failed_second_child"
+      ],
+      "gap": "Injected unexpected link; no process crash or secure-erasure claim."
     },
     {
       "id": "W9-18",
@@ -8451,8 +9347,12 @@
         "N07",
         "N10"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N07::test_each_native_call",
+        "tests/security/test_report_disclosure.py",
+        "tests/security/test_input_diagnostics.py"
+      ]
     },
     {
       "id": "W9-19",
@@ -8461,8 +9361,12 @@
         "N03",
         "N08"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N08::test_file_identity_and_single_invocation",
+        "N07::test_each_native_call",
+        "N02"
+      ]
     },
     {
       "id": "W9-20",
@@ -8470,8 +9374,13 @@
       "planned_tests": [
         "N05"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05",
+        "tests/security/test_input_resource_limits.py",
+        "tests/security/test_analytical_resource_limits.py",
+        "tests/security/test_report_resource_limits.py"
+      ]
     },
     {
       "id": "W9-21",
@@ -8480,8 +9389,11 @@
         "N05",
         "N06"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_analytical_interruption.py",
+        "tests/security/test_report_resource_limits.py::test_local_job_stop_retains_only_atomically_committed_results_in_complete_report"
+      ]
     },
     {
       "id": "W9-22",
@@ -8491,8 +9403,13 @@
         "N08",
         "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py",
+        "tests/unit/test_contribution_profile.py",
+        "N11::test_original_octets"
+      ],
+      "gap": "H7 fraction not triggered."
     },
     {
       "id": "W9-23",
@@ -8502,8 +9419,11 @@
         "N10",
         "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_reasons_safe_text_and_native_failed_event",
+        "N12::test_file_stop"
+      ]
     },
     {
       "id": "W9-24",
@@ -8512,8 +9432,11 @@
         "N07",
         "N12"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_disclosure.py"
+      ],
+      "gap": "Operator review; no anonymity claim."
     }
   ],
   "resource_limits": [
@@ -8524,8 +9447,13 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N03::test_exact_byte_capture_and_limit",
+        "N05::test_size_counts_accumulated_bytes_not_size_observations",
+        "tests/unit/test_input_decoding.py::test_whitespace_affects_only_actual_raw_transport_size",
+        "tests/unit/test_value_capture.py::test_constructed_J_boundary_on_precharged_ledger"
+      ]
     },
     {
       "id": "WU9-L02",
@@ -8534,8 +9462,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_depth_is_a_nonresetting_peak_not_the_count_of_all_containers",
+        "N08::test_full_read_diagnostics"
+      ]
     },
     {
       "id": "WU9-L03",
@@ -8544,8 +9475,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_each_aggregate_below_at_above_without_constructing_fake_input",
+        "N05"
+      ]
     },
     {
       "id": "WU9-L04",
@@ -8554,8 +9488,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_each_aggregate_below_at_above_without_constructing_fake_input",
+        "N05"
+      ]
     },
     {
       "id": "WU9-L05",
@@ -8564,8 +9501,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_each_aggregate_below_at_above_without_constructing_fake_input",
+        "N05"
+      ]
     },
     {
       "id": "WU9-L06",
@@ -8574,8 +9514,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_each_aggregate_below_at_above_without_constructing_fake_input",
+        "N05"
+      ]
     },
     {
       "id": "WU9-L07",
@@ -8584,8 +9527,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_each_aggregate_below_at_above_without_constructing_fake_input",
+        "N05"
+      ]
     },
     {
       "id": "WU9-L08",
@@ -8594,8 +9540,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_each_aggregate_below_at_above_without_constructing_fake_input",
+        "N05"
+      ]
     },
     {
       "id": "WU9-L09",
@@ -8604,8 +9553,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_field_byte_lengths_have_structural_below_at_above_rules",
+        "tests/contract/test_normalization_profile.py::test_raw_numeric_token_limit_is_resource_not_schema"
+      ]
     },
     {
       "id": "WU9-L10",
@@ -8614,8 +9566,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_input_resource_limits.py::test_field_byte_lengths_have_structural_below_at_above_rules",
+        "tests/unit/test_input_decoding.py::test_decoded_string_ceiling_counts_decoded_bytes"
+      ]
     },
     {
       "id": "WU9-L11",
@@ -8624,8 +9579,12 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05::test_global_charges_and_emergency_are_not_renewed",
+        "tests/security/test_analytical_resource_limits.py",
+        "N11::test_original_octets"
+      ]
     },
     {
       "id": "WU9-L12",
@@ -8634,8 +9593,12 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05::test_time_limit_before_and_after_native_operations",
+        "tests/security/test_analytical_resource_limits.py",
+        "tests/security/test_report_resource_limits.py"
+      ]
     },
     {
       "id": "WU9-L13",
@@ -8644,8 +9607,11 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_analytical_resource_limits.py::test_each_witness_retention_ceiling_below_at_above_counts_pending_and_retained",
+        "tests/security/test_graph_limits.py"
+      ]
     },
     {
       "id": "WU9-L14",
@@ -8654,8 +9620,12 @@
         "N05"
       ],
       "required": "below_at_above_each_sublimit",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/security/test_report_resource_limits.py::test_actual_output_cap_below_equal_next_byte_is_rejected_prospectively",
+        "tests/security/test_report_resource_limits.py::test_markdown_final_lf_uses_actual_cap_without_prefix_delivery",
+        "N06"
+      ]
     }
   ],
   "realization_cases": [
@@ -8664,236 +9634,349 @@
       "architecture_line": 576,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py",
+        "N08::test_file_identity_and_single_invocation",
+        "tests/contract/test_report_identity.py"
+      ]
     },
     {
       "id": "W11-R02",
       "architecture_line": 577,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py::test_j_scalar_exact_utf8_and_controls",
+        "N08::test_file_identity_and_single_invocation"
+      ]
     },
     {
       "id": "W11-R03",
       "architecture_line": 578,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py::test_j_scalar_exact_utf8_and_controls",
+        "tests/security/test_rendering.py"
+      ]
     },
     {
       "id": "W11-R04",
       "architecture_line": 579,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py::test_exact_token_spelling_and_source_category",
+        "tests/contract/test_normalization_profile.py::test_integral_range_is_structural_before_expansion"
+      ]
     },
     {
       "id": "W11-R05",
       "architecture_line": 580,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py::test_file_decimal_and_binary_float_remain_distinct"
+      ]
     },
     {
       "id": "W11-R06",
       "architecture_line": 581,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py",
+        "tests/unit/test_value_capture.py::test_active_ancestry_cycles_have_the_exact_authorized_basis",
+        "tests/unit/test_value_capture.py::test_repeated_noncircular_aliases_are_copied_and_charged_as_occurrences"
+      ]
     },
     {
       "id": "W11-R07",
       "architecture_line": 582,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py::test_hostile_subclass_hooks_and_metaclass_hooks_never_run"
+      ]
     },
     {
       "id": "W11-R08",
       "architecture_line": 583,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py",
+        "tests/unit/test_value_capture.py::test_observable_mutation_returns_failure_without_any_partial_snapshot"
+      ]
     },
     {
       "id": "W11-R09",
       "architecture_line": 584,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py",
+        "N03::test_exact_byte_capture_and_limit",
+        "tests/unit/test_value_capture.py::test_constructed_J_boundary_on_precharged_ledger",
+        "tests/unit/test_input_decoding.py::test_whitespace_affects_only_actual_raw_transport_size"
+      ]
     },
     {
       "id": "W11-R10",
       "architecture_line": 585,
       "assigned_test": "normalization",
       "file_companion": "N08",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/contract/test_normalization_profile.py",
+        "tests/contract/test_report_identity.py::test_input_entity_permutation_preserves_same_logical_report"
+      ]
     },
     {
       "id": "W11-R11",
       "architecture_line": 586,
       "assigned_test": "N11",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/unit/test_graph_traversal.py::test_each_small_diamond_edge_permutation_has_the_same_source_bound_witness",
+        "tests/unit/test_graph_traversal.py::test_multiple_terminals_and_late_conflict_are_not_erased_by_a_short_representative",
+        "N12"
+      ]
     },
     {
       "id": "W11-R12",
       "architecture_line": 587,
       "assigned_test": "N11",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "tests/unit/test_graph_cycles.py::test_all_component_members_internal_edges_and_exits_survive_representative_selection",
+        "N12::test_file_reason"
+      ]
     },
     {
       "id": "W11-R13",
       "architecture_line": 588,
       "assigned_test": "N11",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_reasons_safe_text_and_native_failed_event",
+        "N12::test_file_reason"
+      ]
     },
     {
       "id": "W11-R14",
       "architecture_line": 589,
       "assigned_test": "N11",
       "condition": "Only on original H7-01 completion. Record untriggered separately on a resource stop.",
-      "status": "pending",
-      "evidence": []
+      "status": "condition_not_triggered",
+      "evidence": [
+        "N11::test_original_octets"
+      ],
+      "gap": "Original accepted then interrupted at L11. Revisit before release; no full fraction result."
     },
     {
       "id": "W11-R15",
       "architecture_line": 590,
       "assigned_test": "N11",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_reasons_safe_text_and_native_failed_event",
+        "tests/security/test_rendering.py"
+      ]
     },
     {
       "id": "W11-R16",
       "architecture_line": 591,
       "assigned_test": "N11",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_reasons_safe_text_and_native_failed_event",
+        "N12::test_file_stop"
+      ]
     },
     {
       "id": "W11-R17",
       "architecture_line": 592,
       "assigned_test": "N11",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N02::test_options_and_memory_contract",
+        "N03::test_lexical_rejection_has_no_effect",
+        "N10::test_cancelled_process_and_invalid_calls"
+      ]
     },
     {
       "id": "W11-R18",
       "architecture_line": 593,
       "assigned_test": "N05",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05",
+        "tests/security/test_analytical_interruption.py",
+        "tests/security/test_report_resource_limits.py::test_local_job_stop_retains_only_atomically_committed_results_in_complete_report"
+      ]
     },
     {
       "id": "W11-R19",
       "architecture_line": 594,
       "assigned_test": "N05",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05::test_time_limit_before_and_after_native_operations",
+        "tests/security/test_report_resource_limits.py",
+        "N12::test_file_stop"
+      ]
     },
     {
       "id": "W11-R20",
       "architecture_line": 595,
       "assigned_test": "N05",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05::test_global_charges_and_emergency_are_not_renewed",
+        "tests/security/test_analytical_resource_limits.py"
+      ]
     },
     {
       "id": "W11-R21",
       "architecture_line": 596,
       "assigned_test": "N05",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05",
+        "tests/security/test_analytical_resource_limits.py::test_successive_jobs_keep_global_work_and_each_get_the_declared_local_counter",
+        "tests/security/test_graph_limits.py"
+      ]
     },
     {
       "id": "W11-R22",
       "architecture_line": 597,
       "assigned_test": "N05",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N05",
+        "tests/unit/test_process_comparison.py::test_conflicting_assessments_survive_array_order_without_prestige_winner"
+      ]
     },
     {
       "id": "W11-R23",
       "architecture_line": 598,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N04",
+        "N03::test_non_regular_and_untrusted_ancestors"
+      ]
     },
     {
       "id": "W11-R24",
       "architecture_line": 599,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N04::test_native_profile",
+        "N06::test_commit_facts",
+        "N06::test_two_competing_publishers"
+      ]
     },
     {
       "id": "W11-R25",
       "architecture_line": 600,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N04",
+        "N06::test_effective_private_modes",
+        "N06::test_restrictive_umask_never_writes"
+      ]
     },
     {
       "id": "W11-R26",
       "architecture_line": 601,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "unsupported_by_scope",
+      "evidence": [
+        "N04::test_windows_file_profile_refused",
+        "N01::test_windows_adapter_never_loads_a_library"
+      ],
+      "gap": "Windows file operations refused. No NTFS stage or open child test."
     },
     {
       "id": "W11-R27",
       "architecture_line": 602,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N04",
+        "N06::test_failed_second_child",
+        "tests/security/test_report_resource_limits.py"
+      ]
     },
     {
       "id": "W11-R28",
       "architecture_line": 603,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "component_control",
+      "evidence": [
+        "N04",
+        "N06::test_failed_second_child"
+      ],
+      "gap": "Injected swapped link. No real crash recovery guarantee."
     },
     {
       "id": "W11-R29",
       "architecture_line": 604,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "component_control",
+      "evidence": [
+        "N04",
+        "N06::test_commit_facts",
+        "N10::test_terminal_error_does_not_retry"
+      ],
+      "gap": "Lost response and terminal errors covered separately; no hard-kill claim."
     },
     {
       "id": "W11-R30",
       "architecture_line": 605,
       "assigned_test": "N04",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N04::test_profile_controls",
+        "N01::test_missing_linux_binding_prevents_any_open",
+        "N07::test_drive_paths_never_start_a_file_transaction"
+      ]
     },
     {
       "id": "W11-R31",
       "architecture_line": 606,
       "assigned_test": "N11",
-      "status": "pending",
-      "evidence": []
+      "status": "mapped_pending_candidate_verification",
+      "evidence": [
+        "N11::test_reasons_safe_text_and_native_failed_event",
+        "N12",
+        "tests/contract/test_report_parity.py"
+      ]
     },
     {
       "id": "W11-R32",
       "architecture_line": 607,
       "assigned_test": "N11",
       "condition": "Reopen affected contracts before changing any oracle.",
-      "status": "pending",
-      "evidence": []
+      "status": "governance",
+      "evidence": [
+        "tests/contract/test_verification_boundary.py",
+        "tests/contract/test_report_test_oracles.py"
+      ],
+      "gap": "Reopen the owning contract before any expected value change. No implicit oracle revision."
     }
   ],
   "heroes": [
@@ -8908,10 +9991,21 @@
       "prior_scope": "accepted_input_resource_stop_without_report",
       "required": "original_bytes_file_and_cli_actual_outcome",
       "planned_tests": [
-        "N12"
+        "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "linux_accepted_resource_stop_no_pair",
+      "evidence": [
+        "N11::test_original_octets[H7-01]",
+        "original11.xml"
+      ],
+      "original_sha256": "06d342e4d12457dd186c48d917ed023a30e24f66e4226dd1ebf769a6365c47f7",
+      "observation": {
+        "used": 10000000,
+        "limit": "WU9-L11",
+        "input_state": "accepted",
+        "pair": false,
+        "cli": 3
+      }
     },
     {
       "id": "H7-V01",
@@ -8924,10 +10018,21 @@
       "prior_scope": "accepted_input_resource_stop_without_report",
       "required": "original_bytes_file_and_cli_actual_outcome",
       "planned_tests": [
-        "N12"
+        "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "linux_accepted_resource_stop_no_pair",
+      "evidence": [
+        "N11::test_original_octets[H7-V01]",
+        "original11.xml"
+      ],
+      "original_sha256": "98f3b5b1d8e1214211adbdbdaa5cdcb71e5bb1b226fb26c2615648bcd49e5d09",
+      "observation": {
+        "used": 9999998,
+        "limit": "WU9-L11",
+        "input_state": "accepted",
+        "pair": false,
+        "cli": 3
+      }
     },
     {
       "id": "H7-V02",
@@ -8940,10 +10045,21 @@
       "prior_scope": "accepted_input_resource_stop_without_report",
       "required": "original_bytes_file_and_cli_actual_outcome",
       "planned_tests": [
-        "N12"
+        "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "linux_accepted_resource_stop_no_pair",
+      "evidence": [
+        "N11::test_original_octets[H7-V02]",
+        "original11.xml"
+      ],
+      "original_sha256": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+      "observation": {
+        "used": 9999990,
+        "limit": "WU9-L11",
+        "input_state": "accepted",
+        "pair": false,
+        "cli": 3
+      }
     },
     {
       "id": "H7-V03",
@@ -8956,10 +10072,21 @@
       "prior_scope": "accepted_input_resource_stop_without_report",
       "required": "original_bytes_file_and_cli_actual_outcome",
       "planned_tests": [
-        "N12"
+        "N11"
       ],
-      "status": "pending",
-      "evidence": []
+      "status": "linux_accepted_resource_stop_no_pair",
+      "evidence": [
+        "N11::test_original_octets[H7-V03]",
+        "original11.xml"
+      ],
+      "original_sha256": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+      "observation": {
+        "used": 9999982,
+        "limit": "WU9-L11",
+        "input_state": "accepted",
+        "pair": false,
+        "cli": 3
+      }
     }
   ],
   "denial_regressions": [
@@ -8973,8 +10100,16 @@
         "N12"
       ],
       "additional_field_credit": 0,
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_file_denied_route[partial-no-no_witness_in_examined_view]",
+        "routes.xml",
+        "tests/unit/test_findings.py::test_denial_exception_cannot_mask_an_inconsistent_assurance_provider[foreign_context]",
+        "tests/unit/test_findings.py::test_denial_exception_cannot_mask_an_inconsistent_assurance_provider[unknown]",
+        "tests/unit/test_findings.py::test_denial_exception_cannot_mask_an_inconsistent_assurance_provider[unmet_affirmation]",
+        "tests/unit/test_findings.py::test_denied_assurance_owner_preserves_a_real_support_cycle_as_a_gap",
+        "tests/unit/test_findings.py::test_denied_route_has_a_support_link_but_no_positive_or_absent_assurance_path"
+      ]
     },
     {
       "coverage": "complete_for_scope",
@@ -8986,8 +10121,16 @@
         "N12"
       ],
       "additional_field_credit": 0,
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_file_denied_route[complete_for_scope-denied-leg-bounded_absence_under_declared_coverage]",
+        "routes.xml",
+        "tests/unit/test_findings.py::test_denial_exception_cannot_mask_an_inconsistent_assurance_provider[foreign_context]",
+        "tests/unit/test_findings.py::test_denial_exception_cannot_mask_an_inconsistent_assurance_provider[unknown]",
+        "tests/unit/test_findings.py::test_denial_exception_cannot_mask_an_inconsistent_assurance_provider[unmet_affirmation]",
+        "tests/unit/test_findings.py::test_denied_assurance_owner_preserves_a_real_support_cycle_as_a_gap",
+        "tests/unit/test_findings.py::test_denied_route_has_a_support_link_but_no_positive_or_absent_assurance_path"
+      ]
     }
   ],
   "registry_only_constructor_names": [
@@ -8999,5 +10142,240 @@
     "reg-pointer",
     "time-reversed"
   ],
-  "denial_requirements": "Retain support and independent cycle evidence; PC04 remains unmet. No affirmative propagation or false assurance absence. Preserve each coverage-specific absence description."
+  "denial_requirements": "Retain support and independent cycle evidence; PC04 remains unmet. No affirmative propagation or false assurance absence. Preserve each coverage-specific absence description.",
+  "development_runs": {
+    "scope": "Linux development only, CPython 3.13.5. Separate executions. Record real API and CLI calls for normal paths only; no reuse between test processes. Dedicated stops, route regressions and original cases are additional calls.",
+    "field_constructors": 67,
+    "distinct_field_inputs": 67,
+    "field_calls_per_entry_across_batches": 71,
+    "all_constructors": 74,
+    "distinct_constructor_inputs": 74,
+    "registry": {
+      "run": "registry.xml",
+      "xml_sha256": "fb9149816f4f3a73a3e9c784fbc7cb5ac34c25a44e729ea8310f440d2bb103a8",
+      "seconds": 491.846,
+      "passed": 94,
+      "native": {
+        "api_calls": 39,
+        "cases": {
+          "baseline": "1e6befe13c3a6a5c639cb929b931415b8e0f0219a3003447de6d43c63cc68bfe",
+          "contrary": "ab47678467bfb1b13de7d7d6bdda4ab7f1fe9fc6f19815b12eacdeb52e58af4d",
+          "mid-ancestor": "0a16e09997ae390d12cc5f16eb16f2ca667429e170c101ad22478284d951d26e",
+          "mid-case": "76b79a80f414542711a0042e8c32b9bf932a14df85b97d41b6d429d4d607d33f",
+          "mid-family": "3b56cb7bae63792ed3d94daa5fdb66e1f1fb59da2e450514352e5dbf270a88d0",
+          "mid-fraction": "d10652a72eca40282b161cd99ab0e17478135a7f44acfddc1e96881190edaf8e",
+          "mid-gap": "42ce7a3e819d013d1fd46175489bb90241db573fb0dfceb27d8697ba1f3af2c4",
+          "mid-internal": "65879447b51e84cc0ed3fa58932e42560e2703968e342adb02d05ced393a6dc9",
+          "mid-label-gap": "fde1632be2cf1f82e539f2d1ca8e2897cad92622555daaaa9b7948ffe267d728",
+          "mid-loop": "e80c56c52a7479ff1150255f2663ba57fb59e9f4a9571993cdb82dc10d44175d",
+          "mid-missing": "2c22c54036e89734369cf505fbcafe5d8601683f5d3c1e05bfed6555a62915e6",
+          "mid-multi": "e7f38014ae9c519644703a00180033d3ee50ba6970047020755c3970d2981ccb",
+          "mid-repeat": "904270001caa67b8ff659efee3931cce648d6c23b9a57fd598fcaf4e7a570d80",
+          "mid-role": "810b4e9044e2bb280baf043578fc61e5dcb4161d0b68475d286fb7acb33d23fd",
+          "mid-single": "232d3efab444de584795d5af89fa9a10219aecc8a137f48a381797b4001143d1",
+          "mid-use": "88df31297670a5b12c7806d341885896679ccc892a9491559af29d30ead9ab42",
+          "minimal": "e490c6a6f2ab19a0adccff170e464b3c682e7b3202ac01dd316737201bb18450",
+          "reference": "bafbf7144cffa5e54b268296f28dce4e895603ed6a39558d9557d78ea3e36e9d",
+          "reg-ambiguous": "142182d32e03ece61bdb71438cf18f6d94e7dccd4e008bb4d4e08915daf721ea",
+          "reg-closed": "cc84390e699a37766b98c4a6dab6044a565ec0b8f3e79267b64c09c2b14b4955",
+          "reg-control": "ab101efa5e8c7d64fd2cc2e366f8ac89a6f1c0e517bbdd4a60335db15d78201e",
+          "reg-declared": "6ee373e55f6485f525ddd89c7a04c1a072c555a60d38cd7b315242301c63cdc8",
+          "reg-joint": "bcaed37ab64d06f9f537f964ed2c683d78c267af5db43edb108c6bb2d4254d01",
+          "reg-pointer": "d9447e0b5875357fc445dcf3888e37f6b945da240a968e0ce4bc35e80ebaf340",
+          "strong": "97e07fb2496d1631bf35227c0833f7684002bd6224e261ffeef897b2555a1da6",
+          "tail-absent": "2b45cf255360e6448d70931b8f8e90329065d6f3f18d063e3d71ede0cc28b7f5",
+          "tail-bad": "a406309d8112933f29e4cf576f80835bd9567af3e3acd04f3fdceccc5dbed7e7",
+          "tail-baseline": "4a35a759bebbf5f41356391c07de9f821c1b96164421e794d616c3eeccdde3f9",
+          "tail-dates": "506c5e3f23b949423b64ed540ad15464e17ae129000390cc837d4eb6ea8c42d6",
+          "tail-direct": "c38d34f42dd9296b2d53ffbce7cfbfeff7a68075ceb765d26400373504a4244f",
+          "tail-limited": "8883e1c6ba2bbd30ad8cdc7380dd3ba54a8e5ee0581219bfc63b27408881ad2c",
+          "tail-review": "402a7314618156193832c1d1743d54e8268d011aef2d1dc46fadb339b97db3b1",
+          "tail-two": "a664bfb789d7795b21f54f3a81500875e21bf1a4a663f9851f9f5f896b2c4181",
+          "time-reversed": "acd87cf5c5f28cdb0d587d849904cdc2e59c8d62efa28bf120711205fc1c8af9",
+          "two-origins": "a920e9217a569b1016da5ee4ae8e0c13f99a1c3b38907aef25fada28e72e7013",
+          "two-seeds": "90bc37a2876876272e533d4c0c24910271e5177f40bd293dc72be464eaad6f8e",
+          "unqualified": "eef14a025586fe8b8011eac8875b5e42f5d15e55c3be5dd787116a89360ef66e",
+          "unresolved": "d74899f17ee1756bd728d209c70733f2b89ad1d0a44b7da90f320c4b0bd60249",
+          "versions": "af8d649e54a5a3c318029f7f85a63a26f7003a2122b351d54c3bd0f0f9084929"
+        },
+        "cli_calls": 39,
+        "closed": 4,
+        "digest": false,
+        "filesystem": "tmpfs",
+        "libc": "glibc 2.41",
+        "pairs": {
+          "0a16e09997ae390d12cc5f16eb16f2ca667429e170c101ad22478284d951d26e": [
+            "1239d65c85ba3b0bec65581fa01a95608253b4d08e864b1899b47f86dbeacc78",
+            "45f9f808942ebe5662b05d7542d87ef4d3edf22332690fd4800beee7e9eade5e"
+          ],
+          "142182d32e03ece61bdb71438cf18f6d94e7dccd4e008bb4d4e08915daf721ea": [
+            "2e2183b45d7e2a622881761ee2af367171d6e4ee02d0ea38bcef912db98c78ee",
+            "69dee1669c98317a3d172d7228c4d411f21839c41dd44380a47331012b2fc37e"
+          ],
+          "1e6befe13c3a6a5c639cb929b931415b8e0f0219a3003447de6d43c63cc68bfe": [
+            "e0078cc9a103065ffe41aad30ecbf8bdcfd566aa7e17e3307469649b61738513",
+            "c58e905da8f2f6a6c21478b6ca31c03dcf338d1dd44122bcef13a219f9951cfa"
+          ],
+          "232d3efab444de584795d5af89fa9a10219aecc8a137f48a381797b4001143d1": [
+            "eb2fc6f2c85428707b75bfb35dde0dcc8b134a4e4c3a34ea3a3612e22ccb8664",
+            "4b83e62bb70a2fd4ece31276a8c74654c5cc999fd1d85d658ffffe2f6ac28245"
+          ],
+          "2b45cf255360e6448d70931b8f8e90329065d6f3f18d063e3d71ede0cc28b7f5": [
+            "efb8390c9d3beb62dffb23c80d18ae3f734d5857695b7c04ac27509e421af37a",
+            "184d3d019c4ca1171b04b5a7963b6bd63371035d905bdb699f561e5c3d2d1672"
+          ],
+          "2c22c54036e89734369cf505fbcafe5d8601683f5d3c1e05bfed6555a62915e6": [
+            "e15b8e16194822182f8ba767f2c5480da401aafcddd357aa4e3263779518e43b",
+            "bcc8ef1996f8694db74bc8efc91fdcf29b30fc15d1ace015c408e94fd25c00f2"
+          ],
+          "3b56cb7bae63792ed3d94daa5fdb66e1f1fb59da2e450514352e5dbf270a88d0": [
+            "9a29b158ae42342488b7e11faef3e170264ce97faa407febad7c77db10a7edb2",
+            "9c7c4eb214521dc4a8f2fd55db09d76a8888a0be9dce89c19e51231d484b0de8"
+          ],
+          "402a7314618156193832c1d1743d54e8268d011aef2d1dc46fadb339b97db3b1": [
+            "9ad5639df08ee75d97eed4aa3415f090b9369ae01eb3b8bfeba3c1dbb5930bfa",
+            "7d0a300c30a8ef5b4cb045de1684a0135fa417e40c1dd57e2de0336c89574eec"
+          ],
+          "42ce7a3e819d013d1fd46175489bb90241db573fb0dfceb27d8697ba1f3af2c4": [
+            "4de445071070052d1880ca74c009dd5f2dfbbdb5911f447894545e11f65ccd85",
+            "e8fde99bff7675db93f36d5450b0f12a28738bae163568f424f77fffb46db7d6"
+          ],
+          "4a35a759bebbf5f41356391c07de9f821c1b96164421e794d616c3eeccdde3f9": [
+            "f7a11aa023233b883cf98e3cf867020485ba0976c2d69b42fbb13cb4ba62982a",
+            "f8de66cafff669470dd4bf7eaa11f147890192679579b22da5672ad74f218f90"
+          ],
+          "506c5e3f23b949423b64ed540ad15464e17ae129000390cc837d4eb6ea8c42d6": [
+            "8fe54ce4795077cf396214d36680a73b266e54e2c607f301d1b6d64466c7e783",
+            "f5b6023287774c55ef4c01fbf9fdcd5c03b656bb5e5ca960553317a80d073548"
+          ],
+          "65879447b51e84cc0ed3fa58932e42560e2703968e342adb02d05ced393a6dc9": [
+            "a525e881bc3c7af56c71f4eb87bdad5ceee25f7ab3672e8916a139fd79bc2bc1",
+            "e7ac853a4b10694bf35d282e5ac1db3dd7515a5ead4722248e70f30f2fcc8d06"
+          ],
+          "6ee373e55f6485f525ddd89c7a04c1a072c555a60d38cd7b315242301c63cdc8": [
+            "f64c113f7ba7658a01926c2a9060e774bfbc7984bf352f070f0572f615207be4",
+            "e80f3134ff6937e8282327eba2eb5873152236f375c71e45387b92432a034d4f"
+          ],
+          "76b79a80f414542711a0042e8c32b9bf932a14df85b97d41b6d429d4d607d33f": [
+            "b0ddd85deb3c2016e76969ae959e2a9bb426cf1d2c0f0f103837fcabfffe9227",
+            "203f4249616f336565222314a9526beff122748ef98f448ff7b2e5efbc4a407a"
+          ],
+          "810b4e9044e2bb280baf043578fc61e5dcb4161d0b68475d286fb7acb33d23fd": [
+            "ac1eabb3659ebcecccfed48133d0ee59939b99d8e6ea2f138b142af972c020da",
+            "b44364ce8ff3c38bd514a031719668f98fc0f06c0718edb2dae9580fce4b33c0"
+          ],
+          "8883e1c6ba2bbd30ad8cdc7380dd3ba54a8e5ee0581219bfc63b27408881ad2c": [
+            "7b9fbee3f4b66e79dde0954df5bbbeb2a44066aece28f46abc29984dcf494e6d",
+            "762813cd6c975df716bed5b7c9e2e8dddf31da69f46c1afbb69fff6128b9a004"
+          ],
+          "88df31297670a5b12c7806d341885896679ccc892a9491559af29d30ead9ab42": [
+            "b4c9b79d9cfb326b8c0eaff29965513d72ce41e6ec643e022471a2c3236a554d",
+            "f7e452a182aadc099c50a0ada97aa3b70a4a6b71e263130a8b2c83f40c53a682"
+          ],
+          "904270001caa67b8ff659efee3931cce648d6c23b9a57fd598fcaf4e7a570d80": [
+            "48e57010fc2fd5f0566c248eeb84f7812f70b27daa17827b2781f14157f2ce95",
+            "2ebdb8f06c9d5de9deb6a45ab6d99ec58b4da766a1fb38e9c12ac554758d9397"
+          ],
+          "90bc37a2876876272e533d4c0c24910271e5177f40bd293dc72be464eaad6f8e": [
+            "32b8dc4e7e2fc7f6e03cadab203d82243cd1f8a926ed6bb00d9fb51b3331b572",
+            "677c95a16db55abdf199b8cf4dbd01790f03e0eff0d3d245ee379c6a90954d8c"
+          ],
+          "97e07fb2496d1631bf35227c0833f7684002bd6224e261ffeef897b2555a1da6": [
+            "8f63bd043c852b62901ce2b70666a54ff41def61c342edcb64eeb6707f7b24ad",
+            "212598896a9cfc9f7e6292124ea446f70aa0192606e08177dc2db26db80b1696"
+          ],
+          "a406309d8112933f29e4cf576f80835bd9567af3e3acd04f3fdceccc5dbed7e7": [
+            "a8afc514a57354b1bbc7bb556a174488b9e1b6baaca612cd5c3fcf7e88eaf45d",
+            "5dd2bc970d2d25a8d5026b27ecbcc0252b94215b89ea94518acad5c1a1696603"
+          ],
+          "a664bfb789d7795b21f54f3a81500875e21bf1a4a663f9851f9f5f896b2c4181": [
+            "02792d883d761dfec0b13e9d756fec170557a93ac542400ba667db2a40a78af0",
+            "c108015d8a04f2b6aaf1262874546c101b53d75dbfb0e63ed4026fed5c5f1afa"
+          ],
+          "a920e9217a569b1016da5ee4ae8e0c13f99a1c3b38907aef25fada28e72e7013": [
+            "94adf8797525dbd673776050c4a800b6e9f853cb987164657e6f79d08db1f865",
+            "de5bf14deec06df106d66bb183eafc31197994f3b3f9602d2926fd7154f4030a"
+          ],
+          "ab101efa5e8c7d64fd2cc2e366f8ac89a6f1c0e517bbdd4a60335db15d78201e": [
+            "758460d5284a86d8e06f325b7b1ba3bed06a1e5376641797ef19c408f885af92",
+            "74b0f653ccf5f30992ef23738319f77422a1c48a9828d8106fb386904d509ee6"
+          ],
+          "ab47678467bfb1b13de7d7d6bdda4ab7f1fe9fc6f19815b12eacdeb52e58af4d": [
+            "3cf72822bc9b99598059e5a80aa43adeec81fdc380542ef3938c71941abed5c2",
+            "6e5f00370ee78e238e5ffe73b5d85b612dddf877b73bbab032303e8d7c06c5f6"
+          ],
+          "acd87cf5c5f28cdb0d587d849904cdc2e59c8d62efa28bf120711205fc1c8af9": [
+            "ecd65af1b217184a159c658ffa1ee60ac2c5bdaf076becffc645d619c3551a99",
+            "52ef73a3eb8d88f969aa88ffcd7ab9b83c612604cd25a65f833fa9d61821e4f7"
+          ],
+          "af8d649e54a5a3c318029f7f85a63a26f7003a2122b351d54c3bd0f0f9084929": [
+            "204280e0de7e5dad7a9eec570bf1267b7cb498c4b6a178a3ffac771c811af2c6",
+            "84527b57766e15ac58a9643a7093ac552e58f9f899f617da8257441b28c246e8"
+          ],
+          "bafbf7144cffa5e54b268296f28dce4e895603ed6a39558d9557d78ea3e36e9d": [
+            "5b5d7f534061abf554386b6ed79c311f18c3b6c12e7616e029a2d5d986893b8b",
+            "46c37c1447ce192f72832a92806a6e7a314eef8b9f4d76c77fb987b0e0180312"
+          ],
+          "bcaed37ab64d06f9f537f964ed2c683d78c267af5db43edb108c6bb2d4254d01": [
+            "292a49d2bc6e0d97b49304d09c0064736f7ac48e8e94dec5685d228ca402693a",
+            "bbbf88d4c4e05623e2332ef91c96c3551476162efdc01e32ed5d4468c90f95cf"
+          ],
+          "c38d34f42dd9296b2d53ffbce7cfbfeff7a68075ceb765d26400373504a4244f": [
+            "efbecf2adf42a5b7a6ee8d7e4a741e04ae57834584bb273732ad10e7addc397b",
+            "17284a49d283b75368e40f6fbdde57847fbc70566e697f8d412376c2f77e7d14"
+          ],
+          "cc84390e699a37766b98c4a6dab6044a565ec0b8f3e79267b64c09c2b14b4955": [
+            "5db535f6f83017071e6f32fecfb8fbad34111c539ff0ee211c36c3bcf9d5f8d5",
+            "3a5d43287a88d405b1a09766d3d70c4f7e9f6e4c53305e8a8a1f65fe8139b2f2"
+          ],
+          "d10652a72eca40282b161cd99ab0e17478135a7f44acfddc1e96881190edaf8e": [
+            "6d06eb7cef5a60d6f730877ef99def876dadf9167bfcccc46b79dd4566276c1b",
+            "544a8d77bec70faec27c1e4c25bb49456a3154644bf6f3a35e1e4892f3ac081c"
+          ],
+          "d74899f17ee1756bd728d209c70733f2b89ad1d0a44b7da90f320c4b0bd60249": [
+            "eed861dfd55b3f770c641ab5a322dc44fd2e5fda91a3430f017a4fdb0120059e",
+            "530f33f9911771e9c778034c94e74fa6add2911352754abc9c9513f212784483"
+          ],
+          "d9447e0b5875357fc445dcf3888e37f6b945da240a968e0ce4bc35e80ebaf340": [
+            "58894ddaba024cb9deb2f1d980aef97c4b84a3ec3628b1556e6a025fd6ce4d12",
+            "8ec756482a482315eb7b7aba83a2efeb6a8db9b2d5ca6c12c2ad5adc23f18891"
+          ],
+          "e490c6a6f2ab19a0adccff170e464b3c682e7b3202ac01dd316737201bb18450": [
+            "061708a2f54816b5b4a5e67135f7624e11d5a4f038f7706dd1fe28706b231f21",
+            "6049cf64029abe0c148a3a5bc1f7f3671920716196f12d1db89a76dd070ad490"
+          ],
+          "e7f38014ae9c519644703a00180033d3ee50ba6970047020755c3970d2981ccb": [
+            "d08ee565620cc115bb5b0c46e516a7ae28e4b2e2230ca3ba4fcd5c812ecf7c31",
+            "8e6afa801f2f7a3759b16a1fd88ec0c34e1d43ea7db136f3df4a107407a26177"
+          ],
+          "e80c56c52a7479ff1150255f2663ba57fb59e9f4a9571993cdb82dc10d44175d": [
+            "3ffe27d155f3815368e353c96fae5e73524fca42296c65132e33acf5442fbea1",
+            "1d2119bb29f6c86953bdcd87d895317e38bff2d072d163f024e94ef7e971fba3"
+          ],
+          "eef14a025586fe8b8011eac8875b5e42f5d15e55c3be5dd787116a89360ef66e": [
+            "a3a737b6317a9337ccfdf352c74a484d4a0eea77d78ba807f31ad3514034f4b0",
+            "5551494c9cce8b19f04425cefe2ee0adea562cdfb8ede9aa75ab7fb94fe491db"
+          ],
+          "fde1632be2cf1f82e539f2d1ca8e2897cad92622555daaaa9b7948ffe267d728": [
+            "6e05a1e3922f20b146ab87d9a84c8847c62900d4011b8ae86b396b8e2c3e4592",
+            "0c5d8fdd9396d955b151709809e8ef00bb1af23118db3e07052b0247b727f868"
+          ]
+        },
+        "protected": true,
+        "removed": true
+      }
+    },
+    "denial_recheck_and_core_controls": {
+      "run": "routes.xml",
+      "xml_sha256": "d3c62d0609d8f1e0e85e77a70cc13d476df34faae31caa764e7ec6858861d074",
+      "seconds": 29.474,
+      "passed": 7
+    },
+    "originals_and_text": {
+      "run": "original11.xml",
+      "xml_sha256": "5b8c8939be3a0719f2ee4fc3f41d92b19eef15426caac85fdd4f276960a0ddd1",
+      "seconds": 63.408,
+      "passed": 5
+    }
+  }
 }
