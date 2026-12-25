@@ -541,6 +541,19 @@
       "sample": "bench11.log: minimal, rejected, long whitespace, negative control; API and CLI 0/2/2/0, 47,372 KiB peak RSS each side; largest pair across both entries 1,142,566 bytes; negative sample 2.834s API, 3.781s CLI. Three clean installations already exercised at W10. Preserve 2400s combined budget.",
       "verification": "Linux CPython 3.13.5: 20 passed in 38.059s (b1.xml); 5 named inputs, 5 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
       "status": "20/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B2 (80/228)",
+      "previous": "be468664623cccea57f36bae3ef63c286417dadc",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "verification": "Linux CPython 3.13.5: 60 passed in 145.661s (b2.xml); 11 named inputs, 11 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "80/228 Linux development observations, not final candidate credit."
     }
   ]
 }

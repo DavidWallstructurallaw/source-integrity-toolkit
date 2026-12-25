@@ -214,8 +214,83 @@
       "source": "examples::ORIGIN_ROWS",
       "expected_rows": 60,
       "cumulative_rows": 80,
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        {
+          "run": "b2.xml",
+          "xml_sha256": "05679e4bef69ed2d2130c7f984204e83400ca5b339756bcbe29054b2715a9071",
+          "seconds": 145.661,
+          "native": {
+            "api_calls": 11,
+            "cases": {
+              "absent": "c56b84506cd9078ccff06beabda5565ce7491cfb29f5c93822ebaaee0533c62e",
+              "baseline": "1e6befe13c3a6a5c639cb929b931415b8e0f0219a3003447de6d43c63cc68bfe",
+              "documented": "69f1c5b93cf8863d632f631c2e8df42aef1702b6156eedc1f27d9f9b87e130d3",
+              "frontier": "161c3d922200d247264bb5e1718a0009155a4383f7ed4cefe1cc718e61620b21",
+              "pair": "6078954d726fc6314ff128b47dbd5ca33dd776e94705cf6e086940c931a66c1d",
+              "parent": "e0b3928e4e909e0d0dcfc651d93ad00e25d2d311b317bf498b557b23a76cb9ba",
+              "reference": "bafbf7144cffa5e54b268296f28dce4e895603ed6a39558d9557d78ea3e36e9d",
+              "two-origins": "a920e9217a569b1016da5ee4ae8e0c13f99a1c3b38907aef25fada28e72e7013",
+              "two-seeds": "90bc37a2876876272e533d4c0c24910271e5177f40bd293dc72be464eaad6f8e",
+              "unqualified": "eef14a025586fe8b8011eac8875b5e42f5d15e55c3be5dd787116a89360ef66e",
+              "unsupported": "8dea43eadc4c2fb7b31d373b19a2d1df1934b85cc65787ac33deda0cc8ff6c6d"
+            },
+            "cli_calls": 11,
+            "closed": 4,
+            "digest": false,
+            "filesystem": "tmpfs",
+            "libc": "glibc 2.41",
+            "pairs": {
+              "161c3d922200d247264bb5e1718a0009155a4383f7ed4cefe1cc718e61620b21": [
+                "872acd619b4d6c9d7b91da2ff1d53094a787fc926f118d135941e98309a1fdc7",
+                "3f03c7e0a83264d5d3bfb08378a56497d9b0fd892c3fcd552b7e8e4c7531eb30"
+              ],
+              "1e6befe13c3a6a5c639cb929b931415b8e0f0219a3003447de6d43c63cc68bfe": [
+                "e0078cc9a103065ffe41aad30ecbf8bdcfd566aa7e17e3307469649b61738513",
+                "c58e905da8f2f6a6c21478b6ca31c03dcf338d1dd44122bcef13a219f9951cfa"
+              ],
+              "6078954d726fc6314ff128b47dbd5ca33dd776e94705cf6e086940c931a66c1d": [
+                "2ee912aada1c223de3c092a4fcab999dd5a9bd44f9d6c4eaf24aace560312ad9",
+                "1a7c9fa63119553af013adfa11f31e1af17d0af81aaf3409deff7f2a6fef4bd0"
+              ],
+              "69f1c5b93cf8863d632f631c2e8df42aef1702b6156eedc1f27d9f9b87e130d3": [
+                "1ede91490b279d80f8b59f58f5967ad36abd0885688b73eeaf1a553a13bff64d",
+                "ace9c9381b571e6cd0e28cbe166c2ac609c9ca38a50bdcc45153253da154ecaa"
+              ],
+              "8dea43eadc4c2fb7b31d373b19a2d1df1934b85cc65787ac33deda0cc8ff6c6d": [
+                "1c3592b46327bcb379f815fc7bc5380421f22469e59a15e54b7cb2cec1ef2a1c",
+                "ec2952aff3ae40f70e93285aaab071b07fb60b7f6419ffc56fd361869a317a36"
+              ],
+              "90bc37a2876876272e533d4c0c24910271e5177f40bd293dc72be464eaad6f8e": [
+                "32b8dc4e7e2fc7f6e03cadab203d82243cd1f8a926ed6bb00d9fb51b3331b572",
+                "677c95a16db55abdf199b8cf4dbd01790f03e0eff0d3d245ee379c6a90954d8c"
+              ],
+              "a920e9217a569b1016da5ee4ae8e0c13f99a1c3b38907aef25fada28e72e7013": [
+                "94adf8797525dbd673776050c4a800b6e9f853cb987164657e6f79d08db1f865",
+                "de5bf14deec06df106d66bb183eafc31197994f3b3f9602d2926fd7154f4030a"
+              ],
+              "bafbf7144cffa5e54b268296f28dce4e895603ed6a39558d9557d78ea3e36e9d": [
+                "5b5d7f534061abf554386b6ed79c311f18c3b6c12e7616e029a2d5d986893b8b",
+                "46c37c1447ce192f72832a92806a6e7a314eef8b9f4d76c77fb987b0e0180312"
+              ],
+              "c56b84506cd9078ccff06beabda5565ce7491cfb29f5c93822ebaaee0533c62e": [
+                "e28905caec3c90ab428f02d49232a2c95b4191f6b8a32783232543e377574e8a",
+                "86e10f78a4cdf418813ce5bec98c49efcd9c1d8ad8c98f03aae9441281e374bf"
+              ],
+              "e0b3928e4e909e0d0dcfc651d93ad00e25d2d311b317bf498b557b23a76cb9ba": [
+                "880130e18413d42389b2b145d13b51bcc183aa3cbf19791e21f1b3c100daa51c",
+                "a229c8d010439a3412f57bc317cbe69257da26781269a6f9624257aa48328722"
+              ],
+              "eef14a025586fe8b8011eac8875b5e42f5d15e55c3be5dd787116a89360ef66e": [
+                "a3a737b6317a9337ccfdf352c74a484d4a0eea77d78ba807f31ad3514034f4b0",
+                "5551494c9cce8b19f04425cefe2ee0adea562cdfb8ede9aa75ab7fb94fe491db"
+              ]
+            },
+            "protected": true,
+            "removed": true
+          }
+        }
+      ]
     },
     {
       "batch": "B3",
@@ -720,8 +795,11 @@
       "rendering": "P4#/field_obligations/20/rendering",
       "case": "two-origins",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF006-P]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF006-N",
@@ -740,8 +818,11 @@
       "rendering": "P4#/field_obligations/21/rendering",
       "case": "frontier",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF006-N]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF006-M",
@@ -760,8 +841,11 @@
       "rendering": "P4#/field_obligations/22/rendering",
       "case": "frontier",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF006-M]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF006-B",
@@ -780,8 +864,11 @@
       "rendering": "P4#/field_obligations/23/rendering",
       "case": "two-seeds",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF006-B]",
+        "B2:two-seeds"
+      ]
     },
     {
       "test_id": "SIT-VF007-P",
@@ -800,8 +887,11 @@
       "rendering": "P4#/field_obligations/24/rendering",
       "case": "two-origins",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF007-P]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF007-N",
@@ -821,8 +911,11 @@
       "case": "unsupported",
       "control": "input_delta",
       "baseline_case": "documented",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF007-N]",
+        "B2:unsupported"
+      ]
     },
     {
       "test_id": "SIT-VF007-M",
@@ -841,8 +934,11 @@
       "rendering": "P4#/field_obligations/26/rendering",
       "case": "unqualified",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF007-M]",
+        "B2:unqualified"
+      ]
     },
     {
       "test_id": "SIT-VF007-B",
@@ -861,8 +957,11 @@
       "rendering": "P4#/field_obligations/27/rendering",
       "case": "baseline",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF007-B]",
+        "B2:baseline"
+      ]
     },
     {
       "test_id": "SIT-VF008-P",
@@ -881,8 +980,11 @@
       "rendering": "P4#/field_obligations/28/rendering",
       "case": "two-origins",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF008-P]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF008-N",
@@ -901,8 +1003,11 @@
       "rendering": "P4#/field_obligations/29/rendering",
       "case": "baseline",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF008-N]",
+        "B2:baseline"
+      ]
     },
     {
       "test_id": "SIT-VF008-M",
@@ -921,8 +1026,11 @@
       "rendering": "P4#/field_obligations/30/rendering",
       "case": "absent",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF008-M]",
+        "B2:absent"
+      ]
     },
     {
       "test_id": "SIT-VF008-B",
@@ -941,8 +1049,11 @@
       "rendering": "P4#/field_obligations/31/rendering",
       "case": "unsupported",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF008-B]",
+        "B2:unsupported"
+      ]
     },
     {
       "test_id": "SIT-VF009-P",
@@ -1282,8 +1393,11 @@
       "rendering": "P4#/field_obligations/48/rendering",
       "case": "two-seeds",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF013-P]",
+        "B2:two-seeds"
+      ]
     },
     {
       "test_id": "SIT-VF013-N",
@@ -1302,8 +1416,11 @@
       "rendering": "P4#/field_obligations/49/rendering",
       "case": "absent",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF013-N]",
+        "B2:absent"
+      ]
     },
     {
       "test_id": "SIT-VF013-M",
@@ -1322,8 +1439,11 @@
       "rendering": "P4#/field_obligations/50/rendering",
       "case": "frontier",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF013-M]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF013-B",
@@ -1342,8 +1462,11 @@
       "rendering": "P4#/field_obligations/51/rendering",
       "case": "two-origins",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF013-B]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF014-P",
@@ -1362,8 +1485,11 @@
       "rendering": "P4#/field_obligations/52/rendering",
       "case": "two-seeds",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF014-P]",
+        "B2:two-seeds"
+      ]
     },
     {
       "test_id": "SIT-VF014-N",
@@ -1382,8 +1508,11 @@
       "rendering": "P4#/field_obligations/53/rendering",
       "case": "two-origins",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF014-N]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF014-M",
@@ -1402,8 +1531,11 @@
       "rendering": "P4#/field_obligations/54/rendering",
       "case": "frontier",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF014-M]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF014-B",
@@ -1422,8 +1554,11 @@
       "rendering": "P4#/field_obligations/55/rendering",
       "case": "two-origins",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF014-B]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF015-P",
@@ -1442,8 +1577,11 @@
       "rendering": "P4#/field_obligations/56/rendering",
       "case": "reference",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF015-P]",
+        "B2:reference"
+      ]
     },
     {
       "test_id": "SIT-VF015-N",
@@ -1462,8 +1600,11 @@
       "rendering": "P4#/field_obligations/57/rendering",
       "case": "frontier",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF015-N]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF015-M",
@@ -1482,8 +1623,11 @@
       "rendering": "P4#/field_obligations/58/rendering",
       "case": "absent",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF015-M]",
+        "B2:absent"
+      ]
     },
     {
       "test_id": "SIT-VF015-B",
@@ -1502,8 +1646,11 @@
       "rendering": "P4#/field_obligations/59/rendering",
       "case": "two-origins",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF015-B]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF016-P",
@@ -1522,8 +1669,11 @@
       "rendering": "P4#/field_obligations/60/rendering",
       "case": "two-origins",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF016-P]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF016-N",
@@ -1542,8 +1692,11 @@
       "rendering": "P4#/field_obligations/61/rendering",
       "case": "frontier",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF016-N]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF016-M",
@@ -1562,8 +1715,11 @@
       "rendering": "P4#/field_obligations/62/rendering",
       "case": "pair",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF016-M]",
+        "B2:pair"
+      ]
     },
     {
       "test_id": "SIT-VF016-B",
@@ -1582,8 +1738,11 @@
       "rendering": "P4#/field_obligations/63/rendering",
       "case": "two-origins",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF016-B]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF017-P",
@@ -1602,8 +1761,11 @@
       "rendering": "P4#/field_obligations/64/rendering",
       "case": "two-seeds",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF017-P]",
+        "B2:two-seeds"
+      ]
     },
     {
       "test_id": "SIT-VF017-N",
@@ -1622,8 +1784,11 @@
       "rendering": "P4#/field_obligations/65/rendering",
       "case": "two-origins",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF017-N]",
+        "B2:two-origins"
+      ]
     },
     {
       "test_id": "SIT-VF017-M",
@@ -1642,8 +1807,11 @@
       "rendering": "P4#/field_obligations/66/rendering",
       "case": "frontier",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF017-M]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF017-B",
@@ -1662,8 +1830,11 @@
       "rendering": "P4#/field_obligations/67/rendering",
       "case": "pair",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF017-B]",
+        "B2:pair"
+      ]
     },
     {
       "test_id": "SIT-VF018-P",
@@ -1682,8 +1853,11 @@
       "rendering": "P4#/field_obligations/68/rendering",
       "case": "parent",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF018-P]",
+        "B2:parent"
+      ]
     },
     {
       "test_id": "SIT-VF018-N",
@@ -1702,8 +1876,11 @@
       "rendering": "P4#/field_obligations/69/rendering",
       "case": "parent",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF018-N]",
+        "B2:parent"
+      ]
     },
     {
       "test_id": "SIT-VF018-M",
@@ -1722,8 +1899,11 @@
       "rendering": "P4#/field_obligations/70/rendering",
       "case": "frontier",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF018-M]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF018-B",
@@ -1742,8 +1922,11 @@
       "rendering": "P4#/field_obligations/71/rendering",
       "case": "unqualified",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF018-B]",
+        "B2:unqualified"
+      ]
     },
     {
       "test_id": "SIT-VF019-P",
@@ -1762,8 +1945,11 @@
       "rendering": "P4#/field_obligations/72/rendering",
       "case": "parent",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF019-P]",
+        "B2:parent"
+      ]
     },
     {
       "test_id": "SIT-VF019-N",
@@ -1782,8 +1968,11 @@
       "rendering": "P4#/field_obligations/73/rendering",
       "case": "parent",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF019-N]",
+        "B2:parent"
+      ]
     },
     {
       "test_id": "SIT-VF019-M",
@@ -1802,8 +1991,11 @@
       "rendering": "P4#/field_obligations/74/rendering",
       "case": "frontier",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF019-M]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF019-B",
@@ -1822,8 +2014,11 @@
       "rendering": "P4#/field_obligations/75/rendering",
       "case": "pair",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF019-B]",
+        "B2:pair"
+      ]
     },
     {
       "test_id": "SIT-VF020-P",
@@ -1842,8 +2037,11 @@
       "rendering": "P4#/field_obligations/76/rendering",
       "case": "frontier",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF020-P]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF020-N",
@@ -1862,8 +2060,11 @@
       "rendering": "P4#/field_obligations/77/rendering",
       "case": "frontier",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF020-N]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF020-M",
@@ -1882,8 +2083,11 @@
       "rendering": "P4#/field_obligations/78/rendering",
       "case": "pair",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF020-M]",
+        "B2:pair"
+      ]
     },
     {
       "test_id": "SIT-VF020-B",
@@ -1902,8 +2106,11 @@
       "rendering": "P4#/field_obligations/79/rendering",
       "case": "reference",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF020-B]",
+        "B2:reference"
+      ]
     },
     {
       "test_id": "SIT-VF021-P",
@@ -1922,8 +2129,11 @@
       "rendering": "P4#/field_obligations/80/rendering",
       "case": "frontier",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF021-P]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF021-N",
@@ -1942,8 +2152,11 @@
       "rendering": "P4#/field_obligations/81/rendering",
       "case": "frontier",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF021-N]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF021-M",
@@ -1962,8 +2175,11 @@
       "rendering": "P4#/field_obligations/82/rendering",
       "case": "reference",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF021-M]",
+        "B2:reference"
+      ]
     },
     {
       "test_id": "SIT-VF021-B",
@@ -1982,8 +2198,11 @@
       "rendering": "P4#/field_obligations/83/rendering",
       "case": "frontier",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF021-B]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF022-P",
@@ -2002,8 +2221,11 @@
       "rendering": "P4#/field_obligations/84/rendering",
       "case": "unqualified",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF022-P]",
+        "B2:unqualified"
+      ]
     },
     {
       "test_id": "SIT-VF022-N",
@@ -2022,8 +2244,11 @@
       "rendering": "P4#/field_obligations/85/rendering",
       "case": "unqualified",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF022-N]",
+        "B2:unqualified"
+      ]
     },
     {
       "test_id": "SIT-VF022-M",
@@ -2042,8 +2267,11 @@
       "rendering": "P4#/field_obligations/86/rendering",
       "case": "unqualified",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF022-M]",
+        "B2:unqualified"
+      ]
     },
     {
       "test_id": "SIT-VF022-B",
@@ -2062,8 +2290,11 @@
       "rendering": "P4#/field_obligations/87/rendering",
       "case": "baseline",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF022-B]",
+        "B2:baseline"
+      ]
     },
     {
       "test_id": "SIT-VF023-P",
@@ -2082,8 +2313,11 @@
       "rendering": "P4#/field_obligations/88/rendering",
       "case": "frontier",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF023-P]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF023-N",
@@ -2102,8 +2336,11 @@
       "rendering": "P4#/field_obligations/89/rendering",
       "case": "parent",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF023-N]",
+        "B2:parent"
+      ]
     },
     {
       "test_id": "SIT-VF023-M",
@@ -2122,8 +2359,11 @@
       "rendering": "P4#/field_obligations/90/rendering",
       "case": "absent",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF023-M]",
+        "B2:absent"
+      ]
     },
     {
       "test_id": "SIT-VF023-B",
@@ -2142,8 +2382,11 @@
       "rendering": "P4#/field_obligations/91/rendering",
       "case": "parent",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF023-B]",
+        "B2:parent"
+      ]
     },
     {
       "test_id": "SIT-VF024-P",
@@ -2162,8 +2405,11 @@
       "rendering": "P4#/field_obligations/92/rendering",
       "case": "frontier",
       "control": "positive",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF024-P]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF024-N",
@@ -2182,8 +2428,11 @@
       "rendering": "P4#/field_obligations/93/rendering",
       "case": "frontier",
       "control": "single_property_output_mutant",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF024-N]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF024-M",
@@ -2202,8 +2451,11 @@
       "rendering": "P4#/field_obligations/94/rendering",
       "case": "absent",
       "control": "missing_information",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF024-M]",
+        "B2:absent"
+      ]
     },
     {
       "test_id": "SIT-VF024-B",
@@ -2222,8 +2474,11 @@
       "rendering": "P4#/field_obligations/95/rendering",
       "case": "frontier",
       "control": "boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "linux_development_observed",
+      "evidence": [
+        "N12::test_b2_field[SIT-VF024-B]",
+        "B2:frontier"
+      ]
     },
     {
       "test_id": "SIT-VF025-P",
