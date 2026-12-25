@@ -313,5 +313,6 @@ print(json.dumps({'modules':loaded,'runtime_distributions':['source-integrity-to
         results.append({'mode': mode, 'source_archive': archive.name,
             'source_archive_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
             'runtime': runtime, 'commands': commands,
-            'file_audit': files.witness(python, directory, public_payload())})
+            'file_audit': files.witness(python, directory, public_payload(),
+                                          purelib if mode == 'sdist' else None)})
     return results

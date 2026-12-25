@@ -47,7 +47,7 @@ else:
 """
 
 
-def witness(python, cwd, payload):
+def witness(python, cwd, payload, script_dir=None):
     spec = importlib.util.spec_from_file_location("native_profile",
         Path(__file__).parents[1] / "security/test_filesystem_profiles.py")
     profile = importlib.util.module_from_spec(spec)
@@ -76,6 +76,37 @@ def witness(python, cwd, payload):
                     data = (dest / name).read_bytes()
                     assert hashlib.sha256(data).hexdigest() == row[key]
                     assert payload["expected"]["excluded_canary"].encode() not in data
+            if script_dir is None:
+                cmd = [str(python.parent / ("sit.exe" if sys.platform == "win32" else "sit"))]
+            elif sys.platform == "win32":
+                # --target launchers use the build interpreter. Run the installed
+                # console entry point in the isolated interpreter instead.
+                cmd = [str(python), "-I", "-B", "-c",
+                       "from importlib.metadata import distribution; "
+                       "e,=distribution('source-integrity-toolkit').entry_points.select(group='console_scripts',name='sit'); "
+                       "raise SystemExit(e.load()())"]
+            else:
+                cmd = [str(python), "-I", "-B", str(Path(script_dir) / "bin" / "sit")]
+            cli = dest.with_name("cli")
+            command = [*cmd, "audit", str(src), "--output", str(cli), "--raw-file-digest"]
+            def call(expected, out, err):
+                run = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=120)
+                assert (run.returncode, run.stdout, run.stderr) == (expected, out, err), run.stderr
+            if held is not None:
+                try:
+                    call(0, "Audit completed.\n", "")
+                    call(4, "", "Audit failed.\n")
+                    for name in ("report.json", "report.md"):
+                        assert (dest / name).read_bytes() == (cli / name).read_bytes()
+                finally:
+                    if cli.exists():
+                        for name in ("report.json", "report.md"):
+                            (cli / name).unlink(missing_ok=True)
+                        cli.rmdir()
+                row["cli"] = [0, 4]
+            else:
+                call(4, "", "Audit failed.\n")
+                row["cli"] = [4]
             return row
         finally:
             if held is not None:

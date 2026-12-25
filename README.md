@@ -73,6 +73,34 @@ An unknown publication outcome requires inspection; never assume rollback.
 A failure can leave a private staging directory if ownership is uncertain.
 No crash durability or automatic cleanup of earlier runs is promised.
 
+## Command line
+
+With the package installed, prepare a private input directory and place a
+UTF-8 dossier conforming to the [bundle schema](schemas/bundle/sit-bundle-0.1.schema.json)
+in it. For a first run from a checkout, use the bundled synthetic example:
+
+```sh
+mkdir -m 700 "$HOME/audits"
+python -c 'import json; print(json.dumps(json.load(open("tests/fixtures/micro/phase5_file_cases.json"))["example"]))' > "$HOME/audits/input.json"
+sit audit "$HOME/audits/input.json" --output "$HOME/audits/run-001"
+```
+
+Use a fresh output name on each run. Add `--raw-file-digest` to opt in to
+a SHA-256 fingerprint.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Completed (some individual findings may be unavailable) |
+| 2 | Input rejected; inspect the diagnostic pair |
+| 3 | Interrupted at a resource limit; a pair may be unavailable |
+| 4 | Execution, platform, output or terminal failure |
+| 64 | Invalid invocation |
+| 130 | Cancelled |
+
+The command prints one fixed status line. A failure after a successful
+directory commit does not remove the reports. Check the destination before
+deciding what to do next.
+
 ## Intended purpose
 
 The planned v0.1 auditor consumes a caller-prepared local JSON dossier containing claims, evidence, origin and transformation records, evaluator relationships and correction history. It distinguishes supplied assertions, supported structural deductions and unresolved information. Different material counts and evidence roles remain distinct. Missing ancestry cannot become an independent source, and a structurally consistent dossier cannot certify its own authenticity.

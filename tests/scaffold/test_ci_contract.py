@@ -766,6 +766,11 @@ def installed_receipts(base, evidence, binding, archives, *, local=False):
                     require(receipt.get("file_test_sha256") == hashlib.sha256(source.read_bytes()).hexdigest(),
                             "installed_file_source_changed")
                     validate_file_witness(row.get("file_audit"))
+                    if binding["activation_stage"] >= 10:
+                        expected = [0, 4] if sys.platform == "linux" else [4]
+                        codes = row["file_audit"].get("cli")
+                        require(codes == expected and all(type(c) is int for c in codes),
+                                "installed_file_cli_missing")
                     require(row["file_audit"] == installations[0]["file_audit"],
                             "installed_file_distribution_results_differ")
                 require(row["runtime"]["public_audit"] == runtime["public_audit"],

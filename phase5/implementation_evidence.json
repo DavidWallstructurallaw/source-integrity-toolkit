@@ -506,6 +506,27 @@
       ],
       "verification": "127 API/guard/transport nodes (public.xml), 2 receipt controls plus 50 subtests (install9.xml); Linux CPython 3.12.16 development check in three isolated installs produced identical JSON and Markdown, verified digest, rejected invalid options and target conflict (install9smoke.log); 48 module guard passed.",
       "status": "Public Python preview. Development smokes do not replace final Linux 3.11/3.13 or hosted proof."
+    },
+    {
+      "unit": "P5-W10",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Enable sit audit on Linux with constant exit messages and offline CLI witnesses",
+      "previous": "8b9ed6e7ef71541dc0eb67f5adbe01c81a8029e5",
+      "scope": [
+        "P14",
+        "V03",
+        "T03",
+        "T04",
+        "T10",
+        "T12",
+        "N09",
+        "N10",
+        "N13",
+        "D04",
+        "D05"
+      ],
+      "verification": "28 CLI and guard tests passed locally (cli.xml). Three clean installations matched Python and CLI bytes, normal 0 and target conflict 4 (install10smoke.log). Real processes exercised 0/2/3/4/64, injected cancellation 130, plus terminal fault. 48 modules passed.",
+      "status": "Linux Python and CLI preview functional. W11 and W12 still require separate evidence."
     }
   ]
 }

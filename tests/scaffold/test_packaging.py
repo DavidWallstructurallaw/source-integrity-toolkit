@@ -234,9 +234,9 @@ print('CLEAN_RUNTIME_OK')
     output = tmp_path / "no-report"
     result = subprocess.run([str(sit), "audit", str(tmp_path / "missing.json"), "--output", str(output)],
                             cwd=tmp_path, capture_output=True, text=True, timeout=20)
-    assert result.returncode == 1
+    assert result.returncode == 4
     assert result.stdout == ""
-    assert result.stderr == "Source Integrity Toolkit audit is not implemented in the Phase 1 scaffold.\n"
+    assert result.stderr == "Audit failed.\n"
     assert not output.exists()
 
 
