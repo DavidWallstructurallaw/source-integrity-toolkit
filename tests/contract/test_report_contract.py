@@ -458,6 +458,23 @@ def test_phase4_transports_cannot_claim_publication(publication):
     with pytest.raises(TypeError):
         execution.AuditCancelled("accepted", publication)
 
+    from source_integrity_toolkit.runtime.diagnostics import _file_cancelled, _file_failure
+
+    for factory in (_file_failure, _file_cancelled):
+        for state in ("accepted", "not_completed", "rejected"):
+            if publication in ("published", "unknown"):
+                error = factory(state, publication)
+                assert error.publication_state == publication
+                assert error.input_validation_state == state
+                assert error.args == (error.safe_message,)
+                assert factory(state, "not_published").publication_state == "not_published"
+            else:
+                with pytest.raises(TypeError):
+                    factory(state, publication)
+            for payload in (ValueError("private path"), object(), {"report_kind": "audit_report"}):
+                with pytest.raises(TypeError):
+                    factory(state, payload)
+
 
 @pytest.mark.parametrize("input_state", ("accepted", "not_completed"))
 def test_cancellation_is_payload_free_and_does_not_fabricate_a_report_reason(input_state):

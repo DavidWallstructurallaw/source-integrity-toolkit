@@ -7,7 +7,7 @@ Ports are supplied only by project-owned runtime construction, never evidence,
 public options or callbacks. Type hints do not authenticate an arbitrary port.
 No input acceptance, audit envelope, filesystem or clock is constructed here.
 """
-from dataclasses import dataclass
+from dataclasses import InitVar, dataclass, field
 from typing import Protocol
 
 
@@ -177,6 +177,19 @@ def _transport_require(ok: bool) -> None:
         raise TypeError("invalid_audit_transport")
 
 
+class _FileTransport:
+    """Internal constructor discriminator; never an exception field."""
+    __slots__ = ()
+
+
+def _publication(origin, state: str) -> None:
+    _transport_require(type(state) is str)
+    if origin is _FileTransport:
+        _transport_require(state in ("not_published", "published", "unknown"))
+    else:
+        _transport_require(origin is None and state == "not_published")
+
+
 @dataclass(frozen=True, slots=True, repr=False, eq=False)
 class _AuditAbortFields(Exception):
     """No conforming report can be delivered; retain only established states.
@@ -188,14 +201,14 @@ class _AuditAbortFields(Exception):
     input_validation_state: str
     reason_code: str
     publication_state: str = "not_published"
+    _origin: InitVar[object] = field(default=None, kw_only=True)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, _origin) -> None:
         _transport_require(type(self.processing_state) is str)
         _transport_require(type(self.input_validation_state) is str)
         _transport_require(type(self.reason_code) is str)
-        _transport_require(type(self.publication_state) is str)
+        _publication(_origin, self.publication_state)
         _transport_require(self.input_validation_state in ("accepted", "rejected", "not_completed"))
-        _transport_require(self.publication_state == "not_published")
         if self.processing_state == "rejected":
             _transport_require(self.input_validation_state == "rejected" and
                                self.reason_code == "input_not_accepted")
@@ -237,12 +250,13 @@ class _AuditCancelledFields(Exception):
     """Caller cancellation, with no fabricated execution Reason code."""
     input_validation_state: str
     publication_state: str = "not_published"
+    _origin: InitVar[object] = field(default=None, kw_only=True)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, _origin) -> None:
         _transport_require(type(self.input_validation_state) is str)
-        _transport_require(type(self.publication_state) is str)
-        _transport_require(self.input_validation_state in ("accepted", "not_completed"))
-        _transport_require(self.publication_state == "not_published")
+        _publication(_origin, self.publication_state)
+        _transport_require(self.input_validation_state in ("accepted", "not_completed") or
+                           (_origin is _FileTransport and self.input_validation_state == "rejected"))
 
     @property
     def args(self) -> tuple:

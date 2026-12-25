@@ -529,3 +529,46 @@ class _AnalysisBudget(_PreparationBudget):
 def _new_analysis_budget() -> _AnalysisBudget:
     """Zero-argument project factory; no independent post-preparation reset."""
     return _AnalysisBudget()
+
+
+_FILE_BYTE_LIMIT = 16_777_216
+
+
+@dataclass(slots=True, repr=False, eq=False)
+class _CapturePort:
+    """Admission only. A size guard, not a second input or work ledger.
+
+    The decoder will register the resulting document once in _InputLedger.
+    Calls that acquire handles prepay their close before acquiring ownership.
+    Cleanup remains mandatory even when the next time check would stop.
+    """
+    _owner: _AnalysisBudget
+    _captured: int = field(default=0, init=False)
+
+    def __post_init__(self):
+        if type(self._owner) is not _AnalysisBudget or self._owner._phase != "admission":
+            raise TypeError("invalid_capture_owner")
+
+    def check(self):
+        self._owner.check()
+
+    def charge(self, units):
+        self._owner.charge(units)
+
+    def before(self, *, acquire=False):
+        self.charge(2 if acquire else 1)
+
+    def fail(self):
+        self._owner.fail()
+
+    def expect(self, size):
+        self.check()
+        if type(size) is not int or size < 0:
+            self.fail()
+        if size > _FILE_BYTE_LIMIT:
+            self._owner.interrupt("WU9-L01")
+
+    def received(self, size):
+        self.expect(size)
+        self.expect(self._captured + size)
+        self._captured += size

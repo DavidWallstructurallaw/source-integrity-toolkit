@@ -1250,3 +1250,125 @@ def _audit_value(value: object):
             budget.fail()
     except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled) as cause:
         return _stopped_report(budget, cause, prepared)
+
+
+# Private file admission. No resolver, adapter or native binding participates.
+from dataclasses import dataclass
+from ..contracts.execution import AuditUsageError
+from .diagnostics import _file_abort, _file_cancelled, _file_failure
+from .resources import _CapturePort
+
+
+@dataclass(frozen=True, slots=True, repr=False, eq=False)
+class _LocalName:
+    anchor: str
+    components: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True, repr=False, eq=False)
+class _FileRequest:
+    source: _LocalName
+    destination: _LocalName
+    digest: bool
+
+
+def _file_options(options, budget):
+    budget.charge(1)
+    if options is None:
+        return False
+    if type(options) is not dict or len(options) > 1:
+        raise AuditUsageError()
+    # Do not query the table by name: a colliding key can execute __eq__.
+    for key, value in options.items():
+        budget.charge(4)
+        if type(key) is not str or type(value) is not bool or key != "raw_file_digest":
+            raise AuditUsageError()
+        return value
+    return False
+
+
+def _device(stem):
+    return (stem in ("CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$") or
+            (len(stem) == 4 and stem[:3] in ("COM", "LPT") and stem[3] in "123456789¹²³"))
+
+
+def _local_name(path, budget):
+    """Lex both supported syntaxes before deciding platform applicability."""
+    budget.charge(6)
+    if type(path) is not str:
+        raise AuditUsageError()
+    if path.startswith("/"):
+        anchor, sep, windows = "/", "/", False
+    elif (len(path) >= 3 and path[0] in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+          and path[1:3] == ":\\"):
+        anchor, sep, windows = path[:3], "\\", True
+    else:
+        raise AuditUsageError()
+    start = len(anchor)
+    parts = []
+    # Track only a short device prefix. Spaces before the first extension
+    # do not disambiguate a Windows device. Never normalize the actual name.
+    stem, spaces, extension = "", False, False
+    for index in range(start, len(path) + 1):
+        budget.charge(3)
+        ch = path[index] if index < len(path) else sep
+        if ch == sep:
+            if (index == start or path[index - 1] in ". " or
+                    (windows and _device(stem.upper()))):
+                raise AuditUsageError()
+            _byte_work(budget, (index - start) * 4, 2)
+            parts.append(path[start:index])
+            budget.check()
+            start = index + 1
+            stem, spaces, extension = "", False, False
+            continue
+        if ch in "/\\:\0" or 0xD800 <= ord(ch) <= 0xDFFF:
+            raise AuditUsageError()
+        if windows:
+            if ord(ch) < 32 or ch in '<>"|?*':
+                raise AuditUsageError()
+            if ch == ".":
+                extension = True
+            if not extension and len(stem) <= 7:
+                if ch == " ":
+                    spaces = True
+                else:
+                    stem += (" " if spaces else "") + ch
+                    spaces = False
+    budget.charge(1 + len(parts))
+    result = _LocalName(anchor, tuple(parts))
+    budget.check()
+    return result
+
+
+def _file_invocation(source, destination, options, budget):
+    import sys
+
+    budget.charge(2)
+    if type(source) is not str or type(destination) is not str:
+        raise AuditUsageError()
+    digest = _file_options(options, budget)
+    src = _local_name(source, budget)
+    dst = _local_name(destination, budget)
+    budget.charge(3)
+    for name in (src, dst):
+        if sys.platform != ("linux" if name.anchor == "/" else "win32"):
+            budget.fail()
+    return _FileRequest(src, dst, digest)
+
+
+def _begin_file(source, destination, options=None):
+    """Internal composition seam. Keep native exceptions out of the transport."""
+    try:
+        budget = _new_analysis_budget()
+        request = _file_invocation(source, destination, options, budget)
+        return request, budget
+    except (_PreparationAborted, _AnalysisAborted, _AuditCancelled) as cause:
+        error = _file_abort(cause, "not_published")
+    except AuditUsageError:
+        raise
+    except KeyboardInterrupt:
+        error = _file_cancelled("not_completed", "not_published")
+    except Exception:
+        error = _file_failure("not_completed", "not_published")
+    raise error from None

@@ -204,6 +204,30 @@
         "Current workflow accepted; adding windows-11-arm in memory denied by current_workflow_matrix."
       ],
       "status": "Owner-approved split. Continue W03/W04 only. Windows 11 x64 / local NTFS unverified. W02 remains open until both target receipts on one candidate. No publication."
+    },
+    {
+      "unit": "P5-W03",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Private call, path, budget and stop contracts",
+      "previous": "19884cee84547e59601f6b3fcdfc9938f59298ab",
+      "scope": [
+        "P01",
+        "P03",
+        "P04",
+        "P05",
+        "T01",
+        "N02",
+        "N03",
+        "N05",
+        "N13",
+        "N14",
+        "D05"
+      ],
+      "verification": [
+        "CPython 3.13.5: 15 focused checks passed (w03.xml). 48 T01 transport/stop checks passed (w03-transport.xml, overlapping selection). 48-module stage 3 inspection passed.",
+        "Validated both syntaxes before platform routing, hostile protocols, zero path probes, global and size equality, monotonic time, fixed cancellation and publication facts. File API still refuses."
+      ],
+      "status": "Linux development under the owner-approved W02 split. Windows 11 target outstanding. Hosted run 51836924625 is for the previous checkpoint only."
     }
   ]
 }

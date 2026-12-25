@@ -1,0 +1,24 @@
+{
+  "valid": [
+    {
+      "source": "/case/in.json",
+      "destination": "/case/out",
+      "digest": false
+    },
+    {
+      "source": "/合成/.dossier",
+      "destination": "/合成/new report",
+      "digest": true
+    },
+    {
+      "source": "C:\\case\\in.json",
+      "destination": "D:\\case\\out",
+      "digest": true
+    },
+    {
+      "source": "z:\\case\\COM10.txt",
+      "destination": "z:\\case\\résumé",
+      "digest": false
+    }
+  ]
+}
