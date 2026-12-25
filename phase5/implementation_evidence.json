@@ -335,6 +335,44 @@
       "reason": "Source review found an oversized four-byte backing value for the one-byte FILE_DISPOSITION_INFO flag. No assertion of a kernel failure. Track newly created handles separately and refuse unowned cleanup before any syscall.",
       "verification": "16 N01/N04 nodes passed locally on Linux (disposition.xml), including the unowned handle negative control. 48 modules passed. Earlier candidate run 51843298306 is separate.",
       "status": "Awaiting Windows native evidence. Workstation and cloud qualification remain external gates."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Retain Windows first failure and isolate error 87 with independent controls",
+      "previous": "3a38ea531228aef6acab1b40275eca66326d470d",
+      "scope": [
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "prior_attempt": {
+        "head": "e6966eec16315a50d849479680ef23d917ae3fec",
+        "run": 51843298306,
+        "attempt": 1,
+        "linux": "Both Ubuntu jobs passed 10558 tests and 572 subtest events, including ext4 no-replace and collision identity checks.",
+        "windows": "Both windows-2025 jobs: 10557 passed, 1 failure in test_windows_native_profile, 572 subtest events. NtCreateFile, local NTFS checks, owner and DACL checks, child close and relative reopens succeeded. First rename error 87. Collision not reached.",
+        "verified_zips": [
+          [
+            17872361235,
+            "sha256:6d8c3f4f6ae5a5aeaa178416571824b7a6cd9fa49f77270d4b26616323ac0085"
+          ],
+          [
+            17872175165,
+            "sha256:350aa666c43a0f865d57bbfdf5d03df8335680cfe1b7028f333bd793d1446456"
+          ],
+          [
+            17872020961,
+            "sha256:6f32141e35fda0b8aa33512013541b23c6faa97990972ccecf1d4a522fa0d0f9"
+          ],
+          [
+            17871653657,
+            "sha256:26da686481b4ee819f48e12283c34a8f2e571b76eaa7b71fad3d6da17837a5ae"
+          ]
+        ]
+      },
+      "verification": "18 N01/N04 focused nodes passed locally on Linux, including actual Linux operations and Windows refusals. New evidence required from Windows.",
+      "status": "No qualification by either control. W02 Windows open; W05 held."
     }
   ]
 }

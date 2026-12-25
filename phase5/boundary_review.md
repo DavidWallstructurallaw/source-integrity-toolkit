@@ -309,3 +309,20 @@ N04 passes exactly that length and consumes an ownership record before the
 attempt. The record is added only for successful FILE_CREATE with confirmed
 FILE_CREATED. Ordinary ancestor, token and verification handles are ineligible.
 A failed close or disposition fails the observation; no path-based retry.
+
+### Win32 relative rename diagnostic (2026-12-25 Pacific)
+
+Run 51843298306, candidate e6966ee: both Windows Server 2025 interpreters
+failed the first relative FileRenameInfo with error 87. No collision claim.
+The Microsoft Win32 contract permits an explicit parent handle. Error 87
+alone does not identify which parameter was rejected. The main test remains
+strict. Two independent diagnostic transactions on fresh empty directories
+vary only the supplied buffer extent (34 rather than 36 including a zero
+word), or the handle used as the retained target parent (a second handle
+to the identical directory without DELETE or add-subdirectory access).
+Neither transaction can qualify, rescue or retry the primary operation.
+Record statuses and cleanup on failure without paths or SID values.
+
+No NULL parent, current-directory interpretation, absolute rename target,
+alternate system API or product fallback is authorized. If every form
+fails, preserve the failure and review the frozen native policy under §8.

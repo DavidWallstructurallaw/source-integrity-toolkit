@@ -428,7 +428,7 @@ class _WindowsProbe:
                                                                ctypes.sizeof(delete)), "dispose")
         self.receipt["disposed"] += 1
 
-    def _rename(self, handle, parent, collision):
+    def _rename(self, handle, parent, collision, *, compact=False):
         encoded = "target".encode("utf-16-le")
         buf = ctypes.create_string_buffer(ctypes.sizeof(self.Rename) + len(encoded))
         rename = self.Rename.from_buffer(buf)
@@ -438,8 +438,15 @@ class _WindowsProbe:
         buf[offset:offset + len(encoded)] = encoded
         assert rename.flags == 0 and buf[offset + len(encoded):][:2] == b"\0\0"
         ctypes.set_last_error(0)
-        ok = self.kernel.SetFileInformationByHandle(handle, 3, buf, len(buf))
+        size = offset + len(encoded) + 2 if compact else len(buf)
+        assert parent.value and rename.root == parent.value and rename.length == 12
+        assert buf[20:32] == encoded and size in (34, 36)
+        ok = self.kernel.SetFileInformationByHandle(handle, 3, buf, size)
         error = ctypes.get_last_error()
+        self.receipt["collision" if collision else "initial"] = {
+            "ok": bool(ok), "error": 0 if ok else error, "bytes": size,
+            "parent_handle": True, "replace": False, "name_bytes": rename.length,
+        }
         if collision:
             _require_native(not ok and error in (80, 183), "collision", error)
             self.receipt["collision_code"] = error
@@ -447,7 +454,7 @@ class _WindowsProbe:
             _require_native(ok, "relative rename", error)
             self.receipt["renamed"] = True
 
-    def run(self, machine, arch, workstation):
+    def run(self, machine, arch, workstation, *, compact=False, separate_parent=False):
         self.machine, self.arch, self.workstation = machine, arch, workstation
         self.receipt["disposed"] = 0
         home = Path.home()
@@ -458,8 +465,16 @@ class _WindowsProbe:
             parent, _ = self._directory(stack, None, "\\??\\" + home.anchor)
             for index, part in enumerate(home.parts[1:], 1):
                 parent, _ = self._directory(stack, parent, part, writable=index == len(home.parts) - 1)
-            parent, _ = self._directory(stack, parent, ".sit-" + secrets.token_hex(16),
-                                        create=True, writable=True)
+            base = parent
+            dirname = ".sit-" + secrets.token_hex(16)
+            parent, parent_id = self._directory(stack, base, dirname, create=True, writable=True)
+            target_parent = parent
+            if separate_parent:
+                # Keep the original non-delete-sharing owner handle live.
+                # The additional relative open requests only traverse, read
+                # attributes/control and synchronize, with no DELETE access.
+                target_parent, checked = self._directory(stack, base, dirname, verify=True)
+                assert checked == parent_id and target_parent.value != parent.value
             source, src_id = self._directory(stack, parent, "source", create=True, writable=True)
             other, other_id = self._directory(stack, parent, "other", create=True)
             assert src_id != other_id
@@ -475,9 +490,9 @@ class _WindowsProbe:
                     return identity
 
             assert selected("source") == src_id and selected("other") == other_id
-            self._rename(source, parent, False)
+            self._rename(source, target_parent, False, compact=compact)
             assert selected("target") == src_id
-            self._rename(other, parent, True)
+            self._rename(other, target_parent, True, compact=compact)
             assert selected("target") == src_id and selected("other") == other_id
             self.receipt["identities_preserved"] = True
         assert self.acquired == self.closed and self.allocated == self.freed
@@ -511,7 +526,14 @@ def test_windows_native_profile(monkeypatch, record_testsuite_property):
             receipt["result"] = "rejected-version"
         else:
             probe = _WindowsProbe(_windows_libraries(monkeypatch, windows), receipt)
-            probe.run(machine, arch, workstation)
+            try:
+                probe.run(machine, arch, workstation)
+            except Exception:
+                receipt.update(result="failed", handles_opened=probe.acquired,
+                               handles_closed=probe.closed, allocations=probe.allocated,
+                               allocations_freed=probe.freed)
+                record_testsuite_property("P5-W02-windows", json.dumps(receipt, sort_keys=True))
+                raise
             assert probe.target_volume is workstation
             if workstation:
                 assert receipt["implementation"] == "CPython" and sys.version_info[:2] in (
@@ -535,3 +557,44 @@ def test_disposition_rejects_unowned_handles():
         assert not probe.created and probe.receipt["disposed"] == 0
     else:
         assert windows._layout() is None and not windows._can_bind_windows()
+
+
+@pytest.mark.parametrize("variant", ["shorter-buffer", "separate-parent"])
+def test_relative_rename_controls(variant, monkeypatch, record_testsuite_property):
+    """Independent controls; neither a fallback nor a substitute for the gate."""
+    import sysconfig
+    from source_integrity_toolkit.io import platform_windows as windows
+
+    row = {"control": variant, "qualified": False}
+    if sys.platform != "win32" or sys.maxsize != 2**63 - 1:
+        assert not windows._bind_windows()
+        row["result"] = "rejected-platform"
+    else:
+        machine, arch = platform.machine().upper(), sysconfig.get_platform().lower()
+        if (machine, arch) != ("AMD64", "win-amd64"):
+            assert not _windows_qualification(False, machine, arch, "NTFS", "", 8)
+            row["result"] = "rejected-architecture"
+        elif not windows._windows_target() and sys.getwindowsversion().product_type not in (2, 3):
+            assert not windows._can_bind_windows()
+            row["result"] = "rejected-version"
+        else:
+            probe = _WindowsProbe(_windows_libraries(monkeypatch, windows), row)
+            try:
+                probe.run(machine, arch, windows._windows_target(),
+                          compact=variant == "shorter-buffer",
+                          separate_parent=variant == "separate-parent")
+                row["result"] = "control-success"
+            except AssertionError:
+                # Only the already observed invalid-parameter result is an
+                # expected negative control. The primary test still fails.
+                assert row.get("initial", {}).get("error") == 87
+                assert row.get("child_closed_before_rename") and "collision" not in row
+                row["result"] = "control-error-87"
+            finally:
+                row.update(handles_opened=probe.acquired, handles_closed=probe.closed,
+                           allocations=probe.allocated, allocations_freed=probe.freed)
+                record_testsuite_property("W02-control-" + variant, json.dumps(row, sort_keys=True))
+            assert row["disposed"] == 4 and not probe.created
+            assert probe.acquired == probe.closed and probe.allocated == probe.freed
+            return
+    record_testsuite_property("W02-control-" + variant, json.dumps(row, sort_keys=True))
