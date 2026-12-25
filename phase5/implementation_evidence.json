@@ -605,6 +605,19 @@
       ],
       "verification": "Hosted run 51852880192 at 72dc38d: six module checks failed after W02 removed the owner prefix. All 48 catalog entries and 19 owners now match by literal inspection. Local uncommitted probe owners.xml blocked on current_unit_path_not_allowed under W11; rerun on committed repairs.",
       "status": "Only the P09 docstring changed. The Windows file operation remains unavailable. A separate W09 constructor compatibility failure remains."
+    },
+    {
+      "unit": "P5-W09",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Preserve the original sealed report constructor diagnostic",
+      "previous": "03bd1b8e5b6541e6b9ff24a2a284e994c979a3e7",
+      "scope": [
+        "P02",
+        "T11",
+        "D05"
+      ],
+      "verification": "Run 51852880192: test_two_encoders_share_one_ledger_and_keep_distinct_byte_counts correctly required the frozen diagnostic. Restore P02 byte-for-byte to the accepted baseline and the original anchored T11 assertion. That encoder test and test_public_direct_report_construction_cannot_fabricate_an_audit both pass (2/2).",
+      "status": "Defer the cosmetic message update: direct construction still mentions audit_bundle only. audit_file returns the sealed document via AuditReportSummary. Neither frozen tests nor quotas changed."
     }
   ]
 }

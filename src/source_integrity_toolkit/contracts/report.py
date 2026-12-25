@@ -1542,7 +1542,7 @@ class AuditReport:
                 type(self._document) is not MappingProxyType or
                 type(self._json_bytes) is not bytes or
                 type(self._markdown_bytes) is not bytes):
-            raise TypeError('AuditReport is delivered only by an audit operation.')
+            raise TypeError('AuditReport is delivered only by audit_bundle.')
 
     def __init_subclass__(cls, **kwargs):
         raise TypeError('AuditReport cannot be subclassed.')

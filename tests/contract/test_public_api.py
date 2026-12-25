@@ -232,5 +232,5 @@ def test_exported_safe_failures_preserve_identity_through_python_context_manager
 
 
 def test_public_direct_report_construction_cannot_fabricate_an_audit():
-    with pytest.raises(TypeError, match=r"^AuditReport is delivered only by an audit operation\.$"):
+    with pytest.raises(TypeError, match=r"^AuditReport is delivered only by audit_bundle\.$"):
         package.AuditReport()
