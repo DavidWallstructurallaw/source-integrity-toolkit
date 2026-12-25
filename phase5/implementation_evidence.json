@@ -308,6 +308,19 @@
       },
       "verification": "CPython 3.13.5 Linux x86_64: N01 and existing no-native-loading tests, 14 passed (win-binding.xml); W04 activation guard: 48 modules passed.",
       "status": "Pending controlled Windows transaction and matching Linux receipt. These checks do not qualify Windows 11."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Windows test-only handle transaction and machine-readable native receipt",
+      "previous": "f6fd43fbbca111103bcc9692e6a6ffc29a4333c6",
+      "scope": [
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "verification": "CPython 3.13.5 Linux x86_64: N01 + N04 15 passed (win-probe.xml), Linux native transaction passed, Windows platform refused; 48-module guard passed.",
+      "status": "Require P5-W02-windows workstation-native with qualified=true and Linux native result on the exact same SHA. Server component observation never substitutes. W05 held."
     }
   ]
 }

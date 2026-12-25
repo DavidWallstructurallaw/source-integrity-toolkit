@@ -284,3 +284,18 @@ References: [NtCreateFile](https://learn.microsoft.com/en-us/windows/win32/api/w
 [FILE_RENAME_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info),
 [GetSecurityInfo](https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo)
 and architecture §22. Declarations require real runtime evidence.
+
+### W02 Windows receipt
+
+N04 exercises the actual typed P09 declarations in a test process; it
+takes no locator. It opens only the drive and components leading to the
+test user's home, checks local GUID paths and NTFS on each handle, and
+creates a random private root with an explicit protected descriptor.
+Every created directory must have the process owner and a single matching
+full access ACE. Close a synthetic child before a same-parent rename;
+reopen the new entry relative to that parent, then demand an explicit
+80/183 collision and both original file identities. FileDispositionInfo is
+used only on handles owned by this empty-directory probe. Disposals, closes
+and LocalFree calls are checked. No SID or home name belongs in receipts.
+Server AMD64 runs this component with product eligibility false. Only
+workstation-native evidence on Windows 11 x64 can satisfy the Windows gate.
