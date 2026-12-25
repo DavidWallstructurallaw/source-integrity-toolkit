@@ -572,3 +572,26 @@ class _CapturePort:
         self.expect(size)
         self.expect(self._captured + size)
         self._captured += size
+
+
+@dataclass(slots=True, repr=False, eq=False)
+class _OutputPort:
+    """Spend only ordinary remaining work on the existing finalization port."""
+    _owner: _AnalysisBudget
+
+    def __post_init__(self):
+        if type(self._owner) is not _AnalysisBudget or self._owner._report_encoder is None:
+            raise TypeError("invalid_output_owner")
+        self.check()
+
+    def check(self):
+        self._owner._report_encoder.check()
+
+    def charge(self, units):
+        self._owner._report_encoder.charge(units)
+
+    def before(self, *, acquire=False):
+        self.charge(2 if acquire else 1)
+
+    def fail(self):
+        raise OSError("output_unavailable")

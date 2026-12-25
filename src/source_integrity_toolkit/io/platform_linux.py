@@ -206,3 +206,168 @@ def _capture_linux(parts, port):
         raise
     _release(held, port)
     return data
+
+
+def _output_parent(parts, held, port):
+    """Pin and check every directory from the root through the output parent."""
+    import os
+
+    port.before()
+    uid = os.getuid()
+    port.check()
+    port.before()
+    if os.geteuid() != uid:
+        port.fail()
+    port.check()
+    chain = []
+    parent = None
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    for index in range(len(parts)):
+        name = "/" if index == 0 else parts[index - 1]
+        fd = _acquire(name, flags, parent, held, port)
+        identity = _directory_id(_stat_handle(fd, port), uid, port)
+        chain.append((parent, name, fd, identity))
+        parent = fd
+    if identity[2] != uid:
+        port.fail()
+    try:
+        _stat_entry(parent, parts[-1], port)
+    except FileNotFoundError:
+        port.check()
+    else:
+        port.fail()
+    return uid, chain
+
+
+def _verify_parent(stage, port):
+    for parent, name, fd, identity in reversed(stage.chain):
+        if _directory_id(_stat_handle(fd, port), stage.uid, port) != identity:
+            port.fail()
+        if parent is not None:
+            if _directory_id(_stat_entry(parent, name, port), stage.uid, port) != identity:
+                port.fail()
+
+
+def _private(info, uid, directory, port):
+    import stat
+
+    port.charge(6)
+    kind = stat.S_ISDIR if directory else stat.S_ISREG
+    if (not kind(info.st_mode) or info.st_uid != uid or
+            stat.S_IMODE(info.st_mode) != (0o700 if directory else 0o600) or
+            (not directory and info.st_nlink != 1)):
+        port.fail()
+    return info.st_dev, info.st_ino
+
+
+def _make_stage(stage, name, port):
+    import os
+
+    # Cleanup is prepaid even if the next ordinary check expires.
+    port.charge(12)
+    port.before()
+    try:
+        os.mkdir(name, mode=0o700, dir_fd=stage.parent)
+    except FileExistsError:
+        port.check()
+        return False
+    port.check()
+    expected = _private(_stat_entry(stage.parent, name, port), stage.uid, True, port)
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    fd = _acquire(name, flags, stage.parent, stage.held, port)
+    if _private(_stat_handle(fd, port), stage.uid, True, port) != expected:
+        port.fail()
+    stage.name, stage.fd, stage.identity = name, fd, expected
+    return True
+
+
+def _check_child(stage, name, info, identity, size, port):
+    port.charge(3)
+    if (_private(info, stage.uid, False, port) != identity or info.st_size != size
+            or info.st_dev != stage.identity[0]):
+        port.fail()
+
+
+def _write_child(stage, name, data, port):
+    import os
+
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+    port.charge(14)
+    child = [None]
+    try:
+        port.before(acquire=True)
+        child[0] = os.open(name, flags, 0o600, dir_fd=stage.fd)
+        port.check()
+        fd = child[0]
+        info = _stat_handle(fd, port)
+        identity = _private(info, stage.uid, False, port)
+        _check_child(stage, name, _stat_entry(stage.fd, name, port), identity, 0, port)
+        stage.children[name] = identity
+        offset = 0
+        view = memoryview(data)
+        while offset < len(data):
+            count = min(len(data) - offset, 65536)
+            port.charge(2 + (count + 255) // 256)
+            port.before()
+            written = os.write(fd, view[offset:offset + count])
+            port.check()
+            if type(written) is not int or not 0 < written <= count:
+                port.fail()
+            offset += written
+        port.before()
+        os.fsync(fd)
+        port.check()
+        final = _stat_handle(fd, port)
+        _check_child(stage, name, final, identity, len(data), port)
+        stage.complete[name] = _regular_id(final, port)
+    finally:
+        _release(child, port)
+
+
+def _verify_stage(stage, port):
+    import os
+
+    _verify_parent(stage, port)
+    for info in (_stat_handle(stage.fd, port), _stat_entry(stage.parent, stage.name, port)):
+        if _private(info, stage.uid, True, port) != stage.identity:
+            port.fail()
+    port.charge(8)
+    port.before()
+    entries = os.listdir(stage.fd)
+    port.check()
+    if (len(entries) != 2 or set(entries) != {"report.json", "report.md"}
+            or set(entries) != stage.complete.keys()):
+        port.fail()
+    for name in entries:
+        info = _stat_entry(stage.fd, name, port)
+        if (_private(info, stage.uid, False, port) != stage.children[name]
+                or _regular_id(info, port) != stage.complete[name]):
+            port.fail()
+
+
+def _discard(stage):
+    """Prepaid bounded cleanup; never enumerate outside a known private stage."""
+    import os
+    import stat
+
+    if stage.identity is None:
+        return
+    current = os.stat(stage.name, dir_fd=stage.parent, follow_symlinks=False)
+    held = os.fstat(stage.fd)
+    for info in (current, held):
+        if (not stat.S_ISDIR(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o700
+                or info.st_uid != stage.uid or (info.st_dev, info.st_ino) != stage.identity):
+            return
+    entries = os.listdir(stage.fd)
+    if len(entries) != len(stage.children) or set(entries) != stage.children.keys():
+        return
+    for name, expected in stage.children.items():
+        info = os.stat(name, dir_fd=stage.fd, follow_symlinks=False)
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != stage.uid
+                or expected != (info.st_dev, info.st_ino)):
+            return
+    for name in stage.children:
+        os.unlink(name, dir_fd=stage.fd)
+    current = os.stat(stage.name, dir_fd=stage.parent, follow_symlinks=False)
+    if (current.st_dev, current.st_ino) == stage.identity:
+        os.rmdir(stage.name, dir_fd=stage.parent)

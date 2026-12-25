@@ -445,6 +445,21 @@
       ],
       "verification": "51 passed on Linux CPython 3.13.5 (file-report.xml), including actual finite dossier, memory regression, independent JSON/Markdown and schema checks, whitespace-sensitive digest, rejected UTF-8, duplicate keys, depth and retained IDs; 48 modules passed.",
       "status": "Private file reports only; staging and publication still gated."
+    },
+    {
+      "unit": "P5-W07",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Stage and verify both private report files beneath the retained Linux parent",
+      "previous": "bed7dc5c237d50d7b81188def9a332a33d785fc3",
+      "scope": [
+        "P03",
+        "P08",
+        "P10",
+        "N06",
+        "D05"
+      ],
+      "verification": "34 passed (stage.xml), 11 staging tests including added mode/umask cases passed (stage-permissions.xml) on Linux 3.13.5. Tested short and zero writes, second-child/flush/close failures, capped collisions, unexpected children and symlink replacement. 48 modules passed.",
+      "status": "No public operation or rename yet. Unconfirmed ownership permits private residue only."
     }
   ]
 }
