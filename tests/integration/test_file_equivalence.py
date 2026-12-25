@@ -96,3 +96,37 @@ def test_full_read_diagnostics(raw, record_testsuite_property):
             assert b"rejected/" not in report.to_json_bytes()
         finally:
             path.unlink()
+
+
+def test_public_file_delivery(record_testsuite_property):
+    from dataclasses import replace
+    from source_integrity_toolkit import AuditReportSummary, audit_file
+    with _root(record_testsuite_property, "public") as root:
+        if root is None:
+            with pytest.raises(AuditAbort):
+                audit_file("/input", "/result")
+            return
+        path = root / "in"
+        dest = root / "résultat"
+        path.write_bytes(json.dumps(case._minimal_value()).encode())
+        try:
+            result = audit_file(str(path), str(dest))
+            assert type(result) is AuditReportSummary
+            assert (result.exit_code, result.publication_state) == (0, "published")
+            assert result.document.input_identity["raw_file_digest"] is None
+            with pytest.raises(AttributeError):
+                result.exit_code = 4
+            with pytest.raises(TypeError):
+                replace(result, publication_state="unknown")
+            with pytest.raises(AuditAbort) as failure:
+                audit_file(str(path), str(dest))
+            assert failure.value.input_validation_state == "accepted"
+            assert failure.value.publication_state == "not_published"
+            assert (dest / "report.json").read_bytes() == result.document.to_json_bytes()
+            assert (dest / "report.md").read_bytes() == result.document.to_markdown_bytes()
+        finally:
+            path.unlink()
+            if dest.exists():
+                (dest / "report.json").unlink()
+                (dest / "report.md").unlink()
+                dest.rmdir()

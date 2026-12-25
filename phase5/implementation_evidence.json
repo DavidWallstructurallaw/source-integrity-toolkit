@@ -475,6 +475,37 @@
       ],
       "verification": "46 passed locally (commit.xml), 48 modules passed. Two synchronized publishers used real renameat2. Only one won; both disk representations matched it. Verified alias, empty target at preflight and during race, cancellation, lost reply and post-commit error transports.",
       "status": "Private Linux delivery operational. No public exposure before W09."
+    },
+    {
+      "unit": "P5-W09",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Expose audit_file and verify sealed outcomes in three offline installations",
+      "previous": "d3ad5467149d413a4640930d395c78a4260a5a05",
+      "scope": [
+        "P02",
+        "P12",
+        "P13",
+        "V03",
+        "V04",
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10",
+        "T11",
+        "N02",
+        "N08",
+        "N09",
+        "D04",
+        "D05"
+      ],
+      "verification": "127 API/guard/transport nodes (public.xml), 2 receipt controls plus 50 subtests (install9.xml); Linux CPython 3.12.16 development check in three isolated installs produced identical JSON and Markdown, verified digest, rejected invalid options and target conflict (install9smoke.log); 48 module guard passed.",
+      "status": "Public Python preview. Development smokes do not replace final Linux 3.11/3.13 or hosted proof."
     }
   ]
 }

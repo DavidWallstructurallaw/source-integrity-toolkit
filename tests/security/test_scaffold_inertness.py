@@ -137,11 +137,11 @@ try:
         expected = "Source Integrity Toolkit audit is not implemented in the Phase 1 scaffold."
         for operation in (
                 lambda: sit.audit_file(Bomb(), Bomb(), options=Bomb()),
-                lambda: sit.audit_file(request["input"], request["output"])):
+                lambda: sit.audit_file(request["input"], request["output"], options={"force": True})):
             try:
                 operation()
-            except NotImplementedError as exc:
-                if str(exc) != expected:
+            except sit.AuditUsageError as exc:
+                if str(exc) != "Invalid audit invocation.":
                     raise ProbeViolation("changed_refusal")
                 result["api_refusals"] += 1
             else:

@@ -686,6 +686,17 @@ def validate_installed_public(runtime, modules, payload, roots):
                 "installed_public_encoding_missing")
 
 
+def validate_file_witness(row):
+    require(type(row) is dict and row.get("invalid") is True, "installed_file_usage_missing")
+    if sys.platform == "linux":
+        require(row.get("result") == "published" and row.get("collision") is True
+                and all(type(row.get(k)) is str and re.fullmatch("[0-9a-f]{64}", row[k])
+                        for k in ("json", "markdown")), "installed_file_pair_missing")
+    else:
+        require(row.get("result") == "unsupported" and "json" not in row
+                and "markdown" not in row, "installed_file_refusal_missing")
+
+
 def installed_receipts(base, evidence, binding, archives, *, local=False):
     modules = {}
     for path in sorted((ROOT / "src/source_integrity_toolkit").rglob("*.py")):
@@ -750,6 +761,13 @@ def installed_receipts(base, evidence, binding, archives, *, local=False):
                         row.get("source_archive_sha256") == archive["sha256"],
                         "installed_public_archive_mismatch")
                 validate_installed_public(row["runtime"], modules, payload, roots)
+                if binding["activation_stage"] >= 9:
+                    source = ROOT / "tests/integration/test_file_installed_runtime.py"
+                    require(receipt.get("file_test_sha256") == hashlib.sha256(source.read_bytes()).hexdigest(),
+                            "installed_file_source_changed")
+                    validate_file_witness(row.get("file_audit"))
+                    require(row["file_audit"] == installations[0]["file_audit"],
+                            "installed_file_distribution_results_differ")
                 require(row["runtime"]["public_audit"] == runtime["public_audit"],
                         "installed_public_distribution_results_differ")
         results[label] = {"receipt_persisted": True, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),

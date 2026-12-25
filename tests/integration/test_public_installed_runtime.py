@@ -245,7 +245,7 @@ def test_installed_public_encoding_pair_rejects_incomplete_and_altered_bytes():
     assert check_pair(document, raw, markdown) == (raw, markdown)
 
 
-def additional_installed_public_witnesses(work, distributions, modules):
+def additional_installed_public_witnesses(work, distributions, modules, files):
     """Use the existing sdist/rebuilt wheel; every target contains only product."""
     results = []
     for mode, archive in (('sdist', distributions[0]), ('rebuilt_wheel', distributions[2])):
@@ -287,7 +287,7 @@ for name,expected in payload['modules'].items():
     assert hashlib.sha256(path.read_bytes()).hexdigest()==expected
     loaded[name]=expected
 import source_integrity_toolkit as package
-assert set(package.__all__)=={'audit_bundle','audit_file','__version__','AuditReport','AuditAbort','AuditCancelled','AuditUsageError'}
+assert set(package.__all__)=={'audit_bundle','audit_file','__version__','AuditReport','AuditAbort','AuditCancelled','AuditUsageError','AuditReportSummary'}
 events=[]
 def audit(event,args):
     if event=='open' or event.startswith('socket.') or event=='ctypes.dlopen':
@@ -295,8 +295,8 @@ def audit(event,args):
 sys.addaudithook(audit)
 public=_public_witness(payload['public']['source'],payload['public']['expected'])
 try:package.audit_file(object(),object(),options=object())
-except NotImplementedError:pass
-else:raise AssertionError('file_audit_activated')
+except package.AuditUsageError:pass
+else:raise AssertionError('invalid_file_invocation_accepted')
 assert events==[]
 for probe in (lambda:open('FICTIONAL_MUST_NOT_OPEN','rb'),lambda:socket.getaddrinfo('fictional.invalid',443),lambda:ctypes.CDLL('FICTIONAL_MUST_NOT_LOAD')):
     try:probe()
@@ -312,5 +312,6 @@ print(json.dumps({'modules':loaded,'runtime_distributions':['source-integrity-to
         assert runtime['modules'] == modules
         results.append({'mode': mode, 'source_archive': archive.name,
             'source_archive_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
-            'runtime': runtime, 'commands': commands})
+            'runtime': runtime, 'commands': commands,
+            'file_audit': files.witness(python, directory, public_payload())})
     return results

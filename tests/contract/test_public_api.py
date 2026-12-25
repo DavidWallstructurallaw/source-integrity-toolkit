@@ -24,7 +24,7 @@ from source_integrity_toolkit.runtime import boundary, resources
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPORTS = ("audit_bundle", "audit_file", "__version__", "AuditReport",
-           "AuditAbort", "AuditCancelled", "AuditUsageError")
+           "AuditAbort", "AuditCancelled", "AuditUsageError", "AuditReportSummary")
 ROOT_MEMBERS = (
     "contract_version", "report_kind", "report_id", "run", "input_identity",
     "input_validation", "scopes", "populations", "basis_index", "capabilities",
@@ -77,6 +77,7 @@ def test_public_exports_have_exact_order_identity_and_unchanged_development_vers
     assert package.audit_bundle is api.audit_bundle
     assert package.audit_file is api.audit_file
     assert package.AuditReport is contract.AuditReport
+    assert package.AuditReportSummary is api.AuditReportSummary
     for name in ("AuditAbort", "AuditCancelled", "AuditUsageError"):
         assert getattr(package, name) is getattr(execution, name)
     assert package.__version__ == "0.1.0.dev0"
@@ -231,5 +232,5 @@ def test_exported_safe_failures_preserve_identity_through_python_context_manager
 
 
 def test_public_direct_report_construction_cannot_fabricate_an_audit():
-    with pytest.raises(TypeError, match=r"^AuditReport is delivered only by audit_bundle\.$"):
+    with pytest.raises(TypeError, match=r"^AuditReport is delivered only by an audit operation\.$"):
         package.AuditReport()

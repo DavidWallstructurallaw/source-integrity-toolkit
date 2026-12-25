@@ -82,7 +82,7 @@ from source_integrity_toolkit.runtime import boundary,resources
 from source_integrity_toolkit.contracts.report import _AnalyticalOutcome
 import source_integrity_toolkit as package
 assert package.__version__=='0.1.0.dev0'
-assert set(package.__all__)=={'audit_bundle','audit_file','__version__','AuditReport','AuditAbort','AuditCancelled','AuditUsageError'}
+assert set(package.__all__)=={'audit_bundle','audit_file','__version__','AuditReport','AuditAbort','AuditCancelled','AuditUsageError','AuditReportSummary'}
 assert resources._WORK_LIMIT==10_000_000 and resources._JOB_WORK_LIMIT==1_000_000
 assert resources._DEADLINE_NS==60_000_000_000
 events=[]
@@ -130,8 +130,8 @@ for fn in (boundary._analyze_value,boundary._analyze_utf8):
     assert bad.input_state=='rejected' and not hasattr(bad,'results')
 public=_public_witness(payload['public']['source'],payload['public']['expected'])
 try:package.audit_file(object(),object(),options=object())
-except NotImplementedError:pass
-else:raise AssertionError('file_audit_activated')
+except package.AuditUsageError:pass
+else:raise AssertionError('invalid_file_invocation_accepted')
 assert events==[]
 for probe in (lambda:open('FICTIONAL_MUST_NOT_OPEN','rb'),
               lambda:socket.getaddrinfo('fictional.invalid',443),
@@ -180,7 +180,9 @@ def test_clean_installed_analysis_original_heroes_and_completed_finite_case(inst
         'source_archive_sha256': inventories[1]['sha256'],
         'runtime': {name: actual[name] for name in ('modules', 'runtime_distributions',
             'normal_effects', 'negative_events', 'public_refusals', 'public_audit')}}]
-    public_installs.extend(public.additional_installed_public_witnesses(work, distribution_paths, modules))
+    files = _load('sit_installed_file', 'tests/integration/test_file_installed_runtime.py')
+    public_installs[0]['file_audit'] = files.witness(python, work, public.public_payload())
+    public_installs.extend(public.additional_installed_public_witnesses(work, distribution_paths, modules, files))
     assert [row['mode'] for row in public_installs] == ['direct_wheel', 'sdist', 'rebuilt_wheel']
     assert all(row['runtime']['public_audit'] == actual['public_audit'] for row in public_installs)
     paths = [Path(__file__), ROOT / 'tests/integration/test_analytical_hero_inputs.py',
@@ -192,6 +194,7 @@ def test_clean_installed_analysis_original_heroes_and_completed_finite_case(inst
     record = {**state,
         'scope': 'Installed private analysis and three P4-W08 public install paths; original hero stops are not completed golden certification',
         'public_test_sources': {'tests/integration/test_public_installed_runtime.py': hashlib.sha256((ROOT / 'tests/integration/test_public_installed_runtime.py').read_bytes()).hexdigest()},
+        'file_test_sha256': hashlib.sha256((ROOT / 'tests/integration/test_file_installed_runtime.py').read_bytes()).hexdigest(),
         'public_installations': public_installs,
         'ok': True, 'runtime': actual, 'distributions': inventories,
         'test_sources': {path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()

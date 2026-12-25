@@ -112,8 +112,8 @@ assert _prepare_evidence_value({}).input_state=='rejected'
 assert _prepare_evidence_utf8(b'{}').input_state=='rejected'
 public=_public_witness(payload['public']['source'],payload['public']['expected'])
 try:package.audit_file(object(),object(),options=object())
-except NotImplementedError:pass
-else:raise AssertionError('file_audit_activated')
+except package.AuditUsageError:pass
+else:raise AssertionError('invalid_file_invocation_accepted')
 assert events==[]
 for probe in (lambda:open('FICTIONAL_MUST_NOT_OPEN','rb'),lambda:socket.getaddrinfo('fictional.invalid',443),lambda:ctypes.CDLL('FICTIONAL_MUST_NOT_LOAD')):
     try:probe()

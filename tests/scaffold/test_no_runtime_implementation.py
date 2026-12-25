@@ -65,12 +65,11 @@ class NoRuntimeImplementationTests(unittest.TestCase):
     def test_argument_inspection_before_refusal_fails_ast_and_tree(self):
         path = self.package / "api.py"
         source = path.read_text()
-        before, file_function = source.split("def audit_file(", 1)
-        source = before + "def audit_file(" + file_function.replace(
-            "    raise NotImplementedError(",
-            "    repr(options)\n    raise NotImplementedError(", 1)
-        # audit_bundle is live from P5 entry; audit_file must still refuse
-        # immediately until W09. Keep the static scaffold probe separate.
+        # Keep the pre-W09 static probe and exercise a forbidden effect in
+        # the currently active function independently of its exact spelling.
+        source = source.replace("        result = _file_transaction(",
+                                "        open(input_path)\n        result = _file_transaction(", 1)
+        self.assertIn("open(input_path)", source)
         reserved = guard.SPECIAL_FORMS["api.py"]
         self.assertEqual(guard.form_issues("api.py", reserved), [])
         changed = reserved.replace("    raise NotImplementedError(",

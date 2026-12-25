@@ -2,7 +2,12 @@
 
 A local, supplied-evidence toolkit for examining source lineage, evidence independence, external presence and corrective capacity in AI-native information systems.
 
-**Development status: in-memory auditing is available.** [PR #36](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/pull/36) was accepted and merged. `audit_bundle` returns an immutable report and complete JSON and Markdown bytes when the resource limits permit delivery. The version remains `0.1.0.dev0`. Phase 5 is at its verification checkpoint: `audit_file` still raises `NotImplementedError` immediately and CLI auditing still exits 1 without reading a dossier or writing reports.
+**Development preview: in-memory auditing and Linux file auditing.** The
+version is `0.1.0.dev0`. Only a controlled local 64-bit Linux/glibc host
+with no-replace directory rename is targeted for file operations. Windows
+file auditing is unsupported. In-memory `audit_bundle` works independently.
+See the [approved scope amendment](phase5/boundary_review.md#active-scope-amendment-linux-file-auditing-only-2026-12-25-pacific).
+
 
 ## In-memory use
 
@@ -33,12 +38,40 @@ else:
 
 Check the report states before interpreting results. A delivered report may describe rejected input, an interrupted audit or a processing failure. Completed analysis may legitimately contain unavailable results. A safe `AuditAbort` means a complete conforming report could not be delivered. `AuditCancelled` preserves cancellation separately.
 
-The 16 report roots are read-only named attributes, nested objects are immutable mappings, and arrays are tuples. Both byte methods return the encodings completed during that same call; reading them performs no new analysis, encoding or I/O. The toolkit does not write or publish those bytes. Report fields can remain identifying, so successful delivery provides no anonymization or permission-to-publish guarantee.
+The 16 report roots are read-only named attributes, nested objects are immutable mappings, and arrays are tuples. Both byte methods return the encodings completed during that same call; reading them performs no new analysis, encoding or I/O. The in-memory call does not write those bytes. Report fields can remain identifying, so successful delivery provides no anonymization or permission-to-publish guarantee.
 
 `options=None`, `options={}` and `options={"raw_file_digest": False}` are equivalent. No other option is supported for in-memory input. `True`, unknown keys, custom mappings, non-boolean values and caller callbacks raise `AuditUsageError` before the dossier is accessed. Input records cannot configure budgets, clocks or execution policy.
 
-The package exports `audit_bundle`, `audit_file`, `AuditReport`, `AuditAbort`, `AuditCancelled`, `AuditUsageError` and `__version__`. File capture, native adapters, CLI auditing and formal release remain later work.
+## File audit on Linux
 
+Use absolute string paths. Put the input in a trusted directory and keep it
+unchanged during the audit. The output parent must already exist, belong to
+your user, and be on a local filesystem supporting `RENAME_NOREPLACE`.
+All ancestors must belong to you or root without group or other write
+permission. Avoid shared temporary directories, symlinks and remote mounts.
+The final directory must be new. Existing destinations are never replaced.
+
+```python
+from pathlib import Path
+from source_integrity_toolkit import audit_file, AuditAbort, AuditCancelled
+
+parent = Path.home() / "audits"
+try:
+    result = audit_file(str(parent / "input.json"), str(parent / "run-001"),
+                        options={"raw_file_digest": True})
+except (AuditAbort, AuditCancelled) as error:
+    print(error.input_validation_state, error.publication_state)
+else:
+    print(result.exit_code, result.publication_state, result.document.report_kind)
+```
+
+`AuditReportSummary` carries the immutable report and delivery facts. The
+optional SHA-256 covers exactly the original bytes, including whitespace.
+A published directory contains `report.json` and `report.md` together. Invalid
+input can produce a pair of diagnostics. Check the status before using them.
+An unknown publication outcome requires inspection; never assume rollback.
+A failure can leave a private staging directory if ownership is uncertain.
+No crash durability or automatic cleanup of earlier runs is promised.
 
 ## Intended purpose
 
@@ -64,7 +97,7 @@ W01 established the ten work units' closed path and activation policy. W02 throu
 
 Phase 4 was accepted at `30647e1942fed19841347b24ad695dd1e328c09c` ([four-profile run](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51677057657)). The [merge](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/commit/6a7241a27047edd74e66efaaba36c9d2f5d08388) retained the exact tested tree and [main verification](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51682705566) passed all four profiles. The pending status in the historical completion record predates acceptance.
 
-The owner approved the [Phase 5 plan](PHASE_5_PLAN.md) and started P5-W01. See the [boundary review](phase5/boundary_review.md), [pending file obligations](phase5/file_contract_coverage.json) and [checkpoint evidence](phase5/implementation_evidence.json). File capture, publication and CLI execution remain gated by later units.
+The owner approved the [Phase 5 plan](PHASE_5_PLAN.md) and started P5-W01. See the [boundary review](phase5/boundary_review.md), [pending file obligations](phase5/file_contract_coverage.json) and [checkpoint evidence](phase5/implementation_evidence.json). The original two-platform plan is superseded for file operations by the Linux scope amendment.
 
 ## Developer installation and checks
 
@@ -95,11 +128,11 @@ Full scope requires all five test directories, exact collection/JUnit identity r
 
 The accepted Phase 3 anchor was `2413a29b839b7e1de8f76a449762f031de19d52b`, with the same tree as directly tested head `90684996eac568af6129973764fe40f3b666a15f`. [Run 36736103966, attempt 1](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/36736103966) passed all four original profiles with 3,963 tests and 428 separate subtest events each. The later VC candidate `ce05c5dda9368182dbee074253d3a7c829af7719` passed [run 38128491330, attempt 1](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/38128491330), with 3,724 tests and 431 separate successful subtest events per profile; raw evidence was reviewed and the owner accepted VC-06. [Main-push run 38164028893, attempt 1](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/38164028893) also passed all four profiles after PR #35 merged. These are accepted baseline results, not Phase 4 implementation evidence or a test-count floor.
 
-Phase 5 records each current candidate's actual collection and result. Its final executable candidate requires all four hosted profiles, Linux and Windows 11 target evidence and raw-evidence review. Local checks and documentation-only checks retain their limited meaning. CI success does not automatically authorize owner acceptance, merge, another work unit or release.
+Phase 5 records each current candidate's actual collection and result. Its final executable candidate requires all four hosted profiles, native Linux evidence on both Python versions and Windows refusal checks and raw-evidence review. Local checks and documentation-only checks retain their limited meaning. CI success does not automatically authorize owner acceptance, merge, another work unit or release.
 
 Historical Phase 4 checkpoints are in [phase4/implementation_evidence.json](phase4/implementation_evidence.json); the scoped verification and toolchain review is in [phase4/ci_review.md](phase4/ci_review.md). [VERIFICATION_CONSOLIDATION_COMPLETION.md](VERIFICATION_CONSOLIDATION_COMPLETION.md) and the one-time [consolidation map](verification/consolidation_map.json) preserve their original checkpoint wording; later PR acceptance and merge records establish VC completion. These maps are review artifacts, never product input or an approval switch for current verification. Historical stage evidence remains in [PHASE_3_COMPLETION.md](PHASE_3_COMPLETION.md), [phase3/implementation_evidence.json](phase3/implementation_evidence.json) and their immutable Git history. The complete pre-retirement test implementation is available at `3ac5128e4744e2d3708400e3cb1875a9cd4ed0e1`; inspect any historical replay in an isolated checkout with its original tooling and label it as historical investigation. Earlier failed attempts and missing W01-W07 raw ZIPs and some W08 profile artifacts remain disclosed. Existing CI artifacts contain JSON/XML/log records, not the wheel/sdist archive bytes or original GitHub event payloads. W08 temporary-archive member corroboration and W14 exact archive records have different evidence scope; no whole-archive reproducibility claim is made. The different VC event digests between runner groups have no established byte-level explanation.
 
-Windows Server component tests do not certify a future Windows 11/NTFS native adapter. Public in-memory report delivery is implemented; final platform acceptance, CLI auditing, native file adapters and release remain unfinished. The product's 60-second cooperative deadline and existing work quotas are unchanged; a safe resource interruption is not certification of unperformed analysis.
+Windows Server checks unsupported file calls and the portable API. Final acceptance and release are separate. The product's 60-second cooperative deadline and existing work quotas are unchanged; a safe resource interruption is not certification of unperformed analysis.
 
 ## Specifications, security and rights
 

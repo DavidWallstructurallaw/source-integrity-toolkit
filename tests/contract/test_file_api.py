@@ -1,6 +1,6 @@
 # Copyright 2026 Xiangyu Guo
 # SPDX-License-Identifier: Apache-2.0
-"""Private invocation and transport contracts before W09 activation."""
+"""File invocation and transport contracts."""
 
 import json
 import sys
@@ -32,8 +32,8 @@ def test_checked_calls():
                 boundary._begin_file(src, dst, options)
             assert caught.value.reason_code == "execution_failed"
             assert caught.value.publication_state == "not_published"
-        with pytest.raises(NotImplementedError):
-            audit_file(src, dst, options=options)
+        with pytest.raises(AuditUsageError):
+            audit_file(src, dst, options={"force": True})
     with pytest.raises(AuditUsageError):
         audit_bundle({}, options={"raw_file_digest": True})
 
@@ -71,3 +71,19 @@ def test_transport_separation():
         AuditReport({"publication_state": "published"})
     with pytest.raises(TypeError):
         AuditCancelled("rejected")
+
+
+def test_file_transport_is_sealed():
+    from source_integrity_toolkit import AuditReportSummary
+    with pytest.raises(TypeError):
+        AuditReportSummary(audit_bundle({}), "published", 0)
+    with pytest.raises(TypeError):
+        class Fake(AuditReportSummary):
+            pass
+    for src, dst in (("in", "/out"), (None, "/out"), ("/in", object())):
+        with pytest.raises(AuditUsageError):
+            audit_file(src, dst)
+    with pytest.raises(AuditAbort) as denied:
+        audit_file(r"C:\private\in", r"C:\private\out")
+    assert denied.value.publication_state == "not_published"
+    assert denied.value.__context__ is denied.value.__cause__ is None

@@ -541,7 +541,7 @@ def test_w02_keeps_both_public_audit_functions_in_their_existing_refusal_state()
     # Keep the original node identity. Every P5 stage inherits the accepted
     # public memory API; a low stage number cannot restore the older stub.
     assert package.__all__ == ("audit_bundle", "audit_file", "__version__",
-        "AuditReport", "AuditAbort", "AuditCancelled", "AuditUsageError")
+        "AuditReport", "AuditAbort", "AuditCancelled", "AuditUsageError", "AuditReportSummary")
     source = {}
     report = package.audit_bundle(source)
     assert type(report) is package.AuditReport and source == {}
@@ -572,7 +572,7 @@ def test_w02_keeps_both_public_audit_functions_in_their_existing_refusal_state()
     assert str(caught.value) == "Invalid audit invocation."
     assert caught.value.code == "invalid_invocation"
     assert calls == []
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(package.AuditUsageError):
         package.audit_file(object(), object())
 
 

@@ -176,7 +176,7 @@ import source_integrity_toolkit as s
 assert s.__version__ == '0.1.0.dev0'
 assert {d.metadata['Name'] for d in m.distributions()} == {'source-integrity-toolkit'}
 assert s.__all__ == ('audit_bundle', 'audit_file', '__version__', 'AuditReport',
-                     'AuditAbort', 'AuditCancelled', 'AuditUsageError')
+                     'AuditAbort', 'AuditCancelled', 'AuditUsageError', 'AuditReportSummary')
 try:
     s.audit_bundle(object(), options=object())
 except s.AuditUsageError as error:
@@ -185,10 +185,10 @@ else:
     raise AssertionError('Invalid invocation returned a value')
 try:
     s.audit_file(object(), object(), options=object())
-except NotImplementedError:
+except s.AuditUsageError:
     pass
 else:
-    raise AssertionError('File stub returned a value')
+    raise AssertionError('Invalid file invocation returned a value')
 # Independent finite source is supplied by this harness; the installed product
 # does not read developer fixtures or schema files.
 unknown = {'state': 'unknown', 'value': None, 'precision': None,

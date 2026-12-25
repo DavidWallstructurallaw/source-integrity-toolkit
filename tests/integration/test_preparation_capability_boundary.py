@@ -54,7 +54,7 @@ def test_capture_admission_and_navigation_are_distinct_private_components():
     assert type(out) is _ObservabilityPreparation and type(out.prepared) is _PreparedBundle
     import source_integrity_toolkit as toolkit
     assert toolkit.__all__ == ("audit_bundle", "audit_file", "__version__", "AuditReport",
-                               "AuditAbort", "AuditCancelled", "AuditUsageError")
+                               "AuditAbort", "AuditCancelled", "AuditUsageError", "AuditReportSummary")
     original = copy.deepcopy(source)
     public = toolkit.audit_bundle(source)
     assert type(public) is toolkit.AuditReport
