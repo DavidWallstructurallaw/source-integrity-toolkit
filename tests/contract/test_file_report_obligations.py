@@ -122,3 +122,8 @@ def test_b2_field(code, observed):
 @pytest.mark.parametrize("code", tuple(oracle.COMP_ROWS), ids=lambda code: "SIT-VF" + code)
 def test_b3_field(code, observed):
     _verify(code, observed)
+
+
+@pytest.mark.parametrize("code", tuple(oracle.MID_ROWS), ids=lambda code: "SIT-VF" + code)
+def test_b4_field(code, observed):
+    _verify(code, observed)
