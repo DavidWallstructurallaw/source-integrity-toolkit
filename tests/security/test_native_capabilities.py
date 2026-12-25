@@ -100,60 +100,16 @@ def test_missing_linux_binding_prevents_any_open(monkeypatch):
     assert not calls
 
 
-def test_windows_workstation_gate():
-    from source_integrity_toolkit.io import platform_windows as windows
-
-    maximum = 2**63 - 1
-    assert windows._workstation(10, 0, 22000, 1, maximum)
-    for values in ((10, 0, 21999, 1, maximum), (10, 0, 26100, 3, maximum),
-                   (10, 0, 26100, 2, maximum), (10, 0, 26100, 1, 2**31 - 1),
-                   (10, 0, 26100, True, maximum), (10, 1, 26100, 1, maximum)):
-        assert not windows._workstation(*values)
-    actual = False
-    if sys.platform == "win32":
-        version = sys.getwindowsversion()
-        actual = (version.product_type == 1 and version.major == 10 and version.minor == 0
-                  and version.build >= 22000 and sys.maxsize == maximum)
-    assert windows._windows_target() is actual
-    assert windows._can_bind_windows() is actual
-
-
-def test_windows_structure_offsets_and_alignment(monkeypatch):
-    from source_integrity_toolkit.io import platform_windows as windows
-
-    shapes = windows._layout()
-    if ctypes.sizeof(ctypes.c_void_p) == 8:
-        assert tuple(map(ctypes.sizeof, shapes)) == (16, 48, 16, 24, 52, 16, 12, 12)
-        name, attr, iosb, rename, info, token, acl, ace = shapes
-        assert (name.buffer.offset, attr.name.offset, iosb.information.offset) == (8, 16, 8)
-        assert (rename.root.offset, rename.length.offset, rename.name.offset) == (8, 16, 20)
-        assert (info.index_low.offset, token.attributes.offset, acl.free.offset,
-                ace.sid_start.offset) == (48, 8, 8, 8)
-    else:
-        assert shapes is None
-    align = ctypes.alignment
-    monkeypatch.setattr(ctypes, "alignment",
-                        lambda typ: 1 if typ.__name__ == "Attributes" else align(typ))
-    assert windows._layout() is None
-
-
-@pytest.mark.parametrize("fault", ["loader", "missing"])
-def test_windows_rejects_missing_symbols(monkeypatch, fault):
+def test_windows_adapter_never_loads_a_library(monkeypatch):
     from source_integrity_toolkit.io import platform_windows as windows
 
     calls = []
 
-    def broken(name, **kwargs):
-        assert kwargs == {"winmode": 0x800, "use_last_error": True}
-        calls.append(name)
-        if fault == "loader":
-            raise OSError("private path")
-        return object()
+    def denied(*args, **kwargs):
+        calls.append(True)
+        raise AssertionError("unexpected native loader")
 
-    monkeypatch.setattr(ctypes, "WinDLL", broken, raising=False)
-    assert not windows._bind_windows()
-    expected = ["ntdll.dll", "kernel32.dll", "advapi32.dll"]
-    if sys.platform == "win32" and sys.maxsize == 2**63 - 1:
-        assert calls == (expected[:1] if fault == "loader" else expected)
-    else:
-        assert calls == []
+    for name in ("CDLL", "WinDLL"):
+        monkeypatch.setattr(ctypes, name, denied, raising=False)
+    assert windows._can_bind_windows() is False
+    assert not calls

@@ -373,6 +373,50 @@
       },
       "verification": "18 N01/N04 focused nodes passed locally on Linux, including actual Linux operations and Windows refusals. New evidence required from Windows.",
       "status": "No qualification by either control. W02 Windows open; W05 held."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Owner elected Linux-only file support under §8. Close W02 for Linux; retire native Windows experiments.",
+      "previous": "6432b73929ddd031fffd959584fee63ad6329f63",
+      "scope": [
+        "P09",
+        "N01",
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "prior_attempt": {
+        "head": "6432b73929ddd031fffd959584fee63ad6329f63",
+        "run": 51846834700,
+        "attempt": 1,
+        "linux": "Both Ubuntu profiles: 10561 passed plus 572 subtests. glibc 2.39, x86_64, protected ext4, rename, EEXIST, identities, close and cleanup.",
+        "windows": "Both Server profiles: 10560 passed, 572 subtests, test_windows_native_profile failed. Primary and two controls returned 87. No collision evidence.",
+        "verified_zips": [
+          [
+            "phase3-windows-2025-py3.11-51846834700-1",
+            17873950002,
+            "sha256:ac856caa4b3a36ef1e18c584613e2b412f5688082c7ea277835c22bdd8aaf23a"
+          ],
+          [
+            "phase3-windows-2025-py3.13-51846834700-1",
+            17873725925,
+            "sha256:6dfd578c296e7c51ee1a414eb224b21263e650434c320e6631dfcc684f361367"
+          ],
+          [
+            "phase3-ubuntu-24.04-py3.13-51846834700-1",
+            17873505003,
+            "sha256:a4a5ed51769c44feac6ae850bffd6537ca310bf1435bb4448ac02ce6164b2e74"
+          ],
+          [
+            "phase3-ubuntu-24.04-py3.11-51846834700-1",
+            17873260717,
+            "sha256:f27355cb2718641827e94d5b6de7295989d50ab64936c5440bd6e25fe00ecb85"
+          ]
+        ]
+      },
+      "verification": "25 focused checks passed on Linux 3.13.5 (scope-linux.xml). Module guard initially flagged a reference to the review in the P09 docstring. Removed that reference, 48 modules passed.",
+      "status": "Linux W02 satisfied; retain W03 and W04. W05 now verifies refusal only. No scheduled native Windows work."
     }
   ]
 }

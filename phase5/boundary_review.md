@@ -326,3 +326,44 @@ Record statuses and cleanup on failure without paths or SID values.
 No NULL parent, current-directory interpretation, absolute rename target,
 alternate system API or product fallback is authorized. If every form
 fails, preserve the failure and review the frozen native policy under §8.
+
+## Active scope amendment: Linux file auditing only (2026-12-25 Pacific)
+
+Owner decision under the frozen plan §8, following 6432b73. This supersedes
+the two-target hold and all Windows file delivery requirements below the
+original design ceiling. The approved historical plan bytes, first attempts
+and original unit numbering remain intact. There is no scheduled Windows
+follow-up or Windows file support claim. No change to the memory API.
+
+* W02 qualification now requires the Linux x64 glibc transaction on a
+  controlled local volume. W05 is the negative platform boundary: reject
+  Windows, including workstations, before any file I/O or loader. Keep drive
+  syntax checks for invalid calls. Well-formed unsupported calls must fail
+  with execution_failed, not_completed, not_published (CLI 4); invalid
+  syntax or options are usage errors (CLI 64). No path fallback.
+* Retire the executable NTFS probe and binding from N01/N04/P09. W05
+  N03/N07 verify both input and output gates. W06 through W10 implement
+  capture-to-report, private staging, no-replace publication, Python and CLI
+  only on Linux. No changes to budgets, semantics, disclosure or dependencies.
+* N02, N04, N06 through N11, installation and fault checks distinguish native
+  Linux from explicit refusal. W11 keeps all 228 obligations and the negative
+  controls. For G03/G05/G06/G09/G10 and W12 require native Linux 3.11 and
+  3.13 on the same final candidate, full local verification and all four
+  hosted jobs. Windows Server still checks memory behavior, packaging and
+  denial, never a native success. G11, README and PR must state these limits.
+  Release, merge and owner acceptance remain separate decisions.
+* Original architecture §20.3 and the Windows symbol ceiling describe a
+  dormant design. The 48-module inventory, immutable history, file scopes,
+  stage guards and workflow do not change. Restoring native Windows would
+  require a new scope decision and real target evidence.
+
+### Last Windows attempt (historical, failed)
+
+[51846834700](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51846834700),
+6432b73929ddd031fffd959584fee63ad6329f63, attempt 1. On both Server 2025
+x64 interpreters the first rename and both isolated controls (34-byte
+buffer, second parent handle) returned 87. All three closed every tracked
+handle and freed every tracked allocation. Collision was not reached.
+No root cause or Windows 11 behavior inferred. The reproducer and bindings
+are preserved at this exact commit. Both Ubuntu jobs proved protected ext4
+relative open, successful rename and EEXIST with both identities preserved.
