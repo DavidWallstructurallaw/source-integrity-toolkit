@@ -117,3 +117,35 @@ def test_each_native_call(monkeypatch, record_testsuite_property, capsys, caplog
             assert not caplog.records
         finally:
             path.unlink()
+
+
+def test_drive_paths_never_start_a_file_transaction(monkeypatch, capsys):
+    import ctypes
+
+    from source_integrity_toolkit import AuditUsageError
+    from source_integrity_toolkit.io import platform_linux, platform_windows
+
+    effects = []
+
+    def forbidden(*args, **kwargs):
+        effects.append(True)
+        raise AssertionError("unexpected file operation")
+
+    with monkeypatch.context() as patch:
+        for owner, name in ((ctypes, "CDLL"), (ctypes, "WinDLL"),
+                            (platform_linux, "_capture_linux"),
+                            (platform_windows, "_can_bind_windows"),
+                            (os, "open"), (os, "mkdir"), (os, "stat")):
+            patch.setattr(owner, name, forbidden, raising=False)
+        src, dst = r"C:\private\in", r"C:\private\out"
+        for paths in ((src, dst), ("/in", dst), (src, "/out")):
+            with pytest.raises(AuditAbort) as caught:
+                boundary._capture_file(*paths, {"raw_file_digest": True})
+            exc = caught.value
+            assert (exc.reason_code, exc.input_validation_state,
+                    exc.publication_state) == ("execution_failed", "not_completed", "not_published")
+        for paths in ((src, r"C:\NUL"), (r"C:\..\x", dst)):
+            with pytest.raises(AuditUsageError):
+                boundary._capture_file(*paths)
+    assert not effects
+    assert capsys.readouterr() == ("", "")

@@ -417,6 +417,19 @@
       },
       "verification": "25 focused checks passed on Linux 3.13.5 (scope-linux.xml). Module guard initially flagged a reference to the review in the P09 docstring. Removed that reference, 48 modules passed.",
       "status": "Linux W02 satisfied; retain W03 and W04. W05 now verifies refusal only. No scheduled native Windows work."
+    },
+    {
+      "unit": "P5-W05",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Refuse unsupported hosts and drive paths before file or native access",
+      "previous": "a79568deb1281b9bc34b433e2ae6a8fd2f2a5d1e",
+      "scope": [
+        "P05",
+        "N07",
+        "D05"
+      ],
+      "verification": "26 tests passed locally on Linux 3.13.5 including real transactions, drive syntax and no-effect controls (denial.xml); 48 modules passed.",
+      "status": "W05 refusal checkpoint under the Linux-only amendment. Public file API and CLI still closed."
     }
   ]
 }

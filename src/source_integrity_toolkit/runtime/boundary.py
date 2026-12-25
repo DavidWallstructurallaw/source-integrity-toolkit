@@ -1293,7 +1293,7 @@ def _device(stem):
 
 
 def _local_name(path, budget):
-    """Lex both supported syntaxes before deciding platform applicability."""
+    """Lex both path syntaxes before deciding platform applicability."""
     budget.charge(6)
     if type(path) is not str:
         raise AuditUsageError()
@@ -1378,7 +1378,12 @@ def _capture_file(source, destination, options=None):
     """Internal only: keep the job in admission and preserve the same ledger."""
     request, budget = _begin_file(source, destination, options)
     try:
-        if request.source.anchor != "/":
+        # A drive path may be well formed. No non-Linux file transaction
+        # is authorized, even on a host that recognizes both drive names.
+        import sys
+
+        if (sys.platform != "linux" or request.source.anchor != "/"
+                or request.destination.anchor != "/"):
             budget.fail()
         from ..io import platform_linux
 
