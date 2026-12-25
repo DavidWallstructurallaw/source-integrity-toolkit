@@ -184,6 +184,26 @@
         "review": "phase5/boundary_review.md"
       },
       "remaining": "Confirm workstation, run P08/P09 and N01/N04 work on the same candidate, review both native receipts and negative controls. No W02 acceptance or W03 start."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Linux binding and controlled native probe",
+      "previous": "2a145503773db7dd8c8f5d1a7e319dd5d7a2a96c",
+      "scope": [
+        "P08",
+        "N01",
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "host": "Linux 6.18.64 x86_64, CPython 3.13.5, glibc 2.41, tmpfs",
+      "verification": [
+        "48-module stage 2 inspection passed; N01 + N04: 8 passed (w02.xml).",
+        "Private mode 0700, relative opens, rename, EEXIST preserved both identities, 9 verified closes and root removed.",
+        "Current workflow accepted; adding windows-11-arm in memory denied by current_workflow_matrix."
+      ],
+      "status": "Owner-approved split. Continue W03/W04 only. Windows 11 x64 / local NTFS unverified. W02 remains open until both target receipts on one candidate. No publication."
     }
   ]
 }

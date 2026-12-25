@@ -174,3 +174,51 @@ The GitHub global advisory API could not be queried through the connector;
 individual database records and upstream notes were checked separately.
 This review does not certify absence of vulnerabilities, inspect every bundled
 JavaScript or vendored component, or assess an entire runner image.
+
+## W02 split decision (2026-12-25 Pacific)
+
+The owner approved separating the Linux and Windows evidence, exploring
+hosted automation first and proceeding with Linux development. This replaces
+the preflight hold above **only** for W02 Linux, W03 and W04. Keep the
+original W02 marker for both parts. Before W05, complete P09 and obtain
+both W02 target receipts on the same candidate. No change to the frozen plan,
+dual-platform acceptance, W12 rerun or release criteria.
+
+### Cloud feasibility
+
+* The existing contents-read workflow runs ubuntu-24.04 and windows-2025
+  on Python 3.11 and 3.13. Keep it for automatic per-commit checks. A local
+  in-memory addition of windows-11-arm failed current_workflow_matrix.
+  There is no approved additional label or manual dispatch.
+* [Standard GitHub hosts](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+  offer Windows 11 on arm64. This does not establish the x64 workstation
+  profile. [Larger runners](https://docs.github.com/en/actions/concepts/runners/larger-runners)
+  require an eligible organization; this is a personal repository. An
+  image name alone would not prove local NTFS, identity or protection.
+* For a qualifying existing Windows 11 x64 host, verify the reviewed SHA
+  and clean tree, run the same verification entry with reviewed CPython,
+  then return redacted host metadata, native receipts and JUnit plus the
+  commit and tree for independent matching. No such host was identified.
+  Server tests remain useful for real refusal and portable controls.
+  No new workflow, credential, service, runner registration or spend.
+
+### Linux capability and receipt
+
+P08 loads only the current image via ctypes.CDLL(None, use_errno=True).
+One symbol: [renameat2](https://man7.org/linux/man-pages/man2/rename.2.html),
+C ABI int (int, const char *, int, const char *, unsigned int). Signed
+result and descriptor arguments, unsigned flags: 4 bytes and alignment 4;
+pointers: 8 bytes and alignment 8. No packed structure, callback, returned
+allocation or retained pointer. Binding success establishes only ABI and
+symbol availability. The controlled deployment must separately qualify
+glibc and local storage. N04 checks libc, the mount device, permissions and
+actual kernel behavior. Hidden mounts remain outside the trust model.
+
+Only the test performs the transaction. It keeps the same parent open across
+both calls, uses fixed ASCII basenames (5 or 6 bytes plus a terminating NUL
+owned by the caller for the call), passes flag 1 (RENAME_NOREPLACE), and
+reads the saved errno immediately on -1. Expect 0 and preserved source
+identity, then -1/EEXIST and both identities unchanged. Other statuses fail.
+Directory FDs belong to the test and are closed once in reverse acquisition
+order, with EBADF checks. Cleanup removes only synthetic empty directories.
+No transaction, user path or library object is exposed by the product.

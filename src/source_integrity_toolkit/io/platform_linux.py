@@ -1,10 +1,29 @@
 # Copyright 2026 Xiangyu Guo
 # SPDX-License-Identifier: Apache-2.0
-"""Non-operational Phase 1 slot: io/platform_linux.
+"""Private Linux adapter. Owner: RUNTIME_BOUNDARY.
 
-Owner: RUNTIME_BOUNDARY.
-Authority: REPOSITORY_ARCHITECTURE.md sections 5-10 and 16-20;
-PHASE_1_PLAN.md sections 4 and 6.
-Specification adopted; scaffold slot present; behavior unimplemented.
-No validation, traversal, scoring, rendering, I/O or native binding is provided.
+Capability discovery binds only the active process image. The ABI check
+cannot certify libc provenance, a particular mount or a future operation.
 """
+
+
+def _can_bind_rename():
+    import os
+    import sys
+
+    if os.name != "posix" or sys.platform != "linux" or sys.maxsize != (1 << 63) - 1:
+        return False
+    try:
+        import ctypes
+
+        for scalar, width in ((ctypes.c_int, 4), (ctypes.c_uint, 4),
+                              (ctypes.c_char_p, 8), (ctypes.c_void_p, 8)):
+            if ctypes.sizeof(scalar) != width or ctypes.alignment(scalar) != width:
+                return False
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.renameat2.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
+                                   ctypes.c_char_p, ctypes.c_uint)
+        libc.renameat2.restype = ctypes.c_int
+    except (ImportError, AttributeError, OSError, TypeError, ValueError, OverflowError):
+        return False
+    return True
