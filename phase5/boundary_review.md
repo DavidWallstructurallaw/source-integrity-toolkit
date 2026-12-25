@@ -1,0 +1,128 @@
+# Phase 5 boundary review
+
+## W01 authority and controls
+
+The owner approved the delivered plan and opened P5-W01 on 2026-12-24
+(Pacific). Its historical draft header and its then-running CI observations
+are preserved verbatim. The approved file is 55,769 bytes, SHA-256
+`f931d4c0b39fc9dec3b26a82d24f92bf5f1b9a912d024afd9f96f4a8b46fb66c`.
+The GitHub merge, parents and current main tree agree with section 2.
+The directly reviewed candidate, the later PR run and main push all passed
+their four jobs (see the [evidence index](implementation_evidence.json)).
+Those results belong to Phase 4.
+
+| Prior guarantee | Current control | Negative control or independent evidence |
+| --- | --- | --- |
+| Accepted repository and plan | V01 verifies actual commit, ordered parents, trees and plan bytes. V02 independently checks the 53 paths, 12 ownership sets and 48 module hashes. | Wrong anchor, wrong plan, candidate-supplied approval, hidden mutation and unanchored history must fail. |
+| Closed per-commit permission | W01 has only 13 exact paths, nine existing and four new. Activation is inherited, while each changed edge needs its owner. | Cross-unit edits, skipped stages, changes later undone, false footers, mixed merge inputs and dirty candidates are independently challenged. |
+| Previous exceptional repair | Both findings paths are ordinary frozen baseline files again. No special commit or repair mode. | Editing either file, including in an intermediate commit, fails the ordinary guard. Both negative-route regressions stay in the suite. |
+| Accepted active product | P5 starts with 36 active modules, 12 scaffold slots; all 48 are byte locked at W01. V04/V05 move the dormant-slot checks to io/__init__.py. | Live AST checks, dormant-body, file-size and optimized subprocess mutations, exact owners and import cycle controls remain separate. |
+| In-memory semantics | T01 keeps the existing node and the real seven-name exports, structural rejection and both encodings. V07 derives context from the actual commit. | Source extensions cannot authorize a unit, certify a prerequisite or change the caller's data. Malicious options may not touch the dossier. |
+| No extra authority | V06 retains preparation/effect checks. Approved adapter imports are local, limited by module, stage, loader and symbol. Product import and memory behavior stay under the original dynamic observers. | Aliases, lookup by name, eager loads, network calls and early publication are covered by negative tests. |
+| Full evidence | V03 reconciles the original collection, ordered raw groups, exit records, logs, installed W08/W14 receipts and all six retained inventories under one deadline. | Same-count substitution, reordering, command and workflow changes, old identity, missing file refusal, invalid tool and installation records must fail. |
+
+The historical W08 preparation archive is temporary. The W14 receipt links
+actual retained builds. No upload of package archives or original event bytes
+is implied. The two P5 record paths are eligible for the documentation route
+only after W12, under the full parent-edge rule. The approved plan, README,
+coverage map and tests require full verification.
+
+## Native capability review remains pending
+
+V01 defines the upper bound only. W02 must record exact ABI evidence for each
+used symbol and each machine before dependent work. Binding a symbol is
+separate from invoking it. No adapter behavior or operating-system support is
+claimed here. No component run on Windows Server counts as Windows 11 evidence.
+
+## W01 bounded toolchain review
+
+Reviewed 2026-12-24, 20:57 to 20:58 Pacific (2026-12-25, 04:57 to 04:58 UTC).
+Scope: the accepted main commit `6a7241a27047edd74e66efaaba36c9d2f5d08388`,
+its developer and build pins, packaging witnesses, current CI driver and three
+Action definitions. No runtime dependency, pin change, workflow edit or
+release clearance follows from this review.
+
+**Disposition.** Keep the approved pins for this use. Setuptools 84.0.0 falls
+inside a newly published affected range. The affected legacy installer was
+not found on the reviewed verification path. Reopen the dependency decision
+before introducing that path, untrusted external archive extraction, automatic
+lexer selection or any newly applicable advisory. Do not suppress a failed
+installation or security check.
+
+### Availability and identities
+
+The exact PyPI release pages below list platform-independent wheels and
+declare Python ranges admitting 3.11 and 3.13. The two published direct
+wheel SHA-256 values match `DIRECT_HASHES` in the accepted CI driver.
+
+| Build or development pin | Declared Python requirement |
+| --- | --- |
+| [setuptools 84.0.0](https://pypi.org/project/setuptools/84.0.0/) | >=3.10; also the sole build requirement |
+| [pytest 9.1.1](https://pypi.org/project/pytest/9.1.1/) | >=3.10 |
+| [iniconfig 2.3.0](https://pypi.org/project/iniconfig/2.3.0/) | >=3.10 |
+| [packaging 25.0](https://pypi.org/project/packaging/25.0/) | >=3.8 |
+| [pluggy 1.6.0](https://pypi.org/project/pluggy/1.6.0/) | >=3.9 |
+| [Pygments 2.20.0](https://pypi.org/project/Pygments/2.20.0/) | >=3.9 |
+| [colorama 0.4.6](https://pypi.org/project/colorama/0.4.6/) | >=2.7 excluding 3.0 through 3.6; selected on Windows only |
+
+The [Python maintenance table](https://devguide.python.org/versions/) places
+both hosted minors in security maintenance. A minor label alone cannot
+establish the installed patch version. Each full hosted profile must still
+supply its own Python and image versions, binary-wheel download and PyPI
+non-yanked/hash checks, offline install report, exact package inventory and
+`pip check` result. Page availability and local metadata cannot replace them.
+
+### Advisory applicability
+
+- [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w)
+  covers setuptools >=38.2.2 and <84.1.0, including this pin. The
+  [84.1.0 release notes](https://setuptools.pypa.io/en/latest/history.html#v84-1-0)
+  of 2026-10-19 limit this Windows wheel issue to legacy
+  `Wheel.install_as_egg` via deprecated `setup_requires` outside a PEP 517
+  frontend. The reviewed builds use `setuptools.build_meta` and installation
+  uses isolated pip. No legacy egg installation was identified.
+- The same release notes now record the `setuptools.archive_util` extraction
+  fix, GHSA-grgh-hr87-3jpw, as released. The direct advisory body was
+  inaccessible in this review, so its exact affected range remains unknown.
+  Do not credit 84.0.0 with this fix. Developer packages use binary wheels;
+  the packaging probes inspect their own regular archive members with
+  `tarfile.extractfile`. No use of that extraction utility was identified.
+- The fixed boundaries for setuptools
+  [GHSA-h35f-9h28-mq5c](https://github.com/advisories/GHSA-h35f-9h28-mq5c)
+  and [GHSA-5rjg-fvgr-3xxf](https://github.com/advisories/GHSA-5rjg-fvgr-3xxf)
+  are 83.0.0 and 78.1.1 respectively, both below 84.0.0. Local metadata for
+  setuptools 84.0.0 reports vendored jaraco.context 6.1.0, the fixed boundary
+  for [GHSA-58pv-8j8x-9vj2](https://github.com/advisories/GHSA-58pv-8j8x-9vj2).
+  Check the actual hosted vendor records separately.
+- pytest 9.1.1 is above the fixed 9.0.3 boundary for
+  [GHSA-6w46-j5rx-g56g](https://github.com/advisories/GHSA-6w46-j5rx-g56g).
+  Pygments 2.20.0 is the fixed release for
+  [GHSA-5239-wwwm-4pmq](https://github.com/advisories/GHSA-5239-wwwm-4pmq).
+  Its later [2.21.0 XML detection fix](https://pygments.org/docs/changelog/#version-2-21-0)
+  is absent from the pin. The pinned
+  [pytest terminal writer](https://github.com/pytest-dev/pytest/blob/9.1.1/src/_pytest/_io/terminalwriter.py)
+  explicitly selects [Python](https://github.com/pygments/pygments/blob/2.20.0/pygments/lexers/python.py)
+  or [diff](https://github.com/pygments/pygments/blob/2.20.0/pygments/lexers/diff.py)
+  lexers. No call to `looks_like_xml` or `guess_lexer` was found in these
+  sources. This finding is limited to the inspected path.
+
+### Actions and remaining limits
+
+Each exact upstream `action.yml` resolved and declared Node 24. The linked
+repository security overviews showed no published repository advisories.
+
+| Exact upstream source | Overview |
+| --- | --- |
+| [actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1](https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/action.yml) | [Security](https://github.com/actions/checkout/security) |
+| [actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97](https://github.com/actions/setup-python/blob/5fda3b95a4ea91299a34e894583c3862153e4b97/action.yml) | [Security](https://github.com/actions/setup-python/security) |
+| [actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a](https://github.com/actions/upload-artifact/blob/043fb46d1a93c77aae656e7c1c64a875d1fc6a0a/action.yml) | [Security](https://github.com/actions/upload-artifact/security) |
+
+Retain full commit pins, contents-read token, no persisted checkout credentials,
+no supplied deployment secrets, and only the existing evidence uploads. See
+[GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use).
+Targeted advisory searches and repository pages have incomplete coverage;
+packaging, iniconfig and colorama repository security overviews were unavailable.
+The GitHub global advisory API could not be queried through the connector;
+individual database records and upstream notes were checked separately.
+This review does not certify absence of vulnerabilities, inspect every bundled
+JavaScript or vendored component, or assess an entire runner image.

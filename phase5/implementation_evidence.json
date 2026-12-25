@@ -1,0 +1,162 @@
+{
+  "format": "sit-phase5-evidence/1",
+  "scope": "Development checkpoints only. This record never grants approval, enables product effects, selects tests or supplies oracles.",
+  "accepted": {
+    "main": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+    "parents": [
+      "fdad8c3449d2d223420c5d52bb9b4c1e863a9e3c",
+      "30647e1942fed19841347b24ad695dd1e328c09c"
+    ],
+    "tree": "36aee9484cc6ed36e64a53f2616d01c2cb5b1173",
+    "files": 237,
+    "product_modules": 48,
+    "baseline_test_files": 88,
+    "pr": 36,
+    "reviewed_runs": [
+      {
+        "url": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51682705566",
+        "scope": "main push",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "analytical core (windows-2025, Python 3.11)",
+            "id": 159761770697,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:57Z",
+            "completed": "2026-12-24T23:23:57Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.13)",
+            "id": 159761771192,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:57Z",
+            "completed": "2026-12-24T23:24:28Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.13)",
+            "id": 159761771202,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:56Z",
+            "completed": "2026-12-24T23:15:08Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.11)",
+            "id": 159761771490,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:56Z",
+            "completed": "2026-12-24T23:14:20Z"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51682654151",
+        "scope": "additional pull request verification",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.13)",
+            "id": 159761614452,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:16:46Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.11)",
+            "id": 159761614884,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:23:25Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.11)",
+            "id": 159761614895,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:24:05Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.13)",
+            "id": 159761615057,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:30:15Z"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51677057657",
+        "scope": "accepted candidate",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.11)",
+            "id": 159743084406,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:32Z",
+            "completed": "2026-12-24T22:34:05Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.13)",
+            "id": 159743084688,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:32Z",
+            "completed": "2026-12-24T22:34:37Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.13)",
+            "id": 159743084816,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:32Z",
+            "completed": "2026-12-24T22:47:19Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.11)",
+            "id": 159743084964,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:34Z",
+            "completed": "2026-12-24T22:49:17Z"
+          }
+        ]
+      }
+    ]
+  },
+  "checkpoints": [
+    {
+      "unit": "P5-W01",
+      "date_pacific": "2026-12-24",
+      "approval": "Project owner approved the exact plan and started W01. The original draft and its time-bounded observations are preserved.",
+      "plan_sha256": "f931d4c0b39fc9dec3b26a82d24f92bf5f1b9a912d024afd9f96f4a8b46fb66c",
+      "authority": "No product edits; no authorization for W02, merge or release.",
+      "preflight": {
+        "source": "Independent worktree of the verified merge. All 34 commits after the available W08 local snapshot and missing trees/blobs checked by object identity. git fsck --strict --no-dangling --no-reflogs HEAD passed.",
+        "tools": "CPython 3.12.16; frozen requirements installed; see boundary_review.md",
+        "module_probe": {
+          "checked": 48,
+          "byte_pinned": 48,
+          "active": 36,
+          "unchanged_slots": 12,
+          "issues": []
+        },
+        "focused": [
+          "49 CI contract nodes, 152 successful subtests",
+          "27 verification boundary nodes: native bindings, declaration, staged effects and routing",
+          "T01: initial unconfigured import did not collect, retried with src on PYTHONPATH; 6 scoped checks passed."
+        ],
+        "obligations": "Pending only. Five groups: 20 + 60 + 16 + 52 + 80 = 228; registry 92. See file_contract_coverage.json."
+      },
+      "status": "Awaiting the actual committed-head local and four hosted results. Record external run identities separately to avoid self-reference."
+    }
+  ]
+}

@@ -163,7 +163,7 @@ def test_whole_package_guard_rejects_forbidden_implementation_in_temporary_copy(
     sys.path.insert(0, str(ROOT))
     from tools import check_scaffold_boundary as guard
     stage = guard.current_local_state(ROOT)["activation_stage"]
-    unit = f"P4-W{stage:02d}"
+    unit = f"P5-W{stage:02d}"
     assert guard.current_check_repository(ROOT, stage=stage)["ok"]
     root = tmp_path / "isolated-probe"
     shutil.copytree(ROOT / "src/source_integrity_toolkit", root / "src/source_integrity_toolkit")
@@ -174,8 +174,9 @@ def test_whole_package_guard_rejects_forbidden_implementation_in_temporary_copy(
     assert changed.is_file()
     payload = b'\nUNAUTHORIZED_RESULT = {"independent": True}\n'
     if target in guard.promotions(ROOT, unit=unit):
-        # Later authorized analytical bodies still cannot acquire network authority.
+        # Neither live analytical code nor a promoted adapter may access the network.
         payload += b'import socket\n'
     changed.write_bytes(changed.read_bytes() + payload)
-    assert not guard.current_check_repository(root, stage=stage)["ok"]
+    result = guard.current_check_repository(root, stage=stage)
+    assert not result["ok"] and any(issue["path"] == target for issue in result["issues"]), result
     assert guard.current_check_repository(ROOT, stage=stage)["ok"]

@@ -208,7 +208,7 @@ class ModuleManifestTests(unittest.TestCase):
 
     def test_mutated_product_bytes_are_rejected(self):
         bad = dict(self.files)
-        bad["io/publication.py"] += b"\ndef analyze():\n    return 42\n"
+        bad["io/__init__.py"] += b"\ndef analyze():\n    return 42\n"
         with self.assertRaises(AssertionError):
             verify_manifest(self.manifest, bad, self.owners)
 
