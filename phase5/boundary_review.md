@@ -27,12 +27,60 @@ is implied. The two P5 record paths are eligible for the documentation route
 only after W12, under the full parent-edge rule. The approved plan, README,
 coverage map and tests require full verification.
 
-## Native capability review remains pending
+## W02 host preflight: Windows 11 evidence outstanding
 
-V01 defines the upper bound only. W02 must record exact ABI evidence for each
-used symbol and each machine before dependent work. Binding a symbol is
-separate from invoking it. No adapter behavior or operating-system support is
-claimed here. No component run on Windows Server counts as Windows 11 evidence.
+On 2026-12-24 (Pacific), the W01 checkout and [four hosted results](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51729214669)
+matched the W01 evidence archive. This checkpoint covers the prerequisites in
+[the approved plan](../PHASE_5_PLAN.md) sections 5, 6.3 and 8. No product
+module, test, dependency or workflow changed. The adapter slots are still
+inert. The W02 marker is a scope ceiling, not evidence of platform support.
+
+### Linux host observation
+
+A standalone, isolated CPython 3.13.5 test process ran on x86-64 Linux
+6.18.64, glibc 2.41. A group/other-writable ancestor (0777) disqualified
+the checkout volume for a positive test. No permissions were changed.
+The test instead used a separate local tmpfs mount outside the checkout.
+It opened the root and two successive directories one component at a time
+with directory, no-follow and close-on-exec flags, retaining their descriptors.
+Each was a directory owned by root or the caller with no group/other write;
+the chosen parent belonged to the caller. The process exclusively created and
+verified an empty private 0700 directory there. It accepted no paths or data.
+
+The only explicit foreign symbol in the probe was
+[`renameat2`](https://man7.org/linux/man-pages/man2/rename.2.html) on the
+already loaded C runtime, via `ctypes.CDLL(None, use_errno=True)`.
+The signature was `int (int, const char *, int, const char *, unsigned int)`.
+Measured byte size/alignment: int and unsigned int 4/4; char pointer and
+void pointer 8/8. Both descriptor arguments borrowed the same retained parent.
+The test owned the fixed, single-component byte names (3, 5 and 5 bytes,
+excluding the trailing NUL); no pointer or allocation changed ownership.
+Flag 1 was RENAME_NOREPLACE. The success call returned 0, preserved the
+source directory identity at the new name and removed the old name. Against
+that existing empty target, the second call returned -1 with errno 17
+(EEXIST). Both distinct identities and their empty contents survived. Only
+identity-checked empty test directories were removed. All eight directory
+descriptors were closed and independently checked for EBADF.
+
+This is a host observation only. No repository adapter participated. The
+approved test suite must still exercise the candidate on the target systems.
+
+### Windows and resumption
+
+The available hosted Windows label is `windows-2025` (Server). No attached
+64-bit Windows 11 workstation, private local NTFS test root or same-candidate
+evidence channel could be confirmed. No Windows ABI or transaction was tested
+here. The W01 loader allowlist is unchanged. Keep both targets in scope.
+
+Resume W02 with a confirmed workstation and a reviewed x64 CPython 3.11 or
+3.13 environment. Use only test-created, private synthetic directories
+outside the checkout. Record each bound symbol, prototype, length and layout
+checks, return status and ownership. On the same candidate verify relative
+opens, volume and protection checks, no-replace success and collision, and
+release on both platforms. On Windows also check process identity, effective
+private DACL and child-handle closure. Retain machine and result metadata
+without personal identifiers, SID values or private paths. No W03 transition
+until the remaining W02 checks pass.
 
 ## W01 bounded toolchain review
 

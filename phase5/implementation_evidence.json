@@ -157,6 +157,33 @@
         "obligations": "Pending only. Five groups: 20 + 60 + 16 + 52 + 80 = 228; registry 92. See file_contract_coverage.json."
       },
       "status": "Awaiting the actual committed-head local and four hosted results. Record external run identities separately to avoid self-reference."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-24",
+      "checkpoint": "Host prerequisites only",
+      "status": "blocked_pending_windows_11_target",
+      "prior_checkpoint": {
+        "unit": "P5-W01",
+        "commit": "57dccdb028312e80c9ef52c2093dcdc27952ec7b",
+        "tree": "49478176054157639804d73f5d3a255feedd4c5b",
+        "evidence": "P5-W01-57dccdb-evidence.zip",
+        "sha256": "feefa7aa5a3556656594bccaf1f30194406f922153d5f1a19dea3cc3e9a86f30",
+        "workflow": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51729214669",
+        "attempt": 1,
+        "result": "Local and 4/4 hosted passed; 10529 tests and 572 successful subtest events per environment. W01 only."
+      },
+      "scope": ["D02", "D05"],
+      "host_preflight": {
+        "time_utc": "2026-12-25T06:21:14Z",
+        "linux": "x86_64, Linux 6.18.64, glibc 2.41, CPython 3.13.5, local tmpfs. Independent empty-directory probe passed outside the checkout.",
+        "observations": "Rejected workspace ancestor mode 0777. Private 0700 root, same-parent rename success, EEXIST preserved both identities, 8 checked closes, no test directory left.",
+        "receipt": "linux-host.json",
+        "sha256": "86a7b3519080d69447438f0470af4fc6ee7f7a31b6c7927c8238c29f0e4821dc",
+        "windows": "No confirmed Windows 11 x64 local NTFS target, controlled root or evidence return path. Server cannot substitute.",
+        "review": "phase5/boundary_review.md"
+      },
+      "remaining": "Confirm workstation, run P08/P09 and N01/N04 work on the same candidate, review both native receipts and negative controls. No W02 acceptance or W03 start."
     }
   ]
 }
