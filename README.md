@@ -75,7 +75,10 @@ No crash durability or automatic cleanup of earlier runs is promised.
 
 ## Command line
 
-With the package installed, prepare a private input directory and place a
+Install the package from a checkout with `python -m pip install .` in a fresh
+virtual environment, or install a locally built wheel with
+`python -m pip install --no-index --no-deps path/to/package.whl`.
+Prepare a private input directory and place a
 UTF-8 dossier conforming to the [bundle schema](schemas/bundle/sit-bundle-0.1.schema.json)
 in it. For a first run from a checkout, use the bundled synthetic example:
 
@@ -103,7 +106,7 @@ deciding what to do next.
 
 ## Intended purpose
 
-The planned v0.1 auditor consumes a caller-prepared local JSON dossier containing claims, evidence, origin and transformation records, evaluator relationships and correction history. It distinguishes supplied assertions, supported structural deductions and unresolved information. Different material counts and evidence roles remain distinct. Missing ancestry cannot become an independent source, and a structurally consistent dossier cannot certify its own authenticity.
+The v0.1 development auditor consumes a caller-prepared local JSON dossier containing claims, evidence, origin and transformation records, evaluator relationships and correction history. It distinguishes supplied assertions, supported structural deductions and unresolved information. Different material counts and evidence roles remain distinct. Missing ancestry cannot become an independent source, and a structurally consistent dossier cannot certify its own authenticity.
 
 The adopted scope provides a multidimensional evidence profile. It excludes a universal truth or integrity score, live crawling, hidden-lineage discovery, an LLM judge, automatic source sanctions and automatic correction. Source locators and extensions remain inert. Source Integrity Toolkit is independent of Recursive Integrity Toolkit, with no shared internals or runtime dependency.
 
@@ -121,11 +124,16 @@ All 228 field obligations have accepted owner-local core evidence. W14 added sou
 
 The accepted Phase 4 entry is `fdad8c3449d2d223420c5d52bb9b4c1e863a9e3c`, tree `f6fbb8965520f33a09ca38cf413e11ca561110dd`. It is the normal merge of PR #35 and preserves the directly tested VC candidate's exact tree. The owner approved the [Phase 4 plan](PHASE_4_PLAN.md) and the single correction in §11. A supplied denial may retain its evidence without establishing an affirmative propagation route. The plan's authoring-time draft header is historical; later approvals and current execution are recorded separately in [phase4/implementation_evidence.json](phase4/implementation_evidence.json).
 
-W01 established the ten work units' closed path and activation policy. W02 through W07 added the report contract, explicit projection and disclosure, exact JSON/Markdown encodings and same-invocation budget integration. W08 activated the public memory API and migrated the former refusal checks to actual public behavior. W09 verified the public report and both encodings for 228 finite field cases plus 92 registry checks. The [coverage map](phase4/report_contract_coverage.json) distinguishes these cases from the four original H7 inputs, which stopped at resource limits without partial reports. W10 checked installed behavior and the complete platform matrix. File auditing, CLI auditing and release require their later approved stages.
+W01 established the ten work units' closed path and activation policy. W02 through W07 added the report contract, explicit projection and disclosure, exact JSON/Markdown encodings and same-invocation budget integration. W08 activated the public memory API and migrated the former refusal checks to actual public behavior. W09 verified the public report and both encodings for 228 finite field cases plus 92 registry checks. The [coverage map](phase4/report_contract_coverage.json) distinguishes these cases from the four original H7 inputs, which stopped at resource limits without partial reports. W10 checked installed behavior and the complete platform matrix. Phase 4 did not include file or command-line audits.
 
 Phase 4 was accepted at `30647e1942fed19841347b24ad695dd1e328c09c` ([four-profile run](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51677057657)). The [merge](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/commit/6a7241a27047edd74e66efaaba36c9d2f5d08388) retained the exact tested tree and [main verification](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51682705566) passed all four profiles. The pending status in the historical completion record predates acceptance.
 
-The owner approved the [Phase 5 plan](PHASE_5_PLAN.md) and started P5-W01. See the [boundary review](phase5/boundary_review.md), [pending file obligations](phase5/file_contract_coverage.json) and [checkpoint evidence](phase5/implementation_evidence.json). The original two-platform plan is superseded for file operations by the Linux scope amendment.
+The [Phase 5 candidate](PHASE_5_COMPLETION.md) implements the Linux file
+API and command line. See the [plan](PHASE_5_PLAN.md), [scope amendment](phase5/boundary_review.md#active-scope-amendment-linux-file-auditing-only-2026-12-25-pacific),
+[file obligations](phase5/file_contract_coverage.json) and [checkpoint evidence](phase5/implementation_evidence.json).
+All four large original H7 dossiers reached the work ceiling after acceptance
+in development file tests. Those runs returned exit 3 without a pair. The
+smaller examples and coverage cases do not establish H7 completion.
 
 ## Developer installation and checks
 
@@ -140,7 +148,7 @@ Choose a new evidence directory for each attempt. The entry verifies the actual 
 
 This local command requires no `SIT_PHASE_UNIT` or fabricated GitHub event. It requires a clean committed working tree and records its source hashes. It cannot attest hosted context, authorize a checkout or replace the four required hosted profiles. Installed-runtime receipts record the actual tested distribution, module hashes, inputs, independent expectations and execution scope. Use the resulting `summary.json` and raw logs to inspect the attempt, including a failed or timed-out attempt.
 
-Dependency installation is a developer operation and may access the package index. The installed product has zero third-party runtime dependencies. Package construction, clean offline installation, all 48 installed module hashes, private preparation and analytical witnesses, actual public memory reports, and the remaining file/CLI refusals are tested. The product never imports developer guards, catalogs or tests. Six former historical wrappers now contain their current assertions directly; normal test collection does not fetch or execute historical Git blobs. Some developer boundary tests intentionally use real temporary Git repositories. Building and using the installed package does not require that history.
+Dependency installation is a developer operation and may access the package index. The installed product has zero third-party runtime dependencies. Package construction, clean offline installation, all 48 installed module hashes, private preparation and analytical witnesses, actual public memory reports, Linux file delivery and unsupported-platform refusals are tested. The product never imports developer guards, catalogs or tests. Six former historical wrappers now contain their current assertions directly; normal test collection does not fetch or execute historical Git blobs. Some developer boundary tests intentionally use real temporary Git repositories. Building and using the installed package does not require that history.
 
 Bare `pytest` retains its older scaffold-only configuration. Use the current entry above for complete local verification. Existing targeted pytest invocations are useful diagnostics and must be reported with their actual selected scope.
 

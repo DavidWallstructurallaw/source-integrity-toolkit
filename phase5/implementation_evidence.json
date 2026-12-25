@@ -633,6 +633,19 @@
       "registry_entry": "Separate clean test tree for registry development; no shared fixture state with batches. Original and finite checks to run again on the actual candidate.",
       "verification": "Development: 94 passed (92 registry dispositions, two route cases; registry.xml, 491.846 s), then 7 passed for strengthened denial and component controls (routes.xml, 29.474 s). Five passed in original11.xml including four accepted WU9-L11 interruptions, CLI 3 and no directory. R14 not triggered. Checks used the W10 implementation before the two non-behavioral repairs; 63 + 8 subtests passed at 8dabb77 in 89.02 s (repaired.xml) including all seven previously failing nodes.",
       "status": "Linux development only: 67 field inputs, 74 with registry, 228/228 field IDs. Remaining risks: H7 completion, full-suite time on current candidates, complete receipts on every profile. See D03 for cross-domain scope and non-credit."
+    },
+    {
+      "unit": "P5-W12",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Prepare Linux preview handoff and final candidate verification",
+      "previous": "105e6e712591a03fb12f5d3f71ecb324356e6922",
+      "scope": [
+        "D04",
+        "D05",
+        "D06"
+      ],
+      "verification": "All local README and completion links resolved. Counted 100 test modules. Recheck full collection, module hashes, installed Linux file and command outcomes and Windows refusal against the actual head. Development-only results and the W10 integrated failure are recorded in prior checkpoints.",
+      "status": "Candidate pending full local and four hosted runs, receipt review and owner decision. Windows file support is excluded. H7 complete delivery and release remain unverified."
     }
   ]
 }
