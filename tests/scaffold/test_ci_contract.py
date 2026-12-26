@@ -491,13 +491,15 @@ CONTRACT_CUT = "tests/contract/test_file_report_obligations.py"
 
 
 def suite_jobs(nodes, *, local):
-    """Split only the slow local group, preserving module fixtures and order."""
+    """Keep each group's collection order and whole-module fixtures."""
     if not local:
         return SUITE_GROUPS
     files = tuple(dict.fromkeys(n.partition("::")[0] for n in nodes if n.startswith("tests/contract/")))
     require(CONTRACT_CUT in files and files[-1] != CONTRACT_CUT, "invalid_contract_partition")
     cut = files.index(CONTRACT_CUT) + 1
-    return {"contract-a": files[:cut], "contract-b": files[cut:], "other": SUITE_GROUPS["other"]}
+    other = SUITE_GROUPS["other"]
+    return {"contract-a": files[:cut], "contract-b": files[cut:],
+            "other-a": other[:-1], "other-b": other[-1:]}
 
 
 def run_groups(base, evidence, python, env, jobs=SUITE_GROUPS):
@@ -515,8 +517,8 @@ def run_groups(base, evidence, python, env, jobs=SUITE_GROUPS):
     started = time.monotonic()
     deadline = started + limit
     try:
-        for key, scopes in jobs.items():
-            workspace = work / ("d" if key == "contract-b" else key[0])
+        for number, (key, scopes) in enumerate(jobs.items()):
+            workspace = work / str(number)
             command = [str(python), "-B", "-m", "pytest", *scopes, "-q", "-p", "no:cacheprovider",
                        "--basetemp", str(workspace), "--junitxml", str(evidence / f"junit-{key}.xml")]
             with (evidence / f"pytest-{key}.log").open("wb") as out, \
@@ -569,7 +571,8 @@ def group_evidence(evidence, nodes, *, local=False):
             "suite_deadline_exceeded")
     root = ET.Element("testsuites")
     jobs = suite_jobs(nodes, local=local)
-    groups, contract_cases = {}, []
+    groups = {}
+    observed_groups = {key: [] for key in SUITE_GROUPS}
     for key, scopes in jobs.items():
         check_exit("pytest-" + key)
         prefixes = tuple(s + ("::" if s.endswith(".py") else "/") for s in scopes)
@@ -584,8 +587,7 @@ def group_evidence(evidence, nodes, *, local=False):
         # deliberately concatenates groups, not the five-directory order.
         observed = [(case.get("classname"), case.get("name")) for case in group.iter("testcase")]
         require(observed == junit_identities(selected), "pytest_group_order_mismatch")
-        if key in ("contract-a", "contract-b"):
-            contract_cases.extend(observed)
+        observed_groups[key.partition("-")[0]].extend(observed)
         groups[key]["ordered"] = True
         # Preserve actual durations from the individual pytest processes.
         # No worker grants an additional wall-clock allowance.
@@ -597,14 +599,16 @@ def group_evidence(evidence, nodes, *, local=False):
         require((evidence / ("pytest" + suffix)).read_bytes() == b"".join(
             (evidence / f"pytest-{key}{suffix}").read_bytes() for key in jobs),
             "pytest_group_log_mismatch")
-    if "contract-a" in jobs:
-        # Keep all raw worker files. Reconcile the logical group as well so a
-        # misplaced or repeated file cannot hide behind matching worker totals.
-        parts = {k: groups.pop(k) for k in ("contract-a", "contract-b")}
-        contract = [n for n in nodes if n.startswith("tests/contract/")]
-        require(contract_cases == junit_identities(contract), "pytest_contract_order_mismatch")
-        groups["contract"] = {
-            "workers": parts, "tests": len(contract), "identities_match": True, "ordered": True,
+    # A misplaced or repeated file cannot hide behind matching worker totals.
+    if not local:
+        return ET.tostring(root, encoding="utf-8"), groups
+    for key, scopes in SUITE_GROUPS.items():
+        parts = {name: groups.pop(name) for name in (key + "-a", key + "-b")}
+        prefixes = tuple(s + "/" for s in scopes)
+        expected = [n for n in nodes if n.startswith(prefixes)]
+        require(observed_groups[key] == junit_identities(expected), "pytest_partition_order_mismatch")
+        groups[key] = {
+            "workers": parts, "tests": len(expected), "identities_match": True, "ordered": True,
             "subtest_events": sum(p["subtest_events"] for p in parts.values()),
             "junit_seconds": max(p["junit_seconds"] for p in parts.values()),
         }
@@ -1285,7 +1289,7 @@ class DriverEvidenceTests(unittest.TestCase):
         save(evidence / "pytest-exit.json", {**complete, "elapsed_seconds": 12.5})
         document = ET.Element("testsuites")
         logs = []
-        keys = ("contract-a", "contract-b", "other") if local else ("contract", "other")
+        keys = ("contract-a", "contract-b", "other-a", "other-b") if local else ("contract", "other")
         for count, (key, node) in enumerate(zip(keys, nodes, strict=True), 1):
             save(evidence / f"pytest-{key}-exit.json", complete)
             part = ET.Element("testsuites")
@@ -1338,11 +1342,15 @@ class DriverEvidenceTests(unittest.TestCase):
     def test_local_partition_rejects_substitution_and_missing_worker_receipts(self):
         evidence = self.workspace()
         nodes = [CONTRACT_CUT + "::test_file", *sorted(INSTALLED_WITNESSES)]
+        nodes.insert(2, "tests/unit/test_example.py::test_unit")
         self.group_records(evidence, nodes, local=True)
         xml, groups = group_evidence(evidence, nodes, local=True)
         self.assertEqual(xml, (evidence / "junit.xml").read_bytes())
-        self.assertEqual(reconcile_suite(xml, nodes, 6)["tests"], 3)
+        self.assertEqual(reconcile_suite(xml, nodes, 10)["tests"], 4)
         self.assertEqual(groups["contract"]["subtest_events"], 3)
+        self.assertEqual(groups["other"]["subtest_events"], 7)
+        with self.assertRaisesRegex(ValueError, "pytest_partition_order_mismatch"):
+            group_evidence(evidence, nodes[:2] + nodes[2:][::-1], local=True)
         self.assertEqual(groups["contract"]["junit_seconds"], 10)
         self.assertEqual(set(groups), {"contract", "other"})
         with self.assertRaisesRegex(ValueError, "invalid_contract_partition"):
@@ -1390,15 +1398,15 @@ class DriverEvidenceTests(unittest.TestCase):
         children[-1].poll.return_value = None
         children[-1].wait.side_effect = [subprocess.TimeoutExpired("other", 1), -9]
         with mock.patch.object(subprocess, "Popen", side_effect=children) as launch, \
-                mock.patch.object(time, "monotonic", side_effect=[10, 11, 1010, 2409, 2410]):
+                mock.patch.object(time, "monotonic", side_effect=[10, 11, 1010, 2210, 2409, 2410]):
             with self.assertRaises(subprocess.TimeoutExpired):
                 run_groups(evidence, evidence, "python", {}, jobs)
         commands = [call.args[0] for call in launch.call_args_list]
         self.assertEqual([arg for cmd in commands for arg in cmd if arg.startswith("tests/")],
                          [CONTRACT_CUT, "tests/contract/test_phase2_transition.py", *SUITE_GROUPS["other"]])
-        self.assertEqual(len({cmd[cmd.index("--basetemp") + 1] for cmd in commands}), 3)
+        self.assertEqual(len({cmd[cmd.index("--basetemp") + 1] for cmd in commands}), 4)
         self.assertEqual([child.wait.call_args_list[0].kwargs["timeout"] for child in children],
-                         [2399, 1400, 1])
+                         [2399, 1400, 200, 1])
         children[-1].kill.assert_called_once()
         self.assertTrue(json.loads((evidence / "pytest-exit.json").read_bytes())["timed_out"])
 
@@ -1451,6 +1459,7 @@ class DriverEvidenceTests(unittest.TestCase):
             ]
             if local:
                 nodes.insert(0, CONTRACT_CUT + "::test_file")
+                nodes.insert(2, "tests/unit/test_example.py::test_unit")
             save(evidence / "collection.json", {"binding": binding, "nodes": nodes,
                 "count": len(nodes), "test_files": [node.split("::")[0] for node in nodes], "scopes": list(ALL_SCOPES)})
             self.group_records(evidence, nodes, local=local)
@@ -1478,7 +1487,7 @@ class DriverEvidenceTests(unittest.TestCase):
                 self.assertEqual(positive["preparation_commands_completed"], names)
                 self.assertEqual(positive["suite_elapsed_seconds"], 12.5)
                 self.assertEqual(positive["suite_remaining_seconds"], 2387.5)
-                self.assertEqual(positive["longest_group_seconds"], 11 if local else 10)
+                self.assertEqual(positive["longest_group_seconds"], 12 if local else 10)
                 missing = archives.pop()
                 with self.assertRaisesRegex(ValueError, "^build_rebuild_archives_missing$"):
                     evidence_report(evidence / "work", evidence, local=local)

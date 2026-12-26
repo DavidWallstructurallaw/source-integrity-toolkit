@@ -141,6 +141,27 @@
         }
       },
       "next": "Keep the scheduling run, then verify the new head in full locally and on all hosted profiles. Confirm all 52 destinations are distinct and disjoint from unchanged nodes."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T09:24:50+00:00",
+      "commit": "7ed57a1bfc1757b95718b4e2e6a1ba3e3b52b33c",
+      "tree": "8f3f5030c463a68497da373a7f3b7ca1aa06b27c",
+      "scope": "One-to-one migration checkpoint prepared for fast-forward together with the local scheduling follow-up.",
+      "checks": {
+        "previous_boundary_additions": 12,
+        "driver_checks": 51,
+        "successful_subtest_events": 154,
+        "seconds": 6.57
+      },
+      "failure": null,
+      "observation": "On dd66452 local-003 at 431 seconds, 728 progress markers from the non-contract directories represented about 305 seconds on local-002. The prior non-contract run used 1883.56 seconds. This is a timing risk, not a verdict.",
+      "repair": "Run integration separately within the local non-contract group. Local-002 recorded 1198 seconds in scaffold, security and unit, and 680 in integration. Reconcile both ordered pairs and all four exits. Hosted scheduling and the common wall-clock budget stay fixed.",
+      "evidence": {
+        "local_probe": "sit-p6-local-003",
+        "driver_junit_sha256": "c8838d3aa0296371f47c9443d5ba9e9be247b84ca4a9c8718f1a926f475c1aa6"
+      },
+      "next": "Push the contiguous checkpoints after the preceding hosted run finishes. Verify the final head without using intermediate results as passing evidence."
     }
   ]
 }

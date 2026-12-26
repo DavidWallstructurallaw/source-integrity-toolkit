@@ -79,10 +79,11 @@ times on either side of the file report obligations module (inclusive
 on the left) gives 615.574 and 658.432 seconds. Local comparison cases
 took about 2.2 times their hosted duration. See D05 for the retained run.
 
-Use one canonical collection and two logical groups. Only local contract
-execution uses two concurrent processes with distinct workspaces, never
-splitting a module. Validate exit, log, ordered identities and subtests
-per worker and recheck the entire contract sequence. The group reports
+Use one canonical collection and two logical groups. Local execution splits
+each group in two. Contract splits after the file obligations module; the
+other group splits before integration. All four workspaces are distinct.
+No module is split. Validate exit, log, ordered identities and subtests
+per worker and recheck the sequence of each group. The group reports
 the longer worker's JUnit time; the coordinator's monotonic elapsed time
 controls the single 2,400-second limit. Hosted execution retains the two
 original processes. A missing split boundary fails local verification.
