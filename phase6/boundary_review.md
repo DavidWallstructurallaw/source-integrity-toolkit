@@ -69,3 +69,20 @@ the final two-parent main merge require full verification. Review the exact
 head, run, attempt, profiles and raw evidence separately. W02 must still
 measure both stops and determine feasibility; the four original H7 cases
 remain unresolved.
+
+## W01 local verification timing
+
+The 390877e run on local Linux 3.13 reached the common deadline with
+the contract group incomplete. Its other group passed. The four hosted
+profiles passed separately. In Ubuntu 3.13 run 51915642578, summing case
+times on either side of the file report obligations module (inclusive
+on the left) gives 615.574 and 658.432 seconds. Local comparison cases
+took about 2.2 times their hosted duration. See D05 for the retained run.
+
+Use one canonical collection and two logical groups. Only local contract
+execution uses two concurrent processes with distinct workspaces, never
+splitting a module. Validate exit, log, ordered identities and subtests
+per worker and recheck the entire contract sequence. The group reports
+the longer worker's JUnit time; the coordinator's monotonic elapsed time
+controls the single 2,400-second limit. Hosted execution retains the two
+original processes. A missing split boundary fails local verification.

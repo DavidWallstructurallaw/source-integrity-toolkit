@@ -63,6 +63,51 @@
         "superseded_hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51914724533/attempts/1"
       },
       "next": "Reconcile the exact repaired head locally and across all four hosted profiles. Superseded runs do not count toward acceptance."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T09:15:55+00:00",
+      "commit": "390877e5b6fc396a2b121ccd246d484fc9011d15",
+      "tree": "10318bf8f1c70a8045cc4f067239d332484c85f3",
+      "scope": "Second checkpoint; hosted and local results are separate.",
+      "checks": {
+        "hosted_each": {
+          "tests": 10938,
+          "successful_subtest_events": 574,
+          "passed_profiles": 4
+        },
+        "local": {
+          "collected": 10938,
+          "other_passed": 2201,
+          "successful_subtest_events": 574,
+          "contract_collected": 8737,
+          "contract_progress_markers_only": 8345,
+          "elapsed_seconds": 2400.005,
+          "full_pass": false
+        },
+        "local_timing_probe": {
+          "passed": 3,
+          "seconds": 45.18
+        },
+        "local_precommit_driver": {
+          "passed": 51,
+          "successful_subtest_events": 154,
+          "seconds": 4.3
+        }
+      },
+      "failure": "Local Linux 3.13 reached 2400 seconds before contract completion. No contract JUnit; the progress log cannot supply a verdict. Two slow cases took about 2.2 times the hosted Ubuntu 3.13 durations.",
+      "repair": "Use two concurrent contiguous file lists within the local contract group and reconcile the raw worker records under the same deadline.",
+      "evidence": {
+        "hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51915642578/attempts/1",
+        "local": "sit-p6-local-002",
+        "retained": "P6-W01-evidence-390877e.zip",
+        "sha256": "7fb2f7cc92a7b3a7dd21f6dcd6ae93435cf5fea3aca6f8aa4a2ed7271f3f0bee",
+        "local_junit_sha256": {
+          "w01-local-probe.xml": "635045d34d004abe7459321dab167e366f51c735e9296981e7397131df000201",
+          "p6w01-targeted-04.xml": "e54453d830f951d8bd0853f5b4e90de5ea7cd7000e3d41edf39610ea69570671"
+        }
+      },
+      "next": "Run full local and four hosted checks on the same repaired commit and compare the complete collections with the previous head."
     }
   ]
 }
