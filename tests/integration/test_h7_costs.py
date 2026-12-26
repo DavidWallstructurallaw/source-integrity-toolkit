@@ -1,6 +1,8 @@
 # Copyright 2026 Xiangyu Guo
 # SPDX-License-Identifier: Apache-2.0
-"""W02 test-only cost observations. Run directly with PYTHONPATH=src for JSON.
+"""Test-only cost observations. Run directly with PYTHONPATH=src for JSON.
+
+Use --preparation for an admission-only comparison including plan construction.
 
 Normal pytest runs exercise the meter on a separate complete case. The existing
 hero tests still exercise each real invocation. Direct execution additionally
@@ -260,6 +262,89 @@ def _baseline(case):
     return {"sha256": _digest(raw), "plan": plan, "modes": dict(rows, cli=cli)}
 
 
+def _preparation(case, *, utf8=False):
+    """Compare paid admission and planning on identical inputs; no job execution.
+
+    The counters below are inclusive subsets. Never sum them with their parent
+    stage. Keep references locally until the paid work ends; only then compute
+    fingerprints of source trees, occurrences, bindings and scheduled cells.
+    """
+    from dataclasses import asdict
+    from source_integrity_toolkit.validation import structure
+
+    raw = _source(case)
+    value = raw if utf8 else json.loads(raw)
+    owner = boundary._new_analysis_budget()
+    entry = owner.used
+    costs = Counter()
+    bindings = []
+    fields = []
+    walk = structure._shape_walk
+    lookup = structure._lookup_pair
+    bind = boundary._observe_inquiry_bindings
+    compare = boundary._plan_compare
+
+    def observe_walk(*args, **kwargs):
+        start = owner.used
+        out = walk(*args, **kwargs)
+        costs["source_walk" if kwargs.get("count", True) else "normalized_walk"] += owner.used - start
+        fields.append(out)
+        return out
+
+    def observe_lookup(*args):
+        start = owner.used
+        out = lookup(*args)
+        if sys._getframe(1).f_code.co_name == "visit":
+            costs["declaration_lookups"] += 1
+            costs["declaration_units"] += owner.used - start
+        return out
+
+    def observe_binding(*args):
+        start = owner.used
+        out = bind(*args)
+        costs["binding_units"] += owner.used - start
+        bindings.append(out)
+        return out
+
+    def observe_compare(left, right, budget):
+        # Only outer calls from the merge and the plan's final self-check.
+        direct = sys._getframe(1).f_code is boundary._plan_analysis.__code__
+        start = owner.used
+        result = compare(left, right, budget)
+        if direct and len(left) == 3 and type(left[2]) is tuple:
+            name = "merge" if result else "self"
+            costs[name + "_comparisons"] += 1
+            costs[name + "_units"] += owner.used - start
+        return result
+
+    with ExitStack() as stack:
+        for module in (structure, boundary):
+            stack.enter_context(patch.object(module, "_shape_walk", observe_walk))
+        stack.enter_context(patch.object(structure, "_lookup_pair", observe_lookup))
+        stack.enter_context(patch.object(boundary, "_observe_inquiry_bindings", observe_binding))
+        stack.enter_context(patch.object(boundary, "_plan_compare", observe_compare))
+        prepared = boundary._admit(value, supplied_utf8=utf8, budget=owner)
+        admitted = owner.used
+        plan = boundary._plan_analysis(prepared, owner)
+        planned = owner.used
+    assert len(fields) == 2 and len(bindings) == len(prepared.plan)
+    assert costs["self_comparisons"] == len(plan.jobs)
+    # Full sweeps in _plan_analysis (2,1) and _observe_inquiry_bindings
+    # (1,3) per binding. These visit counts exclude probes inside searches.
+    return {
+        "entry": entry, "admission": admitted - entry, "planning": planned - admitted,
+        "parts": dict(costs, declaration_lookups=costs["declaration_lookups"],
+                      declaration_units=costs["declaration_units"]),
+        "entity_visits": len(bindings) * 3 * len(prepared.entities),
+        "link_visits": len(bindings) * 4 * len(prepared.links),
+        "slots": sum(len(j.field_keys) for j in plan.jobs),
+        "jobs": len(plan.jobs), "plan": _plan(plan)["sha256"],
+        "snapshot": _key(asdict(prepared)), "job_contexts": _key(asdict(plan)),
+        "binding_members": _key([([asdict(row) for row in rows], ids) for rows, ids in bindings]),
+        "shape_occurrences": [len(group) for group in fields],
+    }
+
+
 def _isolated(case, family, kind):
     """First matching job only. Different schedule, no predecessor or delivery claim."""
     value = json.loads(_source(case))
@@ -314,5 +399,10 @@ def _run():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertion checks are required")
+    if sys.argv[1:] == ["--preparation"]:
+        for case in CASES:
+            for mode in ("value", "utf8"):
+                print(json.dumps([case, mode, _preparation(case, utf8=mode == "utf8")]), flush=True)
+        raise SystemExit(0)
     for label, data in _run():
         print(json.dumps({"sample": label, "data": data}, sort_keys=True), flush=True)

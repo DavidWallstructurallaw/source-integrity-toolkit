@@ -312,6 +312,40 @@
         "replay": "w02-cost-model.py CHECKOUT -check"
       },
       "next": "Verify the full W02 candidate locally and on four hosted profiles. Preserve linked external receipts. Reassess measured W03 savings before considering W04."
+    },
+    {
+      "unit": "P6-W03",
+      "observed_utc": "2026-12-26T17:31:37+00:00",
+      "commit": "2334579b753728b5a04ab9bc5090bfc9d8822e1c",
+      "tree": "bbf47091a0f91780ced3d7f63a8659977b3ffe5f",
+      "scope": "W02 head and W03 pre-change comparison. Approved W03 restricted prototype only.",
+      "checks": {
+        "head_and_main_verified": true,
+        "approved_plan_sha256": "58121348020be92746c9d215f1743e67af136ea27778826b4f0616281412043c",
+        "full_W02": {
+          "profiles": 5,
+          "tests_each": 10967,
+          "subtests_each": 574,
+          "hosted_run": 51934518712
+        },
+        "original_preparations": 8,
+        "plan_and_admission_match_W02": true,
+        "repeat_identical": true,
+        "declaration_lookup_units": [
+          339392,
+          339392,
+          355246,
+          353350
+        ],
+        "security_baseline": 6
+      },
+      "failure": "W02 local-006 lost its environment. The complete local-007 and four hosted profiles passed on this commit. No incomplete results reused.",
+      "evidence": {
+        "P6-W02-evidence-2334579.zip": "b52bce19875679d67b802121196002c9b5574f266125f96ba7a8f733aaa6816f",
+        "w03-before-cli.log": "f06767e86100144449471ee0d8a654cfedfe96aa91031292a9dfb5a758ca493f",
+        "w03-security-01.xml": "b3c50fff61a9ff7e5045fac05da00ab141b506a845bb4380d8ee3d14c7b5941f"
+      },
+      "next": "Keep the two structural passes and pay for retaining the matched pairs only until each object visit returns. Compare equivalent work and replay the original stops."
     }
   ]
 }
