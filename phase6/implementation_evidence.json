@@ -229,6 +229,30 @@
       "evidence": {
         "w02-controls.xml": "2e4d66903405cbba9d59eedaaf876883307294828724ceb716f59d0c5cd4a5bb"
       }
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:20:05+00:00",
+      "commit": "dc6ebfb17d8f1d56a64df32f6cbd83411056f964",
+      "tree": "1cb4ae0b0e7212812e2e105f2ef0a961c02abbe3",
+      "scope": "W02 file and memory control checkpoint; independent oracle checks and historical index.",
+      "checks": {
+        "inputs": 4,
+        "selected_logical_expectations": 91,
+        "single_attribute_mutations_rejected": 8,
+        "passed": 12,
+        "seconds": 0.22,
+        "obligations": 228,
+        "registration_entries": 92,
+        "denied_routes": 2,
+        "historical_collections": 5
+      },
+      "failure": null,
+      "next": "Finish measurement and determine whether a restricted W03 prototype is justified. The index cannot attest delivery.",
+      "evidence": {
+        "w02-coverage.xml": "2a1b084b036932e99c69f9f33bb919ae6ca19920d0a8080b34be47b663fcaabf",
+        "baseline": "P6-W01-evidence-c785433.zip"
+      }
     }
   ]
 }
