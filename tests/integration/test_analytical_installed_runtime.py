@@ -174,6 +174,11 @@ def test_clean_installed_analysis_original_heroes_and_completed_finite_case(inst
     assert run.stderr == b''
     actual = json.loads(run.stdout)
     assert actual['modules'] == modules and len(actual['hero_modes']) == 8
+    assert [(r['case'], r['mode']) for r in actual['hero_modes']] == [
+        (case, mode) for case in hero.HEROES for mode in ('value', 'utf8')]
+    for row in actual['hero_modes']:
+        hero._p6_check_original_stops(row)
+        assert row['completed_inventory_fields'] == sorted(hero._hero_expectation(row['case'])['fields'])
     assert len(actual['completed_finite_modes']) == 2
     assert actual['normal_effects'] == []
     public_installs = [{'mode': 'direct_wheel', 'source_archive': distribution_paths[1].name,

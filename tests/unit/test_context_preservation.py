@@ -550,9 +550,13 @@ def test_two_real_h7_stage_requests_stop_atomically_at_original_job_budget(monke
     assert stopped.value.limit_id == 'WU9-L11'
     assert stopped.value.stop.input_state == 'accepted'
     assert source == original
+    assert owner._stop_kind == 'job' and owner._cause is stopped.value
+    assert 0 < job.used <= resources._JOB_WORK_LIMIT == 1_000_000
+    before_retry = (job.used, owner.used, job._committed)
     with pytest.raises(_AnalysisAborted) as again:
         preservation._context_preservation(prepared, ctx, owner.witnesses, job)
     assert again.value is stopped.value
+    assert (job.used, owner.used, job._committed) == before_retry
 
 
 def test_witness_limit_aborts_before_completed_context_profile(monkeypatch):

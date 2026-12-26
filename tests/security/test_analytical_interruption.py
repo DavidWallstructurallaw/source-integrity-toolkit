@@ -364,6 +364,8 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
     if type(out) is _AnalyticalDiagnostic:
         safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
         assert out.qualifications == ('WU9-L11',)
+        assert budgets[0]._stop_kind == 'job' and budgets[0]._finalization_blocked
+        assert budgets[0]._cause.limit_id == 'WU9-L11' and budgets[0]._emergency_taken
         return
     assert out.execution_state in ('completed', 'interrupted')
     inventory = {row.ref.field_key: row for row in out.results if row.ref.diagnostic_id == 'SIT-M001'}

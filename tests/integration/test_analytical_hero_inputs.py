@@ -175,3 +175,19 @@ def test_original_hero_actual_analysis_preserves_fixed_limits_and_atomic_oracle(
     observed = _hero_analysis(raw, _hero_expectation(case), mode)
     assert observed['input_unchanged']
     assert hashlib.sha256(path.read_bytes()).hexdigest() == before
+    _p6_check_original_stops(observed)
+
+
+def _p6_check_original_stops(row):
+    """W02 baseline, shared by the source and isolated-install witnesses."""
+    assert row['input_state'] == 'accepted' and row['input_unchanged']
+    assert row['execution_state'] == 'interrupted' and row['delivery_type'] == '_AnalyticalDiagnostic'
+    assert row['limit'] == 'WU9-L11' and row['stop_kind'] == 'job'
+    assert row['delivered_result_count'] == 0 and len(set(row['completed_inventory_fields'])) == 5
+    first, = row['first_rejected_charge']
+    last, = row['finalization_rejected_charge']
+    assert first['kind'] == 'job' and first['job_before'] == 1_000_000
+    assert 0 < first['requested'] <= 10_000_000 - first['used_before']
+    assert first['used_before'] < last['used_before'] == row['used'] <= 10_000_000
+    assert last['requested'] > 10_000_000 - last['used_before']
+    assert 0 <= first['elapsed_ns'] <= last['elapsed_ns'] <= 60_000_000_000

@@ -162,6 +162,48 @@
         "driver_junit_sha256": "c8838d3aa0296371f47c9443d5ba9e9be247b84ca4a9c8718f1a926f475c1aa6"
       },
       "next": "Push the contiguous checkpoints after the preceding hosted run finishes. Verify the final head without using intermediate results as passing evidence."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:15:51+00:00",
+      "commit": "c7854332278e9b0c058dbdace730bfdf6d03fe89",
+      "tree": "a56f8bf26296c63ca83e8a3356f8c565022adea8",
+      "scope": "Verified W01 and direct W02 stop controls before the first checkpoint.",
+      "checks": {
+        "per_profile": {
+          "tests": 10952,
+          "successful_subtest_events": 574,
+          "modules": 48,
+          "profiles": 5,
+          "ordered_nodes_identical": true
+        },
+        "local_seconds": 1650.43,
+        "hosted_seconds": [
+          1495.57,
+          1649.94,
+          1585.38,
+          1183.42
+        ],
+        "migrations": {
+          "unchanged": 10862,
+          "distinct": 52,
+          "additional": 38
+        },
+        "direct": {
+          "stops_passed": 10,
+          "seconds": 74.41,
+          "previous_installed_mode_receipts_rechecked": 40,
+          "retained_section_checks": 4
+        }
+      },
+      "failure": "Earlier local-003 and local-004 sessions lost execution before a verdict. No partial results reused; local-005 exited zero.",
+      "evidence": {
+        "hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51929330050",
+        "archive": "P6-W01-evidence-c785433.zip",
+        "sha256": "49e8c2bcf57b09f0c9a0896b9a685b21391dd12591e5fd8ba8a11c1be2f3ea6c",
+        "direct": "w02-stops.xml"
+      },
+      "next": "Complete the W02 observational driver, forced controls, reference index and cost model before official verification."
     }
   ]
 }
