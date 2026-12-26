@@ -1340,6 +1340,30 @@ def test_all_approved_product_activation_boundaries_are_independent(repo, path, 
     guard.current_scope(baseline, actual, blobs.__getitem__, stage=first_stage)
 
 
+@pytest.mark.parametrize('path', [
+    '__init__.py', 'api.py', 'cli.py', 'contracts/execution.py',
+    'io/output_directory.py', 'io/platform_linux.py', 'io/platform_windows.py',
+    'io/publication.py', 'runtime/diagnostics.py', 'runtime/resources.py',
+])
+def test_previous_activation_now_stays_frozen_at_every_stage(repo, path):
+    """Formerly editable P5 modules now have no authorized activation stage."""
+    assert path in SOURCE_SHA256 and path not in ACTIVATION
+    baseline, blobs = guard.current_authority(repo)
+    actual = guard._current_snapshot(repo, ENTRY)
+    blobs.update(guard._current_objects(repo, [actual[PLAN][1]], 'blob'))
+    relative = 'src/source_integrity_toolkit/' + path
+    mode, original = actual[relative]
+    assert hashlib.sha256(blobs[original]).hexdigest() == SOURCE_SHA256[path]
+    changed = blobs[original] + b'\n# synthetic attempt to reuse previous activation\n'
+    oid = guard.git_blob(changed)
+    blobs[oid] = changed
+    mutated = actual | {relative: (mode, oid)}
+    for stage in range(1, 11):
+        guard.current_scope(baseline, actual, blobs.__getitem__, stage=stage)
+        with pytest.raises(ValueError, match='^current_frozen_file_changed$'):
+            guard.current_scope(baseline, mutated, blobs.__getitem__, stage=stage)
+
+
 @pytest.mark.parametrize('owner,key,marker,indent', [
     (4, "P01", "    elif family == 'SIT-M008':", 8),
     (3, "P05", "def _qualify_conflicts(prepared, record_ref, context, port):", 4),
@@ -1380,6 +1404,17 @@ def test_each_unit_rejects_paths_owned_by_another_approved_unit(repo, unit, path
     head = commit(repo, unit=unit)
     reason = 'current_premature_activation' if unit == 1 else 'current_unit_path_not_allowed'
     with pytest.raises(ValueError, match='^' + reason + '$'):
+        guard.current_history(repo, ANCHOR, head)
+
+
+@pytest.mark.parametrize('unit,path', [(11, 'README.md'), (12, 'tools/check_scaffold_boundary.py')])
+def test_retired_units_cannot_claim_paths_after_final_stage(repo, unit, path):
+    before = advance(repo, 10)[10]
+    assert guard.current_history(repo, ANCHOR, before)[-1]['activation_stage'] == 10
+    assert path in SCOPES and unit not in UNIT_PATHS
+    edit(repo, path)
+    head = commit(repo, unit=unit)
+    with pytest.raises(ValueError, match='^current_invalid_commit_footer$'):
         guard.current_history(repo, ANCHOR, head)
 
 

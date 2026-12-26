@@ -108,6 +108,39 @@
         }
       },
       "next": "Run full local and four hosted checks on the same repaired commit and compare the complete collections with the previous head."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T09:21:02+00:00",
+      "commit": "dd664527d7bc7a3c23e8e621c629c511b6e894e6",
+      "tree": "b77fffa1a8ceba8501bfb9f406d46697962bc474",
+      "scope": "Local scheduling repair; coverage reconciliation before promoting a candidate.",
+      "checks": {
+        "collected": 10940,
+        "preserved_previous_nodes_in_order": 10938,
+        "driver_additions": 2,
+        "full_verification": "In progress at record time, not counted as acceptance.",
+        "precommit_repair": {
+          "passed": 12,
+          "seconds": 21.21,
+          "collected": 10952,
+          "baseline": 10914,
+          "identical": 10862,
+          "distinct_migrations": 52,
+          "additional": 38
+        }
+      },
+      "failure": "The original cross-phase index reused 12 occupied destinations. Ten retired activation cases shared one module test, and two former units reused existing W09/W10 cases. This failed the one-to-one migration check.",
+      "repair": "Check each formerly activatable but now frozen module independently at every stage. At W10 exercise the two former paths in real commits claiming W11 and W12 and reject those claims.",
+      "evidence": {
+        "hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51927016219/attempts/1",
+        "local": "sit-p6-local-003",
+        "precommit_sha256": {
+          "p6w01-targeted-05.xml": "1547c3a6efd5c7c0f32dad5c801bc5faed9878cba485ff50dd440717357e9abf",
+          "precommit-delta.json": "74616abd50caa8a0531bfdfa3cac5983e767cb99b63289a0db7f8162837d2200"
+        }
+      },
+      "next": "Keep the scheduling run, then verify the new head in full locally and on all hosted profiles. Confirm all 52 destinations are distinct and disjoint from unchanged nodes."
     }
   ]
 }
