@@ -386,6 +386,34 @@
         "w03-security-02.xml": "5b2a626f0f819b08ec7276f43f00141d68a2b4f31c52595d73d2197726774da7"
       },
       "next": "Compare both natural refusals, complete small controls, unreachable jobs and full-report pressure. Stop if no defensible path remains."
+    },
+    {
+      "unit": "P6-W03",
+      "observed_utc": "2026-12-26T17:36:30+00:00",
+      "commit": "cad9e5959f2b3dc36cb36884d9394db7d2c9de47",
+      "tree": "f774119b4c8150f034c97133e7fee9bcc1b65b5a",
+      "scope": "W03 structural prototype checkpoint, direct checks on the same product and test bytes.",
+      "checks": {
+        "natural_calls": 20,
+        "matched_in_process_first_causes": 16,
+        "independent_cli_refusals": 4,
+        "ordered_keys": 1118,
+        "isolated_jobs": 7,
+        "isolated_stops": 6,
+        "small_control_savings": 6026,
+        "peak_declaration_slots_per_case": 37,
+        "original_deliveries": 0,
+        "targeted_entries": 18,
+        "seconds": 160.39,
+        "decision": "Keep measured preparation savings. No demonstrated whole-run route. Pause before W04."
+      },
+      "failure": "Expected natural M002 and interrupted-assembly refusals persist. External cost checker initially requested noncaptured job detail on owner-only calibration; corrected to compare the captured ledger and outcomes. Detailed samples still check jobs.",
+      "evidence": {
+        "w03-entries.xml": "6924f2a09e1ec23ec40d79c85964f3b67bd32691ea3d71a71df6fbf5aa916f08",
+        "w03-natural.log": "526fe9445f8c24a31f69870757ba3c85b6601fcec158c974e00c018664b712e4",
+        "phase6/h7_costs.json": "cd46c867114288b9b957e66c485a93282bf3cfa2c810f314189714d44aedba82"
+      },
+      "next": "Full local and four hosted profiles for this complete candidate. Evidence outside the tree. A separate decision is needed for any further trial."
     }
   ]
 }

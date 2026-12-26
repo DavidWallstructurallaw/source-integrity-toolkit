@@ -860,5 +860,1270 @@
       }
     }
   },
-  "unknown": ["Full H7 jobs and tails, other scopes, findings, witnesses and disclosure","Final JSON and Markdown lengths, assembly, encoding, verification, write and deadline","Paid optimization overhead, actual savings and candidate suite time"]
+  "unknown": ["Full H7 jobs and tails, other scopes, findings, witnesses and disclosure","Final JSON and Markdown lengths, assembly, encoding, verification, write and deadline","Paid optimization overhead, actual savings and candidate suite time"],
+  "W03": {
+    "unit": "P6-W03",
+    "reference": "2334579b753728b5a04ab9bc5090bfc9d8822e1c",
+    "implementation": "cad9e5959f2b3dc36cb36884d9394db7d2c9de47",
+    "decision": "Retain the local reduction. Pause before W04 for a separate decision: no measured path yet for all jobs and reports. Zero original deliveries. No hard impossibility proved.",
+    "scope": "One object visit only. Both paid walks, exact key checks and original order retained. No persistent index or semantic retention. No job or limit change.",
+    "replay": "PYTHONPATH=src python -B tests/integration/test_h7_costs.py --preparation at 6c6bb34 and cad9e59; omit the argument for natural runs and the separate isolated samples.",
+    "accounting": "Per pass: O objects + S declaration slots for local lists, H retained pairs, C visited declarations, 2S for ordered declaration and slot reads. Paid twice. The existing exact text comparisons remain. No slot survives its frame.",
+    "bounds": {
+      "shape_count": 50,
+      "max_width": 14,
+      "max_depth": 32,
+      "max_live_slots": 448
+    },
+    "interpretation": "Raw prepared snapshot includes original and normalized members. Visits count complete sweeps in scheduling and direct scope binding only. Merge units are comparison costs, excluding moves; planning includes both. These subsets overlap. Jobs and controls retain the W02 plan and behavior. File CLI internal counters are unobserved.",
+    "pressure": "Structural floors, output and witness bounds from W02 remain applicable. The two independent what-if reserves use the measured new prefix; no addition of scenario and floor. No full H7 wall time, output size or job tails observed. Actual job slack remains zero on M002. The 7 isolated samples do not add up to a run.",
+    "options": [
+      "Keep the current safe stop; this is the default while paused.",
+      "Separately decide on a bounded W04 feasibility probe for one task, with no cross-task reuse or expanded quotas. Stop on changed obligations, unaccounted work or no viable budget.",
+      "Only under separate C3 review: change resource or execution rules, reassessing latency, abuse cost, memory and compatibility."
+    ],
+    "rollback": "Revert only the P03 structural walk change in a W03 repair and repeat direct comparisons and all candidate checks. This restores the extra lookup cost and does not deliver H7.",
+    "complete_controls": {
+      "public": {
+        "saved": 6026,
+        "used": 3724608,
+        "exclusive": {
+          "admission": 41186,
+          "analysis_assembly": 995190,
+          "assembly": 931171,
+          "delivery": 84,
+          "disclosure": 21880,
+          "dispatch": 394,
+          "entry": 1024,
+          "finalization": 1,
+          "job": 226422,
+          "json": 365311,
+          "markdown": 516590,
+          "nonresults": 50013,
+          "plan": 5343,
+          "start_encoding": 2,
+          "verify_json": 244931,
+          "verify_markdown": 325066
+        },
+        "left": {
+          "work": 6275392,
+          "clock_ns": 56358086485,
+          "job": 932960,
+          "witnesses": 19958,
+          "members": 99945,
+          "json_bytes": 66889152,
+          "markdown_bytes": 66806308
+        },
+        "hashes": {
+          "json": "96e227810f010e66d80344508e81bf57ecf42f34c25b3f0101dceb96fe285701",
+          "markdown": "413bdf474194181dccb62dd07192e852345ab7ba26d0da24a7dd271aa3c17ca9",
+          "state": "completed"
+        }
+      },
+      "file": {
+        "saved": 6026,
+        "used": 3736485,
+        "exclusive": {
+          "admission": 49043,
+          "analysis_assembly": 995190,
+          "assembly": 931165,
+          "capture": 1576,
+          "delivery": 84,
+          "disclosure": 21880,
+          "dispatch": 394,
+          "entry": 0,
+          "finalization": 1,
+          "job": 226422,
+          "json": 366043,
+          "markdown": 516538,
+          "nonresults": 50013,
+          "plan": 5343,
+          "start_encoding": 2,
+          "verify_json": 245286,
+          "verify_markdown": 325047,
+          "write": 2458
+        },
+        "left": {
+          "work": 6263515,
+          "clock_ns": 55818014430,
+          "job": 932960,
+          "witnesses": 19958,
+          "members": 99945,
+          "json_bytes": 66889204,
+          "markdown_bytes": 66806360
+        },
+        "hashes": {
+          "json": "061708a2f54816b5b4a5e67135f7624e11d5a4f038f7706dd1fe28706b231f21",
+          "markdown": "6049cf64029abe0c148a3a5bc1f7f3671920716196f12d1db89a76dd070ad490",
+          "state": "completed"
+        }
+      }
+    },
+    "calibration_wall_ns": [
+      3264224520,
+      3642876140,
+      4290313549,
+      3393731743
+    ],
+    "isolated_H7_01": {
+      "SIT-M002/first": {
+        "job_units": 1000000,
+        "remaining": 0,
+        "finished": false
+      },
+      "SIT-M008/first": {
+        "job_units": 1000000,
+        "remaining": 0,
+        "finished": false
+      },
+      "SIT-M014/canonical_assurance": {
+        "job_units": 999996,
+        "remaining": 4,
+        "finished": false
+      },
+      "SIT-M014/graph_witness": {
+        "job_units": 999976,
+        "remaining": 24,
+        "finished": false
+      },
+      "SIT-M014/tail_stage": {
+        "job_units": 999999,
+        "remaining": 1,
+        "finished": false
+      },
+      "SIT-M014/native_context": {
+        "job_units": 1000000,
+        "remaining": 0,
+        "finished": false
+      },
+      "SIT-M014/inquiry_context": {
+        "job_units": 177276,
+        "remaining": 822724,
+        "finished": true
+      }
+    },
+    "cases": {
+      "H7-01": {
+        "replacement": {
+          "O": 813,
+          "S": 4188,
+          "H": 3559,
+          "C": 11302,
+          "peak_live_slots": 37,
+          "peak_path": [
+            [
+              "Bundle",
+              10
+            ],
+            [
+              "Assertion",
+              10
+            ],
+            [
+              "AssessmentData",
+              3
+            ],
+            [
+              "AuthorityDetails",
+              7
+            ],
+            [
+              "TimeWindow",
+              3
+            ],
+            [
+              "TimeValue",
+              4
+            ]
+          ],
+          "paid_replacement": 56476,
+          "sha256": "06d342e4d12457dd186c48d917ed023a30e24f66e4226dd1ebf769a6365c47f7",
+          "prior_lookup_units": 339392,
+          "net": 282916
+        },
+        "reduced_admission": 282916,
+        "unchanged_plan": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "binding_members": "c18a3cea52187b0995f05754e3a85e36af28ee2e0121e36163c292adf35ed26f",
+        "job_contexts": "f452e10fafc78753ad80f42c37319fef6ef00d220fb72d8a910752632daba55d",
+        "snapshots": {
+          "value": "89cf79267a24614a6b95abe32deb9771669ba6654803f63b4e5281848eb0d8f4",
+          "utf8": "082e01fdbb8014029beb1fe9d613042b5307e2739c4cdfd39ac0db35807200db"
+        },
+        "full_sweep_visits": {
+          "entity_visits": 411,
+          "link_visits": 2664
+        },
+        "prior_declaration_queries": 8376,
+        "after": {
+          "source_walk": 276746,
+          "normalized_walk": 267198,
+          "binding_units": 217955,
+          "merge_comparisons": 1748,
+          "merge_units": 55557,
+          "self_comparisons": 275,
+          "self_units": 15493,
+          "declaration_lookups": 0,
+          "declaration_units": 0
+        },
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 7245804971
+          },
+          "file": {
+            "first": {
+              "elapsed_ns": 3661804312,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4741335,
+              "request": 5,
+              "stage": "job",
+              "used": 5258665
+            },
+            "final": {
+              "elapsed_ns": 7835392433,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 52164607567,
+              "job": 0,
+              "witnesses": 19980,
+              "members": 99885,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3127843,
+              "analysis_assembly": 4517027,
+              "capture": 5374,
+              "dispatch": 4616,
+              "entry": 0,
+              "finalization": 1,
+              "job": 1407867,
+              "nonresults": 219722,
+              "plan": 717550,
+              "stopped_report": 0
+            },
+            "wall_ns": 7835770912,
+            "through_M002_entry": 4258665,
+            "small_report": {
+              "reserved": 3403694,
+              "pool": 2337641,
+              "mean_per_remaining_job": 8531,
+              "mean_only_M008_M014": 10674
+            },
+            "selected_four_walks": {
+              "reserved": 4094714,
+              "pool": 1646621,
+              "mean_per_remaining_job": 6009,
+              "mean_only_M008_M014": 7518
+            }
+          },
+          "public": {
+            "first": {
+              "elapsed_ns": 3320539650,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5269917,
+              "request": 5,
+              "stage": "job",
+              "used": 4730083
+            },
+            "final": {
+              "elapsed_ns": 8605786195,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 51394213805,
+              "job": 0,
+              "witnesses": 19980,
+              "members": 99885,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2603611,
+              "analysis_assembly": 5045609,
+              "dispatch": 4616,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1407867,
+              "nonresults": 219722,
+              "plan": 717550,
+              "stopped_report": 0
+            },
+            "wall_ns": 8605918350,
+            "through_M002_entry": 3730083,
+            "small_report": {
+              "reserved": 3400226,
+              "pool": 2869691,
+              "mean_per_remaining_job": 10473,
+              "mean_only_M008_M014": 13103
+            },
+            "selected_four_walks": {
+              "reserved": 4094714,
+              "pool": 2175203,
+              "mean_per_remaining_job": 7938,
+              "mean_only_M008_M014": 9932
+            }
+          },
+          "utf8": {
+            "first": {
+              "elapsed_ns": 3761300639,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4745685,
+              "request": 5,
+              "stage": "job",
+              "used": 5254315
+            },
+            "final": {
+              "elapsed_ns": 8584159785,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 51415840215,
+              "job": 0,
+              "witnesses": 19980,
+              "members": 99885,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3127843,
+              "analysis_assembly": 4521377,
+              "dispatch": 4616,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1407867,
+              "nonresults": 219722,
+              "plan": 717550
+            },
+            "wall_ns": 8584300734
+          },
+          "value": {
+            "first": {
+              "elapsed_ns": 3390752694,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5269917,
+              "request": 5,
+              "stage": "job",
+              "used": 4730083
+            },
+            "final": {
+              "elapsed_ns": 7650574080,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 52349425920,
+              "job": 0,
+              "witnesses": 19980,
+              "members": 99885,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2603611,
+              "analysis_assembly": 5045609,
+              "dispatch": 4616,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1407867,
+              "nonresults": 219722,
+              "plan": 717550
+            },
+            "wall_ns": 7650862777
+          }
+        }
+      },
+      "H7-V01": {
+        "replacement": {
+          "O": 813,
+          "S": 4188,
+          "H": 3559,
+          "C": 11302,
+          "peak_live_slots": 37,
+          "peak_path": [
+            [
+              "Bundle",
+              10
+            ],
+            [
+              "Assertion",
+              10
+            ],
+            [
+              "AssessmentData",
+              3
+            ],
+            [
+              "AuthorityDetails",
+              7
+            ],
+            [
+              "TimeWindow",
+              3
+            ],
+            [
+              "TimeValue",
+              4
+            ]
+          ],
+          "paid_replacement": 56476,
+          "sha256": "98f3b5b1d8e1214211adbdbdaa5cdcb71e5bb1b226fb26c2615648bcd49e5d09",
+          "prior_lookup_units": 339392,
+          "net": 282916
+        },
+        "reduced_admission": 282916,
+        "unchanged_plan": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "binding_members": "214de50ff456fa2dd889e4e5a92d63b07f5205dc489b99f6ea80f1eda25b1fb3",
+        "job_contexts": "5c5a172ac5fd9354fec3ab747568d23c44af709dc75b412fcddb32f192ee8fb4",
+        "snapshots": {
+          "value": "a66327a1fbbab7a465362458ee161d985ad5d37fddec97210b7c3dcee2511fc2",
+          "utf8": "7c1f8721971da3fd867267e3dde39384b12c087b1dd80f2c1c28d76a41a0aba3"
+        },
+        "full_sweep_visits": {
+          "entity_visits": 411,
+          "link_visits": 2656
+        },
+        "prior_declaration_queries": 8376,
+        "after": {
+          "source_walk": 276654,
+          "normalized_walk": 267106,
+          "binding_units": 217398,
+          "merge_comparisons": 1748,
+          "merge_units": 55557,
+          "self_comparisons": 275,
+          "self_units": 15493,
+          "declaration_lookups": 0,
+          "declaration_units": 0
+        },
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 7121157072
+          },
+          "file": {
+            "first": {
+              "elapsed_ns": 4212866959,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4760737,
+              "request": 1,
+              "stage": "job",
+              "used": 5239263
+            },
+            "final": {
+              "elapsed_ns": 8417681015,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 2,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 51582318985,
+              "job": 0,
+              "witnesses": 19981,
+              "members": 99872,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3126735,
+              "analysis_assembly": 4538117,
+              "capture": 5374,
+              "dispatch": 4616,
+              "entry": 0,
+              "finalization": 1,
+              "job": 1395428,
+              "nonresults": 218034,
+              "plan": 711695,
+              "stopped_report": 0
+            },
+            "wall_ns": 8417867681,
+            "through_M002_entry": 4239263,
+            "small_report": {
+              "reserved": 3403694,
+              "pool": 2357043,
+              "mean_per_remaining_job": 8602,
+              "mean_only_M008_M014": 10762
+            },
+            "selected_four_walks": {
+              "reserved": 4094714,
+              "pool": 1666023,
+              "mean_per_remaining_job": 6080,
+              "mean_only_M008_M014": 7607
+            }
+          },
+          "public": {
+            "first": {
+              "elapsed_ns": 3621707517,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5289251,
+              "request": 1,
+              "stage": "job",
+              "used": 4710749
+            },
+            "final": {
+              "elapsed_ns": 8687814394,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 3,
+              "request": 5,
+              "stage": "analysis_assembly",
+              "used": 9999997
+            },
+            "margin": {
+              "work": 3,
+              "clock_ns": 51312185606,
+              "job": 0,
+              "witnesses": 19981,
+              "members": 99872,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2602571,
+              "analysis_assembly": 5066628,
+              "dispatch": 4616,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1395428,
+              "nonresults": 218034,
+              "plan": 711695,
+              "stopped_report": 0
+            },
+            "wall_ns": 8687929885,
+            "through_M002_entry": 3710749,
+            "small_report": {
+              "reserved": 3400226,
+              "pool": 2889025,
+              "mean_per_remaining_job": 10543,
+              "mean_only_M008_M014": 13191
+            },
+            "selected_four_walks": {
+              "reserved": 4094714,
+              "pool": 2194537,
+              "mean_per_remaining_job": 8009,
+              "mean_only_M008_M014": 10020
+            }
+          },
+          "utf8": {
+            "first": {
+              "elapsed_ns": 3827649663,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4765087,
+              "request": 1,
+              "stage": "job",
+              "used": 5234913
+            },
+            "final": {
+              "elapsed_ns": 8007138520,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 51992861480,
+              "job": 0,
+              "witnesses": 19981,
+              "members": 99872,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3126735,
+              "analysis_assembly": 4542467,
+              "dispatch": 4616,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1395428,
+              "nonresults": 218034,
+              "plan": 711695
+            },
+            "wall_ns": 8007733110
+          },
+          "value": {
+            "first": {
+              "elapsed_ns": 3741661426,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5289251,
+              "request": 1,
+              "stage": "job",
+              "used": 4710749
+            },
+            "final": {
+              "elapsed_ns": 8192739091,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 3,
+              "request": 5,
+              "stage": "analysis_assembly",
+              "used": 9999997
+            },
+            "margin": {
+              "work": 3,
+              "clock_ns": 51807260909,
+              "job": 0,
+              "witnesses": 19981,
+              "members": 99872,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2602571,
+              "analysis_assembly": 5066628,
+              "dispatch": 4616,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1395428,
+              "nonresults": 218034,
+              "plan": 711695
+            },
+            "wall_ns": 8193101236
+          }
+        }
+      },
+      "H7-V02": {
+        "replacement": {
+          "O": 849,
+          "S": 4380,
+          "H": 3723,
+          "C": 11832,
+          "peak_live_slots": 37,
+          "peak_path": [
+            [
+              "Bundle",
+              10
+            ],
+            [
+              "Assertion",
+              10
+            ],
+            [
+              "AssessmentData",
+              3
+            ],
+            [
+              "AuthorityDetails",
+              7
+            ],
+            [
+              "TimeWindow",
+              3
+            ],
+            [
+              "TimeValue",
+              4
+            ]
+          ],
+          "paid_replacement": 59088,
+          "sha256": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+          "prior_lookup_units": 355246,
+          "net": 296158
+        },
+        "reduced_admission": 296158,
+        "unchanged_plan": "9352def25e9a423058c6306e7d10acfae3f64aaeca98122856eaa35523ea0de4",
+        "binding_members": "29e4f86c86c12a9ef251fb45d40c1add6686ce594ff93c8ef77321cecbdf731c",
+        "job_contexts": "fcaaa2bda96b4a841ec7a3a930a726cff113a40c1f81d3779da4085cfcfb556b",
+        "snapshots": {
+          "value": "c24b1c89a82533801472f213169228e334c225c464d8b64699eb52b2ad2d70ab",
+          "utf8": "dccc206af15de7c935571056d8543dfb0c0211a46a5329fc3ea0b3c14c233c0f"
+        },
+        "full_sweep_visits": {
+          "entity_visits": 432,
+          "link_visits": 2832
+        },
+        "prior_declaration_queries": 8760,
+        "after": {
+          "source_walk": 292949,
+          "normalized_walk": 283020,
+          "binding_units": 233439,
+          "merge_comparisons": 1750,
+          "merge_units": 55695,
+          "self_comparisons": 284,
+          "self_units": 15980,
+          "declaration_lookups": 0,
+          "declaration_units": 0
+        },
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 7363685869
+          },
+          "file": {
+            "first": {
+              "elapsed_ns": 4011178593,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4504903,
+              "request": 1,
+              "stage": "job",
+              "used": 5495097
+            },
+            "final": {
+              "elapsed_ns": 7886651156,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 1,
+              "request": 2,
+              "stage": "analysis_assembly",
+              "used": 9999999
+            },
+            "margin": {
+              "work": 1,
+              "clock_ns": 52113348844,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3290454,
+              "analysis_assembly": 4276889,
+              "capture": 5590,
+              "dispatch": 4760,
+              "entry": 0,
+              "finalization": 1,
+              "job": 1433357,
+              "nonresults": 223283,
+              "plan": 765665,
+              "stopped_report": 0
+            },
+            "wall_ns": 7886808589,
+            "through_M002_entry": 4495097,
+            "small_report": {
+              "reserved": 3403694,
+              "pool": 2101209,
+              "mean_per_remaining_job": 7424,
+              "mean_only_M008_M014": 9215
+            },
+            "selected_four_walks": {
+              "reserved": 4327352,
+              "pool": 1177551,
+              "mean_per_remaining_job": 4160,
+              "mean_only_M008_M014": 5164
+            }
+          },
+          "public": {
+            "first": {
+              "elapsed_ns": 4076099490,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5061240,
+              "request": 1,
+              "stage": "job",
+              "used": 4938760
+            },
+            "final": {
+              "elapsed_ns": 8718047335,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 51281952665,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2738683,
+              "analysis_assembly": 4833227,
+              "dispatch": 4760,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1433357,
+              "nonresults": 223283,
+              "plan": 765665,
+              "stopped_report": 0
+            },
+            "wall_ns": 8718175254,
+            "through_M002_entry": 3938760,
+            "small_report": {
+              "reserved": 3400226,
+              "pool": 2661014,
+              "mean_per_remaining_job": 9402,
+              "mean_only_M008_M014": 11671
+            },
+            "selected_four_walks": {
+              "reserved": 4327352,
+              "pool": 1733888,
+              "mean_per_remaining_job": 6126,
+              "mean_only_M008_M014": 7604
+            }
+          },
+          "utf8": {
+            "first": {
+              "elapsed_ns": 3976172424,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4509469,
+              "request": 1,
+              "stage": "job",
+              "used": 5490531
+            },
+            "final": {
+              "elapsed_ns": 7942927636,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 52057072364,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3290454,
+              "analysis_assembly": 4281456,
+              "dispatch": 4760,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1433357,
+              "nonresults": 223283,
+              "plan": 765665
+            },
+            "wall_ns": 7943145790
+          },
+          "value": {
+            "first": {
+              "elapsed_ns": 4027743342,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5061240,
+              "request": 1,
+              "stage": "job",
+              "used": 4938760
+            },
+            "final": {
+              "elapsed_ns": 8703191025,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 51296808975,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2738683,
+              "analysis_assembly": 4833227,
+              "dispatch": 4760,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1433357,
+              "nonresults": 223283,
+              "plan": 765665
+            },
+            "wall_ns": 8704283683
+          }
+        }
+      },
+      "H7-V03": {
+        "replacement": {
+          "O": 845,
+          "S": 4359,
+          "H": 3702,
+          "C": 11764,
+          "peak_live_slots": 37,
+          "peak_path": [
+            [
+              "Bundle",
+              10
+            ],
+            [
+              "Assertion",
+              10
+            ],
+            [
+              "AssessmentData",
+              3
+            ],
+            [
+              "AuthorityDetails",
+              7
+            ],
+            [
+              "TimeWindow",
+              3
+            ],
+            [
+              "TimeValue",
+              4
+            ]
+          ],
+          "paid_replacement": 58776,
+          "sha256": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+          "prior_lookup_units": 353350,
+          "net": 294574
+        },
+        "reduced_admission": 294574,
+        "unchanged_plan": "d20420061b7b763d37b8c4266ac5746ea26f4408829df28e237f6df6511293ce",
+        "binding_members": "d1a07dba627d27d55ff7cbd08130bf27acbd7e6d57c6d026269f42eb1f6b7940",
+        "job_contexts": "618fd52a9c9d1dcd5c4b1a9b53d9de25200af3c97fa6c7f9ceea27ef64345891",
+        "snapshots": {
+          "value": "dadc722893dd14ebfabf766be7cefee43df07a537f923e0333a5bbf552d1f632",
+          "utf8": "ff8c1e2d9381337f3fbf7820c965571901a974eb9db7e8e7c2be072c635649c3"
+        },
+        "full_sweep_visits": {
+          "entity_visits": 429,
+          "link_visits": 2776
+        },
+        "prior_declaration_queries": 8718,
+        "after": {
+          "source_walk": 289042,
+          "normalized_walk": 279125,
+          "binding_units": 227235,
+          "merge_comparisons": 1745,
+          "merge_units": 55526,
+          "self_comparisons": 284,
+          "self_units": 15972,
+          "declaration_lookups": 0,
+          "declaration_units": 0
+        },
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 7202183247
+          },
+          "file": {
+            "first": {
+              "elapsed_ns": 3861299229,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4553368,
+              "request": 1,
+              "stage": "job",
+              "used": 5446632
+            },
+            "final": {
+              "elapsed_ns": 7578056761,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 52421943239,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3261987,
+              "analysis_assembly": 4327597,
+              "capture": 5542,
+              "dispatch": 4760,
+              "entry": 0,
+              "finalization": 1,
+              "job": 1425320,
+              "nonresults": 221041,
+              "plan": 753752,
+              "stopped_report": 0
+            },
+            "wall_ns": 7578213973,
+            "through_M002_entry": 4446632,
+            "small_report": {
+              "reserved": 3403694,
+              "pool": 2149674,
+              "mean_per_remaining_job": 7596,
+              "mean_only_M008_M014": 9428
+            },
+            "selected_four_walks": {
+              "reserved": 4532808,
+              "pool": 1020560,
+              "mean_per_remaining_job": 3606,
+              "mean_only_M008_M014": 4476
+            }
+          },
+          "public": {
+            "first": {
+              "elapsed_ns": 3505396167,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5104404,
+              "request": 1,
+              "stage": "job",
+              "used": 4895596
+            },
+            "final": {
+              "elapsed_ns": 7736504588,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 52263495412,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2715469,
+              "analysis_assembly": 4878633,
+              "dispatch": 4760,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1425320,
+              "nonresults": 221041,
+              "plan": 753752,
+              "stopped_report": 0
+            },
+            "wall_ns": 7736603974,
+            "through_M002_entry": 3895596,
+            "small_report": {
+              "reserved": 3400226,
+              "pool": 2704178,
+              "mean_per_remaining_job": 9555,
+              "mean_only_M008_M014": 11860
+            },
+            "selected_four_walks": {
+              "reserved": 4532808,
+              "pool": 1571596,
+              "mean_per_remaining_job": 5553,
+              "mean_only_M008_M014": 6892
+            }
+          },
+          "utf8": {
+            "first": {
+              "elapsed_ns": 3941285852,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 4557886,
+              "request": 1,
+              "stage": "job",
+              "used": 5442114
+            },
+            "final": {
+              "elapsed_ns": 7700264019,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 1,
+              "request": 2,
+              "stage": "analysis_assembly",
+              "used": 9999999
+            },
+            "margin": {
+              "work": 1,
+              "clock_ns": 52299735981,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 3261987,
+              "analysis_assembly": 4332114,
+              "dispatch": 4760,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1425320,
+              "nonresults": 221041,
+              "plan": 753752
+            },
+            "wall_ns": 7700347572
+          },
+          "value": {
+            "first": {
+              "elapsed_ns": 5032302857,
+              "job_left": 0,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "analysis",
+              "remaining": 5104404,
+              "request": 1,
+              "stage": "job",
+              "used": 4895596
+            },
+            "final": {
+              "elapsed_ns": 9321130654,
+              "job_left": null,
+              "limit": "WU9-L11",
+              "original_cause": true,
+              "phase": "finalization",
+              "remaining": 0,
+              "request": 1,
+              "stage": "analysis_assembly",
+              "used": 10000000
+            },
+            "margin": {
+              "work": 0,
+              "clock_ns": 50678869346,
+              "job": 0,
+              "witnesses": 19992,
+              "members": 99971,
+              "json_bytes": 67108864,
+              "markdown_bytes": 67108864
+            },
+            "exclusive": {
+              "admission": 2715469,
+              "analysis_assembly": 4878633,
+              "dispatch": 4760,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 1425320,
+              "nonresults": 221041,
+              "plan": 753752
+            },
+            "wall_ns": 9321559249
+          }
+        }
+      }
+    },
+    "raw_sha256": {
+      "w03-before-cli.log": "f06767e86100144449471ee0d8a654cfedfe96aa91031292a9dfb5a758ca493f",
+      "w03-after.log": "7c1d04b852c2bd2a946a6ce1d3c622e6c249f9b7db321809ec3a3cccd4075f2f",
+      "w03-compared.json": "337c10596fa75acf11ec85821e9fe7dd03d8bb2ef658ee8a91fb33017a29ad35",
+      "w03-natural.log": "526fe9445f8c24a31f69870757ba3c85b6601fcec158c974e00c018664b712e4",
+      "w03-slots.json": "9902ff4109e4181433cc56c4e0e24951f99b17ebb028064ec515c7b43021592f",
+      "w03-slots.py": "cc001848257b2bed9f5a4be2d6b418921def4083b5e2f9674715d1f2ee46ca19",
+      "w03-compare.py": "69cea38d4baec22a57cba167cb17c5f047ad4542ab96ab27d69259643e7f6821"
+    }
+  }
 }
