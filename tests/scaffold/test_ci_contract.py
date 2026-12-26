@@ -386,8 +386,8 @@ def entry_and_scope(evidence):
     history = phase_guard.current_history(ROOT, context["base"], context["head"], authority)
     checkout = phase_guard.current_checkout(ROOT, context["head"], authority)
     record = {"ok": True, **context, **checkout,
-        "accepted_head": phase_guard.P5_ACCEPTED_HEAD,
-        "accepted_tree": phase_guard.P5_ACCEPTED_TREE,
+        "accepted_head": phase_guard.P6_ACCEPTED_HEAD,
+        "accepted_tree": phase_guard.P6_ACCEPTED_TREE,
         "actual_entry_files": len(authority[0]), "intermediate_commits": history,
         "provenance": "Accepted Git anchor, every subsequent commit including merge sides, index and actual worktree"}
     save(evidence / "entry-and-scope.json", record)
@@ -423,7 +423,7 @@ def preflight(base, evidence):
     if risk["profile"] == "documentation":
         validate_documentation()
     save(evidence / "environment.json", {"binding": binding, "platform": platform.platform(),
-        "image_version": os.environ.get("ImageVersion"), "scope": "Current Phase 5 verification"})
+        "image_version": os.environ.get("ImageVersion"), "scope": "Current Phase 6 verification"})
     for tool in ("check_phase0_baseline", "check_scaffold_boundary"):
         run(guard_command(tool), evidence, tool + "-before")
     save(evidence / "preflight.json", {"binding": binding, "ok": True,
@@ -443,9 +443,9 @@ def selected_profile(evidence):
 
 def validate_documentation():
     """These records carry no authority, but their formats must remain readable."""
-    value = json.loads((ROOT / "phase5/implementation_evidence.json").read_bytes(), object_pairs_hook=unique)
+    value = json.loads((ROOT / "phase6/implementation_evidence.json").read_bytes(), object_pairs_hook=unique)
     require(isinstance(value, dict) and bool(value), "documentation_evidence_must_be_nonempty_object")
-    require(bool((ROOT / "PHASE_5_COMPLETION.md").read_text(encoding="utf-8").strip()),
+    require(bool((ROOT / "PHASE_6_COMPLETION.md").read_text(encoding="utf-8").strip()),
             "documentation_completion_must_be_nonempty_utf8")
 
 
@@ -484,30 +484,43 @@ def suite_environment(*, local=False):
     return env
 
 
-# The contract suite and the other four directories have comparable run times.
-# Keep one canonical collection, one deadline and two separate pytest workspaces.
+# Two logical groups, one canonical collection and one shared deadline.
 SUITE_GROUPS = {"contract": ("tests/contract",),
                 "other": tuple(scope for scope in ALL_SCOPES if scope != "tests/contract")}
+CONTRACT_CUT = "tests/contract/test_file_report_obligations.py"
 
 
-def run_groups(base, evidence, python, env):
+def suite_jobs(nodes, *, local):
+    """Keep each group's collection order and whole-module fixtures."""
+    if not local:
+        return SUITE_GROUPS
+    files = tuple(dict.fromkeys(n.partition("::")[0] for n in nodes if n.startswith("tests/contract/")))
+    require(CONTRACT_CUT in files and files[-1] != CONTRACT_CUT, "invalid_contract_partition")
+    cut = files.index(CONTRACT_CUT) + 1
+    other = SUITE_GROUPS["other"]
+    return {"contract-a": files[:cut], "contract-b": files[cut:],
+            "other-a": other[:-1], "other-b": other[-1:]}
+
+
+def run_groups(base, evidence, python, env, jobs=SUITE_GROUPS):
     work = base / "pytest"
     work.mkdir()
-    limit = phase_guard.P5_SUITE_TIMEOUT
+    limit = phase_guard.P6_SUITE_TIMEOUT
     initial = {"exit_code": None, "timed_out": False, "incomplete": True,
                "interrupted": False, "timeout_seconds": limit}
     status = dict(initial)
     children = {}
-    records = {key: dict(initial) for key in SUITE_GROUPS}
+    records = {key: dict(initial) for key in jobs}
     save(evidence / "pytest-exit.json", status)
     for key in records:
         save(evidence / f"pytest-{key}-exit.json", records[key])
     started = time.monotonic()
     deadline = started + limit
     try:
-        for key, scopes in SUITE_GROUPS.items():
+        for number, (key, scopes) in enumerate(jobs.items()):
+            workspace = work / str(number)
             command = [str(python), "-B", "-m", "pytest", *scopes, "-q", "-p", "no:cacheprovider",
-                       "--basetemp", str(work / key[0]), "--junitxml", str(evidence / f"junit-{key}.xml")]
+                       "--basetemp", str(workspace), "--junitxml", str(evidence / f"junit-{key}.xml")]
             with (evidence / f"pytest-{key}.log").open("wb") as out, \
                     (evidence / f"pytest-{key}-stderr.log").open("wb") as err:
                 children[key] = subprocess.Popen(command, cwd=ROOT, env=env, stdout=out, stderr=err)
@@ -535,7 +548,7 @@ def run_groups(base, evidence, python, env):
             save(evidence / f"pytest-{key}-exit.json", records[key])
         for suffix in (".log", "-stderr.log"):
             with (evidence / ("pytest" + suffix)).open("wb") as combined:
-                for key in SUITE_GROUPS:
+                for key in jobs:
                     path = evidence / f"pytest-{key}{suffix}"
                     if path.exists():
                         combined.write(path.read_bytes())
@@ -543,24 +556,27 @@ def run_groups(base, evidence, python, env):
     require(status["exit_code"] == 0, "accumulated_suite_failed")
 
 
-def group_evidence(evidence, nodes):
+def group_evidence(evidence, nodes, *, local=False):
     """Rebuild the combined XML only from complete, individually reconciled runs."""
     def check_exit(name):
         record = json.loads((evidence / (name + "-exit.json")).read_bytes(), object_pairs_hook=unique)
         require(type(record["exit_code"]) is int and record["exit_code"] == 0 and
-                record["timeout_seconds"] == phase_guard.P5_SUITE_TIMEOUT and
+                record["timeout_seconds"] == phase_guard.P6_SUITE_TIMEOUT and
                 all(record[k] is False for k in ("timed_out", "interrupted", "incomplete")),
                 "pytest_failed_or_timed_out")
         return record
 
     elapsed = check_exit("pytest")["elapsed_seconds"]
-    require(type(elapsed) in (int, float) and 0 <= elapsed <= phase_guard.P5_SUITE_TIMEOUT,
+    require(type(elapsed) in (int, float) and 0 <= elapsed <= phase_guard.P6_SUITE_TIMEOUT,
             "suite_deadline_exceeded")
     root = ET.Element("testsuites")
+    jobs = suite_jobs(nodes, local=local)
     groups = {}
-    for key, scopes in SUITE_GROUPS.items():
+    observed_groups = {key: [] for key in SUITE_GROUPS}
+    for key, scopes in jobs.items():
         check_exit("pytest-" + key)
-        selected = [node for node in nodes if node.startswith(tuple(s + "/" for s in scopes))]
+        prefixes = tuple(s + ("::" if s.endswith(".py") else "/") for s in scopes)
+        selected = [node for node in nodes if node.startswith(prefixes)]
         raw = (evidence / f"junit-{key}.xml").read_bytes()
         log = (evidence / f"pytest-{key}.log").read_text(encoding="utf-8")
         subtests = re.findall(r"\b(\d+) subtests passed\b", log)
@@ -571,17 +587,31 @@ def group_evidence(evidence, nodes):
         # deliberately concatenates groups, not the five-directory order.
         observed = [(case.get("classname"), case.get("name")) for case in group.iter("testcase")]
         require(observed == junit_identities(selected), "pytest_group_order_mismatch")
+        observed_groups[key.partition("-")[0]].extend(observed)
         groups[key]["ordered"] = True
         # Preserve actual durations from the individual pytest processes.
-        # Neither duration grants a second wall-clock allowance.
+        # No worker grants an additional wall-clock allowance.
         seconds = sum(float(suite.attrib["time"]) for suite in group.iter("testsuite"))
-        require(0 <= seconds <= phase_guard.P5_SUITE_TIMEOUT, "invalid_group_duration")
+        require(0 <= seconds <= phase_guard.P6_SUITE_TIMEOUT, "invalid_group_duration")
         groups[key]["junit_seconds"] = seconds
         root.extend(group)
     for suffix in (".log", "-stderr.log"):
         require((evidence / ("pytest" + suffix)).read_bytes() == b"".join(
-            (evidence / f"pytest-{key}{suffix}").read_bytes() for key in SUITE_GROUPS),
+            (evidence / f"pytest-{key}{suffix}").read_bytes() for key in jobs),
             "pytest_group_log_mismatch")
+    # A misplaced or repeated file cannot hide behind matching worker totals.
+    if not local:
+        return ET.tostring(root, encoding="utf-8"), groups
+    for key, scopes in SUITE_GROUPS.items():
+        parts = {name: groups.pop(name) for name in (key + "-a", key + "-b")}
+        prefixes = tuple(s + "/" for s in scopes)
+        expected = [n for n in nodes if n.startswith(prefixes)]
+        require(observed_groups[key] == junit_identities(expected), "pytest_partition_order_mismatch")
+        groups[key] = {
+            "workers": parts, "tests": len(expected), "identities_match": True, "ordered": True,
+            "subtest_events": sum(p["subtest_events"] for p in parts.values()),
+            "junit_seconds": max(p["junit_seconds"] for p in parts.values()),
+        }
     return ET.tostring(root, encoding="utf-8"), groups
 
 
@@ -600,8 +630,8 @@ def execute_suite(base, evidence, python, binding, *, local=False):
     collection_check(nodes, files)
     save(evidence / "collection.json", {"binding": binding, "count": len(nodes), "nodes": nodes,
         "test_files": sorted(files), "scopes": scopes})
-    run_groups(base, evidence, python, env)
-    xml, _ = group_evidence(evidence, nodes)
+    run_groups(base, evidence, python, env, suite_jobs(nodes, local=local))
+    xml, _ = group_evidence(evidence, nodes, local=local)
     (evidence / "junit.xml").write_bytes(xml)
     save(evidence / "test.json", {"binding": binding, "ok": True, "profile": "full", "full_suite": True})
 
@@ -761,18 +791,17 @@ def installed_receipts(base, evidence, binding, archives, *, local=False):
                         row.get("source_archive_sha256") == archive["sha256"],
                         "installed_public_archive_mismatch")
                 validate_installed_public(row["runtime"], modules, payload, roots)
-                if binding["activation_stage"] >= 9:
-                    source = ROOT / "tests/integration/test_file_installed_runtime.py"
-                    require(receipt.get("file_test_sha256") == hashlib.sha256(source.read_bytes()).hexdigest(),
-                            "installed_file_source_changed")
-                    validate_file_witness(row.get("file_audit"))
-                    if binding["activation_stage"] >= 10:
-                        expected = [0, 4] if sys.platform == "linux" else [4]
-                        codes = row["file_audit"].get("cli")
-                        require(codes == expected and all(type(c) is int for c in codes),
-                                "installed_file_cli_missing")
-                    require(row["file_audit"] == installations[0]["file_audit"],
-                            "installed_file_distribution_results_differ")
+                # File and CLI checks are mandatory on every Phase 6 installation.
+                source = ROOT / "tests/integration/test_file_installed_runtime.py"
+                require(receipt.get("file_test_sha256") == hashlib.sha256(source.read_bytes()).hexdigest(),
+                        "installed_file_source_changed")
+                validate_file_witness(row.get("file_audit"))
+                expected = [0, 4] if sys.platform == "linux" else [4]
+                codes = row["file_audit"].get("cli")
+                require(codes == expected and all(type(c) is int for c in codes),
+                        "installed_file_cli_missing")
+                require(row["file_audit"] == installations[0]["file_audit"],
+                        "installed_file_distribution_results_differ")
                 require(row["runtime"]["public_audit"] == runtime["public_audit"],
                         "installed_public_distribution_results_differ")
         results[label] = {"receipt_persisted": True, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -782,10 +811,10 @@ def installed_receipts(base, evidence, binding, archives, *, local=False):
 
 def emit_summary(evidence, summary):
     save(evidence / "summary.json", summary)
-    print("P5_SUMMARY " + json.dumps(summary, sort_keys=True), flush=True)
+    print("P6_SUMMARY " + json.dumps(summary, sort_keys=True), flush=True)
     if os.environ.get("GITHUB_STEP_SUMMARY") and summary.get("mode") != "local":
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
-            output.write("## Current Phase 5 verification\n\n```json\n" + json.dumps(summary, indent=2) + "\n```\n")
+            output.write("## Current Phase 6 verification\n\n```json\n" + json.dumps(summary, indent=2) + "\n```\n")
 
 
 def reconcile_preparation_commands(evidence, *, local=False):
@@ -805,7 +834,7 @@ def reconcile_preparation_commands(evidence, *, local=False):
 
 
 def evidence_report(base, evidence, *, local=False):
-    summary = {"scope": "Current Phase 5 verification", "mode": "local" if local else "hosted",
+    summary = {"scope": "Current Phase 6 verification", "mode": "local" if local else "hosted",
                "pass": False, "full_suite": False, "hosted_matrix_attestation": False}
     try:
         binding = current_binding(local=local)
@@ -852,13 +881,13 @@ def evidence_report(base, evidence, *, local=False):
             collection_check(collection["nodes"], collection["test_files"])
             require(collection["count"] == len(collection["nodes"]) and collection["scopes"] == list(ALL_SCOPES),
                     "collection_scope_or_count_mismatch")
-            xml, groups = group_evidence(evidence, collection["nodes"])
+            xml, groups = group_evidence(evidence, collection["nodes"], local=local)
             require(xml == (evidence / "junit.xml").read_bytes(), "pytest_group_xml_mismatch")
             successful_subtests = sum(row["subtest_events"] for row in groups.values())
             summary["groups"] = groups
             elapsed = json.loads((evidence / "pytest-exit.json").read_bytes(), object_pairs_hook=unique)["elapsed_seconds"]
             summary["suite_elapsed_seconds"] = elapsed
-            summary["suite_remaining_seconds"] = phase_guard.P5_SUITE_TIMEOUT - elapsed
+            summary["suite_remaining_seconds"] = phase_guard.P6_SUITE_TIMEOUT - elapsed
             summary["longest_group_seconds"] = max(g["junit_seconds"] for g in groups.values())
             summary.update(reconcile_suite(xml, collection["nodes"], successful_subtests))
             # Scaffold and W14 each retain the direct wheel, sdist and rebuilt
@@ -882,7 +911,7 @@ def stage_failure(evidence, stage, exc, *, local=False):
     save(evidence / (stage + "-failure.json"), failure)
     summary_path = evidence / "summary.json"
     summary = json.loads(summary_path.read_bytes()) if summary_path.exists() else {
-        "scope": "Current Phase 5 verification", "mode": "local" if local else "hosted"}
+        "scope": "Current Phase 6 verification", "mode": "local" if local else "hosted"}
     summary.update({"pass": False, "full_suite": False, "hosted_matrix_attestation": False, "failure": failure})
     emit_summary(evidence, summary)
 
@@ -935,21 +964,21 @@ class DriverEvidenceTests(unittest.TestCase):
     def test_actual_event_is_checked_against_repository_commit_context(self):
         event_file = self.workspace() / "event.json"
         event_file.write_bytes(b'{"actual":"event"}')
-        context = {"unit": "P5-W01", "activation_stage": 1, "head": "a" * 40,
+        context = {"unit": "P6-W01", "activation_stage": 1, "head": "a" * 40,
                    "base": "b" * 40, "event": "pull_request"}
         with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request",
                 "GITHUB_EVENT_PATH": str(event_file), "SIT_REVIEW_HEAD": context["head"],
-                "SIT_PHASE_UNIT": "P5-W12"}), \
+                "SIT_PHASE_UNIT": "P6-W10"}), \
                 mock.patch.object(phase_guard, "current_context", return_value=context) as resolve:
             self.assertEqual(configure_context(), context)
         resolve.assert_called_once_with("pull_request", event_file.read_bytes(), context["head"], root=ROOT)
 
     def test_local_binding_uses_verified_ancestry_without_hosted_attestation(self):
-        state = {"unit": "P5-W04", "activation_stage": 10, "head": "a" * 40,
+        state = {"unit": "P6-W04", "activation_stage": 10, "head": "a" * 40,
                  "base": "b" * 40, "clean": True}
         with mock.patch.object(phase_guard, "current_local_state", return_value=state) as resolve, \
                 mock.patch.object(subprocess, "check_output", return_value=state["head"] + "\n"), \
-                mock.patch.dict(os.environ, {"SIT_PHASE_UNIT": "P5-W01", "GITHUB_RUN_ID": "123"}):
+                mock.patch.dict(os.environ, {"SIT_PHASE_UNIT": "P6-W01", "GITHUB_RUN_ID": "123"}):
             binding = current_binding(local=True)
         resolve.assert_called_once_with(ROOT)
         self.assertEqual({key: binding[key] for key in state}, state)
@@ -958,7 +987,7 @@ class DriverEvidenceTests(unittest.TestCase):
         self.assertNotIn("run_id", binding)
 
     def test_owned_uncommitted_changes_cannot_become_a_full_local_candidate(self):
-        state = {"unit": "P5-W01", "activation_stage": 1, "head": "a" * 40,
+        state = {"unit": "P6-W01", "activation_stage": 1, "head": "a" * 40,
                  "base": "b" * 40, "clean": False}
         with mock.patch.object(phase_guard, "current_local_state", return_value=state), \
                 mock.patch.object(subprocess, "check_output", return_value=state["head"] + "\n"):
@@ -966,26 +995,26 @@ class DriverEvidenceTests(unittest.TestCase):
                 current_binding(local=True)
 
     def test_local_package_probe_keeps_activation_after_earlier_unit_repair(self):
-        state = {"unit": "P5-W04", "activation_stage": 10, "head": "a" * 40}
+        state = {"unit": "P6-W04", "activation_stage": 10, "head": "a" * 40}
         with mock.patch.object(phase_guard, "current_local_state", return_value=state):
             command = guard_command("check_scaffold_boundary", local=True)
         self.assertEqual(command[-3:], ["--modules-only", "--stage", "10"])
         self.assertNotIn("--unit", command)
 
     def test_hosted_guard_unit_comes_from_verified_context(self):
-        context = {"unit": "P5-W01", "activation_stage": 1}
+        context = {"unit": "P6-W01", "activation_stage": 1}
         with mock.patch(__name__ + ".configure_context", return_value=context), \
                 mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request",
                     "GITHUB_EVENT_PATH": "actual-event.json", "SIT_REVIEW_HEAD": "a" * 40,
-                    "SIT_PHASE_UNIT": "P5-W12"}):
+                    "SIT_PHASE_UNIT": "P6-W10"}):
             command = guard_command("check_scaffold_boundary")
-        self.assertEqual(command[command.index("--unit") + 1], "P5-W01")
+        self.assertEqual(command[command.index("--unit") + 1], "P6-W01")
 
     def test_installed_receipts_bind_current_unit_activation_and_both_refusals(self):
         # Retain this node identity and the accepted public bundle witnesses
-        # from the first P5 stage. File calls must still refuse without access.
+        # and require real file or platform-refusal evidence from P6-W01.
         evidence = self.workspace()
-        binding = {"head": "a" * 40, "unit": "P5-W01", "activation_stage": 1}
+        binding = {"head": "a" * 40, "unit": "P6-W01", "activation_stage": 1}
         modules = {}
         for path in sorted((ROOT / "src/source_integrity_toolkit").rglob("*.py")):
             name = path.relative_to(ROOT / "src").as_posix().removesuffix(".py").replace("/", ".").removesuffix(".__init__")
@@ -1017,8 +1046,14 @@ class DriverEvidenceTests(unittest.TestCase):
         w08 = {**shared, "runtime": {**runtime, "admitted_fixture_modes": 8, "rejected_empty_modes": 2}}
         w14 = {**shared, "runtime": {**runtime, "hero_modes": list(range(8)),
             "completed_finite_modes": list(range(2)), "invalid_modes": 2}}
+        file_source = ROOT / "tests/integration/test_file_installed_runtime.py"
+        w14["file_test_sha256"] = hashlib.sha256(file_source.read_bytes()).hexdigest()
+        file_result = ({"invalid": True, "result": "published", "collision": True, "cli": [0, 4],
+                        "json": "e" * 64, "markdown": "f" * 64} if sys.platform == "linux" else
+                       {"invalid": True, "result": "unsupported", "cli": [4]})
         w14["public_installations"] = [
-            {"mode": mode, "source_archive": distributions[index]["name"],
+            {"mode": mode, "file_audit": copy.deepcopy(file_result),
+             "source_archive": distributions[index]["name"],
              "source_archive_sha256": distributions[index]["sha256"], "runtime": copy.deepcopy(runtime)}
             for mode, index in (("direct_wheel", 1), ("sdist", 0), ("rebuilt_wheel", 2))]
         for field, paths in {
@@ -1038,7 +1073,8 @@ class DriverEvidenceTests(unittest.TestCase):
                     ("unit", "VC", "installed_receipt_current_context_mismatch"),
                     ("unit", "P3-W14", "installed_receipt_current_context_mismatch"),
                     ("unit", "P4-W10", "installed_receipt_current_context_mismatch"),
-                    ("unit", "P5-W02", "installed_receipt_current_context_mismatch"),
+                    ("unit", "P5-W01", "installed_receipt_current_context_mismatch"),
+                    ("unit", "P6-W02", "installed_receipt_current_context_mismatch"),
                     ("activation_stage", 10, "installed_receipt_current_context_mismatch"),
                     ("activation_stage", True, "installed_receipt_current_context_mismatch"),
                     ("head", "b" * 40, "installed_receipt_head_or_result"),
@@ -1075,6 +1111,10 @@ class DriverEvidenceTests(unittest.TestCase):
                         installed_receipts(evidence, evidence, binding, distributions)
                     save(evidence / (label + "-installed-runtime.json"), records[label])
         for mutation, reason in (
+                (lambda row: row.pop("file_test_sha256"), "installed_file_source_changed"),
+                (lambda row: row["public_installations"][1].pop("file_audit"), "installed_file_usage_missing"),
+                (lambda row: row["public_installations"][2]["file_audit"].pop("cli"), "installed_file_cli_missing"),
+                (lambda row: row["public_installations"][0]["file_audit"].update(cli=[False, 4]), "installed_file_cli_missing"),
                 (lambda row: row["public_installations"].pop(), "installed_public_distribution_modes_missing"),
                 (lambda row: row["public_installations"][1].update(source_archive_sha256="0" * 64), "installed_public_archive_mismatch"),
                 (lambda row: row["public_installations"][2]["runtime"]["public_audit"].update(processing_state="failed"), "installed_public_semantics_missing")):
@@ -1200,11 +1240,11 @@ class DriverEvidenceTests(unittest.TestCase):
     def test_wrong_head_attempt_or_matrix_cannot_reuse_stage_record(self):
         evidence = self.workspace()
         binding = {"head": "candidate", "run_attempt": "1", "matrix_python": "3.11",
-                   "unit": "P5-W01", "activation_stage": 1}
+                   "unit": "P6-W01", "activation_stage": 1}
         save(evidence / "binding.json", binding)
         save(evidence / "preflight.json", {"binding": binding, "ok": True})
         for field, value in (("head", "other"), ("run_attempt", "2"), ("matrix_python", "3.13"),
-                             ("unit", "P5-W02"), ("unit", "P4-W01"), ("activation_stage", 10)):
+                             ("unit", "P6-W02"), ("unit", "P4-W01"), ("activation_stage", 10)):
             with self.subTest(field=field):
                 with self.assertRaisesRegex(ValueError, "identity_mismatch"):
                     bound_record(evidence, "preflight.json", {**binding, field: value})
@@ -1243,13 +1283,14 @@ class DriverEvidenceTests(unittest.TestCase):
         self.assertIs(tested["collection_performed"], False)
         self.assertFalse((evidence / "junit.xml").exists())
 
-    def group_records(self, evidence, nodes):
+    def group_records(self, evidence, nodes, *, local=False):
         complete = {"exit_code": 0, "timed_out": False, "interrupted": False,
                     "incomplete": False, "timeout_seconds": 2400}
         save(evidence / "pytest-exit.json", {**complete, "elapsed_seconds": 12.5})
         document = ET.Element("testsuites")
         logs = []
-        for count, (key, node) in enumerate(zip(("contract", "other"), nodes, strict=True), 1):
+        keys = ("contract-a", "contract-b", "other-a", "other-b") if local else ("contract", "other")
+        for count, (key, node) in enumerate(zip(keys, nodes, strict=True), 1):
             save(evidence / f"pytest-{key}-exit.json", complete)
             part = ET.Element("testsuites")
             suite = ET.SubElement(part, "testsuite", tests=str(1 + count), failures="0", errors="0", skipped="0", time=str(8 + count))
@@ -1298,6 +1339,36 @@ class DriverEvidenceTests(unittest.TestCase):
                 group_evidence(evidence, nodes)
             path.write_bytes(original)
 
+    def test_local_partition_rejects_substitution_and_missing_worker_receipts(self):
+        evidence = self.workspace()
+        nodes = [CONTRACT_CUT + "::test_file", *sorted(INSTALLED_WITNESSES)]
+        nodes.insert(2, "tests/unit/test_example.py::test_unit")
+        self.group_records(evidence, nodes, local=True)
+        xml, groups = group_evidence(evidence, nodes, local=True)
+        self.assertEqual(xml, (evidence / "junit.xml").read_bytes())
+        self.assertEqual(reconcile_suite(xml, nodes, 10)["tests"], 4)
+        self.assertEqual(groups["contract"]["subtest_events"], 3)
+        self.assertEqual(groups["other"]["subtest_events"], 7)
+        with self.assertRaisesRegex(ValueError, "pytest_partition_order_mismatch"):
+            group_evidence(evidence, nodes[:2] + nodes[2:][::-1], local=True)
+        self.assertEqual(groups["contract"]["junit_seconds"], 10)
+        self.assertEqual(set(groups), {"contract", "other"})
+        with self.assertRaisesRegex(ValueError, "invalid_contract_partition"):
+            group_evidence(evidence, nodes[1:], local=True)
+        path = evidence / "junit-contract-b.xml"
+        original = path.read_bytes()
+        path.write_bytes((evidence / "junit-contract-a.xml").read_bytes())
+        with self.assertRaisesRegex(ValueError, "current_junit_identity_mismatch"):
+            group_evidence(evidence, nodes, local=True)
+        path.write_bytes(original)
+        status = evidence / "pytest-contract-b-exit.json"
+        save(status, {**json.loads(status.read_bytes()), "exit_code": 1})
+        with self.assertRaisesRegex(ValueError, "pytest_failed_or_timed_out"):
+            group_evidence(evidence, nodes, local=True)
+        status.unlink()
+        with self.assertRaises(FileNotFoundError):
+            group_evidence(evidence, nodes, local=True)
+
     def test_raw_group_reordering_fails_even_when_membership_matches(self):
         evidence = self.workspace()
         nodes = sorted(INSTALLED_WITNESSES)
@@ -1315,6 +1386,29 @@ class DriverEvidenceTests(unittest.TestCase):
         path.write_bytes(ET.tostring(doc))
         with self.assertRaisesRegex(ValueError, "^pytest_group_order_mismatch$"):
             group_evidence(evidence, nodes)
+
+    def test_local_workers_use_whole_files_once_under_the_original_deadline(self):
+        evidence = self.workspace()
+        nodes = [CONTRACT_CUT + "::test_file[a]", CONTRACT_CUT + "::test_file[b]",
+                 *sorted(INSTALLED_WITNESSES)]
+        jobs = suite_jobs(nodes, local=True)
+        children = [mock.Mock(returncode=0) for _ in jobs]
+        for child in children:
+            child.poll.return_value = child.wait.return_value = 0
+        children[-1].poll.return_value = None
+        children[-1].wait.side_effect = [subprocess.TimeoutExpired("other", 1), -9]
+        with mock.patch.object(subprocess, "Popen", side_effect=children) as launch, \
+                mock.patch.object(time, "monotonic", side_effect=[10, 11, 1010, 2210, 2409, 2410]):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_groups(evidence, evidence, "python", {}, jobs)
+        commands = [call.args[0] for call in launch.call_args_list]
+        self.assertEqual([arg for cmd in commands for arg in cmd if arg.startswith("tests/")],
+                         [CONTRACT_CUT, "tests/contract/test_phase2_transition.py", *SUITE_GROUPS["other"]])
+        self.assertEqual(len({cmd[cmd.index("--basetemp") + 1] for cmd in commands}), 4)
+        self.assertEqual([child.wait.call_args_list[0].kwargs["timeout"] for child in children],
+                         [2399, 1400, 200, 1])
+        children[-1].kill.assert_called_once()
+        self.assertTrue(json.loads((evidence / "pytest-exit.json").read_bytes())["timed_out"])
 
     def test_parallel_children_share_one_deadline_and_retain_partial_output(self):
         evidence = self.workspace()
@@ -1363,9 +1457,12 @@ class DriverEvidenceTests(unittest.TestCase):
                 "tests/contract/test_phase2_transition.py::W08R01Tests::test_clean_installed_components_need_no_phase_policy_or_developer_tools",
                 "tests/integration/test_analytical_installed_runtime.py::test_clean_installed_analysis_original_heroes_and_completed_finite_case",
             ]
+            if local:
+                nodes.insert(0, CONTRACT_CUT + "::test_file")
+                nodes.insert(2, "tests/unit/test_example.py::test_unit")
             save(evidence / "collection.json", {"binding": binding, "nodes": nodes,
-                "count": 2, "test_files": [node.split("::")[0] for node in nodes], "scopes": list(ALL_SCOPES)})
-            self.group_records(evidence, nodes)
+                "count": len(nodes), "test_files": [node.split("::")[0] for node in nodes], "scopes": list(ALL_SCOPES)})
+            self.group_records(evidence, nodes, local=local)
             complete = {"exit_code": 0, "timed_out": False, "interrupted": False,
                         "incomplete": False, "timeout_seconds": 180}
             names = (["installed", "pip-check"] if local else
@@ -1390,7 +1487,7 @@ class DriverEvidenceTests(unittest.TestCase):
                 self.assertEqual(positive["preparation_commands_completed"], names)
                 self.assertEqual(positive["suite_elapsed_seconds"], 12.5)
                 self.assertEqual(positive["suite_remaining_seconds"], 2387.5)
-                self.assertEqual(positive["longest_group_seconds"], 10)
+                self.assertEqual(positive["longest_group_seconds"], 12 if local else 10)
                 missing = archives.pop()
                 with self.assertRaisesRegex(ValueError, "^build_rebuild_archives_missing$"):
                     evidence_report(evidence / "work", evidence, local=local)
@@ -1450,23 +1547,23 @@ class DriverEvidenceTests(unittest.TestCase):
     def test_documentation_still_requires_readable_nonempty_records(self):
         root = self.workspace()
         # Historical records can still be readable while either current file is missing.
-        (root / "phase4").mkdir()
-        (root / "phase4/implementation_evidence.json").write_text('{"old":true}', encoding="utf-8")
-        (root / "PHASE_4_COMPLETION.md").write_text("Old review", encoding="utf-8")
+        (root / "phase5").mkdir()
+        (root / "phase5/implementation_evidence.json").write_text('{"old":true}', encoding="utf-8")
+        (root / "PHASE_5_COMPLETION.md").write_text("Old review", encoding="utf-8")
         with mock.patch(__name__ + ".ROOT", root):
             with self.assertRaises(FileNotFoundError):
                 validate_documentation()
-        (root / "phase5").mkdir()
-        (root / "PHASE_5_COMPLETION.md").write_text("Review record", encoding="utf-8")
+        (root / "phase6").mkdir()
+        (root / "PHASE_6_COMPLETION.md").write_text("Review record", encoding="utf-8")
         with mock.patch(__name__ + ".ROOT", root):
             for content in ("{", "{}", "[]", '{"a":1,"a":2}'):
                 with self.subTest(content=content):
-                    (root / "phase5/implementation_evidence.json").write_text(content, encoding="utf-8")
+                    (root / "phase6/implementation_evidence.json").write_text(content, encoding="utf-8")
                     with self.assertRaises(ValueError):
                         validate_documentation()
-            (root / "phase5/implementation_evidence.json").write_text('{"record":"readable"}', encoding="utf-8")
+            (root / "phase6/implementation_evidence.json").write_text('{"record":"readable"}', encoding="utf-8")
             validate_documentation()
-            (root / "PHASE_5_COMPLETION.md").write_text(" ", encoding="utf-8")
+            (root / "PHASE_6_COMPLETION.md").write_text(" ", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "^documentation_completion_must_be_nonempty_utf8$"):
                 validate_documentation()
 

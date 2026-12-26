@@ -1,0 +1,318 @@
+# Copyright 2026 Xiangyu Guo
+# SPDX-License-Identifier: Apache-2.0
+"""W02 test-only cost observations. Run directly with PYTHONPATH=src for JSON.
+
+Normal pytest runs exercise the meter on a separate complete case. The existing
+hero tests still exercise each real invocation. Direct execution additionally
+attributes costs and samples specific unreachable jobs in isolation.
+"""
+from collections import Counter
+from contextlib import ExitStack
+import hashlib
+import json
+from pathlib import Path
+import sys
+import time
+from unittest.mock import patch
+
+from source_integrity_toolkit import AuditAbort, audit_bundle, audit_file
+from source_integrity_toolkit.io import publication
+from source_integrity_toolkit.reporting import assemble
+from source_integrity_toolkit.runtime import boundary, disclosure, resources
+import test_public_audit as public
+
+ROOT = Path(__file__).resolve().parents[2]
+CASES = ("H7-01", "H7-V01", "H7-V02", "H7-V03")
+STAGES = {
+    boundary: {
+        "_capture_file": "capture", "_admit": "admission", "_plan_analysis": "plan",
+        "_complete_analysis": "dispatch", "_execute_job": "job",
+        "_planned_nonresults": "nonresults", "_assemble_analysis": "analysis_assembly",
+        "_encode_json_report": "json", "_encode_markdown_report": "markdown",
+        "_verify_json_report": "verify_json", "_verify_markdown_report": "verify_markdown",
+        "_complete_report": "delivery", "_stopped_report": "stopped_report",
+        "_assemble_diagnostic": "diagnostic",
+    },
+    resources._AnalysisBudget: {
+        "begin_finalization": "finalization", "begin_report_encoding": "start_encoding",
+        "begin_diagnostic_finalization": "diagnostic_finalization",
+    },
+    disclosure: {"_select_report_disclosure": "disclosure"},
+    assemble: {"_assemble_report": "assembly"},
+    publication: {"_publish": "write"},
+}
+
+
+def _digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _key(value):
+    return _digest(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def _plan(plan):
+    rows = [(j.inquiry_ref, j.family, j.operation_key, j.field_keys) for j in plan.jobs]
+    return {
+        "sha256": _key(rows), "jobs": len(rows), "slots": sum(len(r[3]) for r in rows),
+        "families": dict(Counter(r[1] for r in rows)),
+        "context": dict(Counter(r[2][0] for r in rows if r[1] == "SIT-M014")),
+        "ordered_keys": [_key(r[:3]) for r in rows],
+    }
+
+
+class _Meter:
+    """Partition the actual ledger by innermost call, including failed returns."""
+
+    def __init__(self):
+        self.owner = self.plan = None
+        self.stage = "entry"
+        self.previous = 0
+        self.costs = Counter()
+        self.events = []
+        self.stops = []
+
+    def switch(self, stage):
+        used = self.owner.used if self.owner else 0
+        self.costs[self.stage] += used - self.previous
+        old, self.stage, self.previous = self.stage, stage, used
+        return old
+
+    def wrap(self, fn, stage):
+        def observe(*args, **kwargs):
+            previous = self.switch(stage)
+            try:
+                result = fn(*args, **kwargs)
+                if stage == "plan":
+                    self.plan = result
+                return result
+            finally:
+                if stage == "job":
+                    spec, job = args[1], args[-1]
+                    self.events.append((spec, job))
+                self.switch(previous)
+        return observe
+
+    def charge(self, fn):
+        def observe(owner, *args):
+            try:
+                return fn(owner, *args)
+            except boundary._AnalysisAborted as exc:
+                job = owner._job
+                self.stops.append({
+                    "stage": self.stage, "phase": owner._phase, "limit": exc.limit_id,
+                    "request": args[-1], "used": owner.used, "remaining": owner.remaining,
+                    "job_left": None if job is None else resources._JOB_WORK_LIMIT - job.used,
+                    "original_cause": exc is owner._cause, "elapsed_ns": owner._last - owner._start,
+                })
+                raise
+        return observe
+
+    def install(self, stack, detailed=True):
+        make = boundary._new_analysis_budget
+
+        def create():
+            assert self.owner is None
+            self.owner = make()
+            return self.owner
+
+        stack.enter_context(patch.object(boundary, "_new_analysis_budget", create))
+        if detailed:
+            for name in ("charge", "_finalization_charge"):
+                cls = resources._AnalysisBudget
+                stack.enter_context(patch.object(cls, name, self.charge(getattr(cls, name))))
+            for module, stages in STAGES.items():
+                for name, stage in stages.items():
+                    stack.enter_context(patch.object(module, name, self.wrap(getattr(module, name), stage)))
+
+    def receipt(self):
+        self.switch("done")
+        owner = self.owner
+        assert owner is not None and sum(self.costs.values()) == owner.used
+        ledger = owner._witness_ledger
+        receipt = {
+            "used": owner.used, "remaining": owner.remaining, "elapsed_ns": owner._last - owner._start,
+            "accepted": owner.input_state == "accepted", "first_cause": owner._stop_kind,
+            "stops": self.stops, "exclusive": dict(self.costs),
+            "not_run": sorted({s for m in STAGES.values() for s in m.values()} - self.costs.keys()),
+            "witness": {k: getattr(ledger, "_" + k) if ledger else 0 for k in (
+                "reserved_members", "reserved_witnesses", "retained_members", "retained_witnesses")},
+            "bytes": {"json": owner._json_output_bytes, "markdown": owner._markdown_output_bytes},
+        }
+        if self.plan:
+            receipt["plan"] = _plan(self.plan)
+            # Job port values include witness acquisition and finish; they are
+            # charged to the shared ledger already. Never add them a second time.
+            receipt["jobs"] = [
+                {"ordinal": i, "family": spec.family, "operation": spec.operation_key[0],
+                 "units": job.used, "committed": job._committed is not None}
+                for spec, job in self.events
+                for i, scheduled in enumerate(self.plan.jobs, 1) if spec is scheduled]
+            assert len(receipt["jobs"]) == len(self.events)
+        return receipt
+
+
+def _measure(call, *, detailed=True):
+    probe = _Meter()
+    with ExitStack() as stack:
+        probe.install(stack, detailed)
+        start = time.monotonic_ns()
+        try:
+            result = call()
+        except AuditAbort as exc:
+            duration = time.monotonic_ns() - start
+            outcome = {"state": exc.processing_state, "publication": exc.publication_state,
+                       "reason": exc.reason_code}
+        else:
+            duration = time.monotonic_ns() - start
+            doc = getattr(result, "document", result)
+            if hasattr(doc, "to_json_bytes"):
+                outcome = {"state": doc.run["processing_state"], "json": _digest(doc.to_json_bytes()),
+                           "markdown": _digest(doc.to_markdown_bytes())}
+            else:
+                outcome = {"state": result.execution_state, "diagnostic": type(result).__name__}
+    return dict(probe.receipt(), outcome=outcome, wall_ns=duration)
+
+
+def _calibrate():
+    runs = []
+    for detailed in (False, True, True, False):
+        value = public._minimal_value()
+        row = _measure(lambda: audit_bundle(value), detailed=detailed)
+        assert row["outcome"]["state"] == "completed" and row["first_cause"] is None
+        if runs:
+            for key in ("outcome", "bytes", "used", "witness", "remaining"):
+                assert row[key] == runs[0][key]
+        if detailed:
+            assert all(row["exclusive"][key] > 0 for key in (
+                "disclosure", "assembly", "json", "markdown", "verify_json", "verify_markdown"))
+        runs.append(row)
+    return runs
+
+
+def test_probe_preserves_both_outputs_and_ledger(record_testsuite_property):
+    runs = _calibrate()
+    record_testsuite_property("P6-calibration", json.dumps({
+        "used": runs[0]["used"], "bytes": runs[0]["bytes"], "wall_ns": [r["wall_ns"] for r in runs]}))
+
+
+def _source(case):
+    folder = ROOT / "tests/fixtures/hero"
+    registry = json.loads((folder / "fixture_manifest.json").read_bytes())
+    entry, = (r for r in registry["files"] if r["case_id"] == case and r["role"] == "input")
+    path = folder / (case + ".bundle.json")
+    raw = path.read_bytes()
+    assert entry["path"] == path.relative_to(ROOT).as_posix()
+    assert len(raw) == entry["bytes"] and _digest(raw) == entry["sha256"]
+    return raw
+
+
+def _file_pair(raw, *, complete=False):
+    # Reuse the product-independent private-root guard and real CLI launcher.
+    with patch.object(sys, "path", [str(ROOT / "tests/contract"), *sys.path]):
+        import test_file_report_obligations as files
+    with files.profiles._private_root({}) as held:
+        assert held is not None, "Linux local protected volume required"
+        with files._paths(held[0], raw) as (source, api, cmd):
+            row = _measure(lambda: audit_file(str(source), str(api)))
+            start = time.monotonic_ns()
+            proc = files._cli(source, cmd)
+            elapsed = time.monotonic_ns() - start
+            assert (proc.returncode, proc.stdout, proc.stderr) == (
+                (0, b"Audit completed.\n", b"") if complete else (3, b"", b"Audit interrupted.\n"))
+            assert api.exists() == cmd.exists() == complete
+            cli = {"exit": proc.returncode, "wall_ns": elapsed, "directory": cmd.exists(),
+                   "stdout": proc.stdout.decode(), "stderr": proc.stderr.decode(), "internal_counts": None}
+            if complete:
+                for field, name in (("json", "report.json"), ("markdown", "report.md")):
+                    cli[field] = _digest((cmd / name).read_bytes())
+                    assert row["outcome"][field] == _digest((api / name).read_bytes()) == cli[field]
+                assert row["exclusive"]["write"] > 0
+            else:
+                assert "write" in row["not_run"] and row["outcome"]["publication"] == "not_published"
+            return row, cli
+
+
+def _baseline(case):
+    raw = _source(case)
+    value = json.loads(raw)
+    rows = {"value": _measure(lambda: boundary._analyze_value(value)),
+            "utf8": _measure(lambda: boundary._analyze_utf8(raw)),
+            "public": _measure(lambda: audit_bundle(value))}
+    assert value == json.loads(raw)
+    file_row, cli = _file_pair(raw)
+    rows["file"] = file_row
+    plan = rows["value"]["plan"]
+    for entry, row in rows.items():
+        assert row.pop("plan") == plan
+        assert row["accepted"] and row["first_cause"] == "job"
+        assert row["outcome"]["state"] == "interrupted" and not any(row["bytes"].values())
+        assert [j["family"] for j in row["jobs"]] == ["SIT-M001", "SIT-M002"]
+        assert row["jobs"][0]["committed"] and not row["jobs"][1]["committed"]
+        first, last = row["stops"]
+        assert first["job_left"] == 0 < first["request"] <= first["remaining"]
+        assert first["stage"] == "job" and last["stage"] == "analysis_assembly"
+        assert first["original_cause"] and last["original_cause"]
+        assert last["request"] > last["remaining"] == row["remaining"]
+        assert {"assembly", "disclosure", "json", "markdown", "write"} <= set(row["not_run"])
+        if entry in ("value", "utf8"):
+            assert row["outcome"]["diagnostic"] == "_AnalyticalDiagnostic"
+    return {"sha256": _digest(raw), "plan": plan, "modes": dict(rows, cli=cli)}
+
+
+def _isolated(case, family, kind):
+    """First matching job only. Different schedule, no predecessor or delivery claim."""
+    value = json.loads(_source(case))
+    probe = _Meter()
+    sites = Counter()
+    with ExitStack() as stack:
+        probe.install(stack)
+        owner = boundary._new_analysis_budget()
+        prepared = boundary._admit(value, supplied_utf8=False, budget=owner)
+        plan = boundary._plan_analysis(prepared, owner)
+        owner.record_input_acceptance()
+        spec = next(j for j in plan.jobs if j.family == family and
+                    (kind is None or j.operation_key[0] == kind))
+        job = owner.start_job()
+        charge = resources._AnalysisBudget.charge
+
+        def attribute(budget, units):
+            charge(budget, units)
+            frame = sys._getframe(1)
+            while frame.f_code.co_filename == resources.__file__:
+                frame = frame.f_back
+            sites[(frame.f_code.co_filename, frame.f_code.co_name)] += units
+
+        with patch.object(resources._AnalysisBudget, "charge", attribute):
+            try:
+                boundary._execute_job(prepared, spec, owner.witnesses, job)
+                owner.finish_job(job)
+            except boundary._AnalysisAborted:
+                assert owner._stop_kind == "job"
+    row = probe.receipt()
+    assert sum(sites.values()) == job.used
+    return {**row["jobs"][0], "first_cause": owner._stop_kind, "stops": row["stops"],
+            "plan_sha256": row["plan"]["sha256"],
+            "sites": {Path(p).name + ":" + f: n for (p, f), n in sites.most_common()}}
+
+
+def _run():
+    assert sys.platform == "linux" and __debug__
+    yield "calibration", _calibrate()
+    raw = json.dumps(public._minimal_value(), separators=(",", ":")).encode()
+    file_row, cli = _file_pair(raw, complete=True)
+    yield "finite_file", {"file": file_row, "cli": cli}
+    for case in CASES:
+        yield case, _baseline(case)
+    for family, kinds in (("SIT-M002", (None,)), ("SIT-M008", (None,)),
+                          ("SIT-M014", ("canonical_assurance", "graph_witness", "tail_stage",
+                                        "native_context", "inquiry_context"))):
+        for kind in kinds:
+            yield "isolated/" + family + "/" + (kind or "first"), _isolated(CASES[0], family, kind)
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Assertion checks are required")
+    for label, data in _run():
+        print(json.dumps({"sample": label, "data": data}, sort_keys=True), flush=True)

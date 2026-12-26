@@ -163,7 +163,7 @@ def test_whole_package_guard_rejects_forbidden_implementation_in_temporary_copy(
     sys.path.insert(0, str(ROOT))
     from tools import check_scaffold_boundary as guard
     stage = guard.current_local_state(ROOT)["activation_stage"]
-    unit = f"P5-W{stage:02d}"
+    unit = f"P6-W{stage:02d}"
     assert guard.current_check_repository(ROOT, stage=stage)["ok"]
     root = tmp_path / "isolated-probe"
     shutil.copytree(ROOT / "src/source_integrity_toolkit", root / "src/source_integrity_toolkit")

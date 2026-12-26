@@ -240,7 +240,7 @@ def form_issues(path, source):
 
 def promotions(root, unit=None):
     """Explicit package probe only; this does not authorize a Git checkout."""
-    require(type(unit) is str and re.fullmatch(r"P5-W(?:0[1-9]|1[0-2])", unit),
+    require(type(unit) is str and re.fullmatch(r"P6-W(?:0[1-9]|10)", unit),
             "current_external_context_required")
     return current_active(int(unit[-2:]))
 
@@ -283,13 +283,13 @@ def _dependency_target_issues(path, targets, import_issues, active, prefix="", *
     by_name = {module_name(p): p for p in EXPECTED_PATHS}
     for target in targets:
         if (target in SAFE_IMPORTS or (path == "runtime/resources.py" and target == "time")
-                or stage >= _FILE_IMPORTS.get(path, {}).get(target, 99)):
+                or target in _FILE_IMPORTS.get(path, ())):
             continue
         if target not in by_name:
             issues.append("unapproved_import")
             continue
         dependency = by_name[target]
-        file_edge = stage >= _FILE_EDGES.get(path, {}).get(dependency, 99)
+        file_edge = dependency in _FILE_EDGES.get(path, ())
         if layer(dependency) not in LAYER_PERMISSIONS[layer(path)] and not file_edge:
             issues.append("layer_violation")
         if (dependency in ("cli.py", "__init__.py") or (
@@ -332,42 +332,23 @@ def _source_effect_issues(path, source):
     return _source_tree_effect_issues(path, tree)
 
 
-# Each additional authority is tied to one source file, function-local
-# imports, a fixed vocabulary and an earliest checkpoint. Static controls
-# complement real side-effect observers; they cannot certify a native ABI.
+# These edges are inherited from the accepted Linux implementation. The
+# Windows module remains a pinned refusal without a native loader.
 _LINUX, _WINDOWS = "io/platform_linux.py", "io/platform_windows.py"
 _DIRECTORY, _PUBLISH = "io/output_directory.py", "io/publication.py"
 _FILE_EDGES = {
-    "runtime/boundary.py": {_LINUX: 4, _WINDOWS: 5, _DIRECTORY: 7, _PUBLISH: 8},
-    _DIRECTORY: {_LINUX: 7, _WINDOWS: 7},
-    _PUBLISH: {_LINUX: 8, _WINDOWS: 8, _DIRECTORY: 8},
-    "cli.py": {"api.py": 10},
+    "runtime/boundary.py": {_LINUX, _DIRECTORY, _PUBLISH},
+    _DIRECTORY: {_LINUX},
+    _PUBLISH: {_LINUX, _DIRECTORY},
+    "cli.py": {"api.py"},
 }
 _FILE_IMPORTS = {
-    _LINUX: {"ctypes": 2, "os": 2, "stat": 4, "sys": 2, "errno": 4},
-    _WINDOWS: {"ctypes": 2, "sys": 2},
-    "runtime/boundary.py": {"sys": 3, "hashlib": 6},
-    _DIRECTORY: {"secrets": 7},
-    "cli.py": {"sys": 10},
+    _LINUX: {"ctypes", "os", "stat", "sys", "errno"},
+    "runtime/boundary.py": {"sys", "hashlib"},
+    _DIRECTORY: {"secrets"},
+    "cli.py": {"sys"},
 }
-# Exact trusted loader policy, not a search by basename or a plugin registry.
-_LIBRARIES = {
-    "libc": (None, {"renameat2"}),
-    "ntdll": ("ntdll.dll", {"NtCreateFile"}),
-    "kernel32": ("kernel32.dll", {
-        "GetCurrentProcess", "GetCurrentThread", "GetFileType", "GetFileInformationByHandle",
-        "GetFileInformationByHandleEx", "GetVolumeInformationByHandleW", "GetFinalPathNameByHandleW",
-        "ReadFile", "WriteFile", "FlushFileBuffers", "CloseHandle", "LocalFree",
-        "SetFileInformationByHandle",
-    }),
-    "advapi32": ("advapi32.dll", {
-        "OpenProcessToken", "OpenThreadToken", "GetTokenInformation", "GetSecurityInfo",
-        "GetSecurityDescriptorControl", "GetSecurityDescriptorOwner", "GetSecurityDescriptorDacl",
-        "ConvertStringSecurityDescriptorToSecurityDescriptorW", "ConvertSidToStringSidW",
-        "ConvertStringSidToSidW", "EqualSid", "IsValidSid", "GetLengthSid", "GetAclInformation",
-        "GetAce", "IsValidAcl", "IsValidSecurityDescriptor",
-    }),
-}
+_LIBRARIES = {"libc": (None, {"renameat2"})}
 _CTYPES = frozenset("""
     Structure Union Array POINTER c_void_p c_size_t c_ssize_t c_bool c_char c_wchar
     c_char_p c_wchar_p c_int c_uint c_long c_ulong c_longlong c_ulonglong c_short
@@ -390,7 +371,7 @@ def _file_effects(path, tree, stage):
     if path not in _FILE_IMPORTS and path != _PUBLISH:
         return allowed_loaders, problems
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
-    libraries = {_LINUX: {"libc"}, _WINDOWS: {"ntdll", "kernel32", "advapi32"}}.get(path, set())
+    libraries = {"libc"} if path == _LINUX else set()
     grants = _FILE_IMPORTS.get(path, {})
 
     def inside_function(node):
@@ -411,16 +392,10 @@ def _file_effects(path, tree, stage):
         name = assign.targets[0].id
         if name not in libraries or call.args[0].value != _LIBRARIES[name][0]:
             return False
-        if path == _LINUX:
-            return (node.attr == "CDLL" and len(call.keywords) == 1
-                    and call.keywords[0].arg == "use_errno"
-                    and isinstance(call.keywords[0].value, ast.Constant)
-                    and call.keywords[0].value.value is True)
-        opts = {k.arg: k.value.value for k in call.keywords if isinstance(k.value, ast.Constant)}
-        return (node.attr == "WinDLL" and len(opts) == len(call.keywords)
-                and type(opts.get("winmode")) is int and opts["winmode"] == 0x800
-                and set(opts) <= {"winmode", "use_last_error"}
-                and opts.get("use_last_error", True) is True)
+        return (path == _LINUX and node.attr == "CDLL" and len(call.keywords) == 1
+                and call.keywords[0].arg == "use_errno"
+                and isinstance(call.keywords[0].value, ast.Constant)
+                and call.keywords[0].value.value is True)
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module in grants and node.level == 0:
@@ -441,14 +416,9 @@ def _file_effects(path, tree, stage):
                     if attr not in _LIBRARIES[node.id][1] or not inside_function(owner):
                         problems.add("forbidden_effect")
                     use = parents.get(owner)
-                    if isinstance(use, ast.Call) and use.func is owner:
-                        first = (8 if attr in {"renameat2", "SetFileInformationByHandle"}
-                                 else 7 if attr in {"WriteFile", "FlushFileBuffers"}
-                                 else 5 if attr in {"NtCreateFile", "ReadFile"} else 2)
-                        if stage < first:
-                            problems.add("premature_native_effect")
-                    elif not (isinstance(use, ast.Attribute) and use.attr in {"argtypes", "restype"}
-                              and isinstance(use.ctx, ast.Store)):
+                    if not ((isinstance(use, ast.Call) and use.func is owner)
+                            or (isinstance(use, ast.Attribute) and use.attr in {"argtypes", "restype"}
+                                and isinstance(use.ctx, ast.Store))):
                         # A binding is not permission to escape a function pointer,
                         # defer it in an alias or dispatch through a caller.
                         problems.add("forbidden_effect")
@@ -458,8 +428,7 @@ def _file_effects(path, tree, stage):
                     "ctypes": _CTYPES, "sys": {"platform", "maxsize", "argv", "stderr", "stdout", "getwindowsversion"},
                     "hashlib": {"sha256"}, "secrets": {"token_hex"}, "stat": {"S_ISREG", "S_ISDIR", "S_IMODE"},
                     "errno": {"EEXIST", "EINTR", "ENOENT", "ENOSYS", "EINVAL", "EOPNOTSUPP"},
-                    "os": ({"name"} | (_POSIX_READ if stage >= 4 else set())
-                           | (_POSIX_STAGE if stage >= 7 else set())),
+                    "os": {"name"} | _POSIX_READ | _POSIX_STAGE,
                 }[node.id]:
                     problems.add("forbidden_effect")
     return allowed_loaders, problems
@@ -471,7 +440,7 @@ def _source_tree_effect_issues(path, tree, stage=1):
     issues = list(problems)
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES and not (
-                path == "cli.py" and stage >= 10 and node.id == "print"):
+                path == "cli.py" and node.id == "print"):
             issues.append("forbidden_effect")
         if isinstance(node, ast.Attribute) and node not in loaders and (node.attr in FORBIDDEN_ATTRS or node.attr.startswith("__")):
             issues.append("forbidden_effect")
@@ -479,10 +448,10 @@ def _source_tree_effect_issues(path, tree, stage=1):
             issues.append("async_execution_not_selected")
         if isinstance(node, ast.ClassDef) and node.keywords:
             issues.append("custom_metaclass")
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and any(s in node.value for s in ("tests/golden/", "tests/fixtures/", "schemas/", "scaffold/", "phase2/", "phase3/", "phase4/", "phase5/", "module_manifest.json", "trace_catalog.json", "obligation_catalog.json")):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and any(s in node.value for s in ("tests/golden/", "tests/fixtures/", "schemas/", "scaffold/", "phase2/", "phase3/", "phase4/", "phase5/", "phase6/", "module_manifest.json", "trace_catalog.json", "obligation_catalog.json")):
             issues.append("runtime_catalog_or_oracle_reference")
     for node in tree.body:
-        if (path == "cli.py" and stage >= 10 and isinstance(node, ast.If)
+        if (path == "cli.py" and isinstance(node, ast.If)
                 and ast.dump(node) == ast.dump(ast.parse(
                     'if __name__ == "__main__": raise SystemExit(main())').body[0])):
             continue
@@ -522,118 +491,119 @@ def _source_tree_effect_issues(path, tree, stage=1):
 
 def check_repository(root, *, unit=None):
     """Explicit package-only compatibility; never grants checkout authority."""
-    if type(unit) is not str or re.fullmatch(r"P5-W(?:0[1-9]|1[0-2])", unit) is None:
+    if type(unit) is not str or re.fullmatch(r"P6-W(?:0[1-9]|10)", unit) is None:
         return {"ok": False, "checked_modules": 0,
                 "issues": [{"code": "current_external_context_required"}]}
     return current_check_repository(root, int(unit[-2:]))
 
 # Approved ceiling transcribed from the external plan, independent of candidate records.
-P5_ACCEPTED_HEAD = "6a7241a27047edd74e66efaaba36c9d2f5d08388"
-P5_ACCEPTED_TREE = "36aee9484cc6ed36e64a53f2616d01c2cb5b1173"
-P5_ACCEPTED_PARENTS = (
-    "fdad8c3449d2d223420c5d52bb9b4c1e863a9e3c",
-    "30647e1942fed19841347b24ad695dd1e328c09c",
-)
-P5_PLAN = "PHASE_5_PLAN.md"
-P5_PLAN_SHA256 = "f931d4c0b39fc9dec3b26a82d24f92bf5f1b9a912d024afd9f96f4a8b46fb66c"
-P5_REPOSITORY = "DavidWallstructurallaw/source-integrity-toolkit"
-P5_BRANCH = "phase5/file-audit"
-P5_SUITE_TIMEOUT = 2400
-P5_PATH_IDS = {'P01': 'src/source_integrity_toolkit/contracts/execution.py',
- 'P02': 'src/source_integrity_toolkit/contracts/report.py',
- 'P03': 'src/source_integrity_toolkit/runtime/resources.py',
- 'P04': 'src/source_integrity_toolkit/runtime/diagnostics.py',
- 'P05': 'src/source_integrity_toolkit/runtime/boundary.py',
- 'P06': 'src/source_integrity_toolkit/runtime/disclosure.py',
- 'P07': 'src/source_integrity_toolkit/reporting/assemble.py',
- 'P08': 'src/source_integrity_toolkit/io/platform_linux.py',
- 'P09': 'src/source_integrity_toolkit/io/platform_windows.py',
- 'P10': 'src/source_integrity_toolkit/io/output_directory.py',
- 'P11': 'src/source_integrity_toolkit/io/publication.py',
- 'P12': 'src/source_integrity_toolkit/api.py',
- 'P13': 'src/source_integrity_toolkit/__init__.py',
- 'P14': 'src/source_integrity_toolkit/cli.py',
- 'V01': 'tools/check_scaffold_boundary.py',
+P6_ACCEPTED_HEAD = "42a7cfe8743afbc95795040384aa93c7a5573207"
+P6_ACCEPTED_TREE = "e4df5963c3d55aa679c1b2b501595eab1b055b4d"
+P6_ACCEPTED_PARENTS = ('6a7241a27047edd74e66efaaba36c9d2f5d08388', 'c4d33492506c5756f78d463b278b2b234c6c8cac')
+P6_PLAN = "PHASE_6_PLAN.md"
+P6_PLAN_SHA256 = "58121348020be92746c9d215f1743e67af136ea27778826b4f0616281412043c"
+P6_REPOSITORY = "DavidWallstructurallaw/source-integrity-toolkit"
+P6_BRANCH = "phase6/h7-delivery"
+P6_SUITE_TIMEOUT = 2400
+P6_PATH_IDS = {'V01': 'tools/check_scaffold_boundary.py',
  'V02': 'tests/contract/test_verification_boundary.py',
  'V03': 'tests/scaffold/test_ci_contract.py',
  'V04': 'tests/scaffold/test_no_runtime_implementation.py',
- 'V05': 'tests/scaffold/test_module_manifest.py',
- 'V06': 'tests/security/test_preparation_inertness.py',
- 'V07': 'tests/contract/test_phase3_transition.py',
- 'T01': 'tests/contract/test_report_contract.py',
- 'T02': 'tests/scaffold/test_api_stubs.py',
- 'T03': 'tests/scaffold/test_packaging.py',
- 'T04': 'tests/security/test_scaffold_inertness.py',
- 'T05': 'tests/security/test_public_api_boundary.py',
- 'T06': 'tests/integration/test_preparation_capability_boundary.py',
- 'T07': 'tests/contract/test_analytical_observability.py',
- 'T08': 'tests/contract/test_phase2_transition.py',
- 'T09': 'tests/integration/test_analytical_installed_runtime.py',
- 'T10': 'tests/integration/test_public_installed_runtime.py',
- 'T11': 'tests/contract/test_public_api.py',
- 'T12': 'tests/scaffold/test_cli_scaffold.py',
- 'N01': 'tests/security/test_native_capabilities.py',
- 'N02': 'tests/contract/test_file_api.py',
- 'N03': 'tests/security/test_input_boundary.py',
- 'N04': 'tests/security/test_filesystem_profiles.py',
- 'N05': 'tests/security/test_resource_profile.py',
- 'N06': 'tests/integration/test_runtime_boundary.py',
- 'N07': 'tests/security/test_file_effects.py',
- 'N08': 'tests/integration/test_file_equivalence.py',
- 'N09': 'tests/integration/test_file_installed_runtime.py',
- 'N10': 'tests/integration/test_cli_audit.py',
- 'N11': 'tests/contract/test_realization_profile.py',
- 'N12': 'tests/contract/test_file_report_obligations.py',
- 'N13': 'tests/fixtures/micro/phase5_file_cases.json',
- 'N14': 'tests/fixtures/adversarial/phase5_file_cases.json',
- 'D01': 'PHASE_5_PLAN.md',
- 'D02': 'phase5/boundary_review.md',
- 'D03': 'phase5/file_contract_coverage.json',
- 'D04': 'README.md',
- 'D05': 'phase5/implementation_evidence.json',
- 'D06': 'PHASE_5_COMPLETION.md'}
-P5_UNIT_IDS = {1: 'V01 V02 V03 V04 V05 V06 V07 T01 D01 D02 D03 D04 D05',
- 2: 'P08 P09 N01 N04 D02 D05',
- 3: 'P01 P03 P04 P05 T01 N02 N03 N05 N13 N14 D05',
- 4: 'P05 P08 N01 N03 N04 N07 N14 D05',
- 5: 'P05 P09 N01 N03 N04 N07 N14 D05',
- 6: 'P01 P03 P04 P05 P06 P07 N03 N05 N06 N07 N08 N13 D05',
- 7: 'P03 P05 P08 P09 P10 N01 N04 N05 N06 N07 N14 D05',
- 8: 'P01 P03 P04 P05 P08 P09 P10 P11 N01 N04 N05 N06 N07 N14 D05',
- 9: 'P02 P05 P12 P13 V03 V04 T01 T02 T03 T04 T05 T06 T07 T08 T09 T10 T11 N02 N05 N06 N07 N08 N09 N11 '
-    'N13 D04 D05',
- 10: 'P14 V03 T03 T04 T09 T10 T12 N04 N06 N07 N08 N09 N10 N11 N13 N14 D04 D05',
- 11: 'N08 N11 N12 D03 D05',
- 12: 'V03 T09 T10 N09 D04 D05 D06'}
-P5_PATHS = frozenset(P5_PATH_IDS.values())
-P5_UNIT_PATHS = {n: frozenset(P5_PATH_IDS[key] for key in keys.split())
-                 for n, keys in P5_UNIT_IDS.items()}
-# First EDIT permission. A previously active module is still byte pinned until then.
-P5_ACTIVATION = {'contracts/execution.py': 3,
- 'contracts/report.py': 9,
- 'runtime/resources.py': 3,
- 'runtime/diagnostics.py': 3,
- 'runtime/boundary.py': 3,
- 'runtime/disclosure.py': 6,
- 'reporting/assemble.py': 6,
- 'io/platform_linux.py': 2,
- 'io/platform_windows.py': 2,
- 'io/output_directory.py': 7,
- 'io/publication.py': 8,
- 'api.py': 9,
- '__init__.py': 9,
- 'cli.py': 10}
-P5_BASE_ACTIVE = frozenset("""contracts/bundle.py contracts/evidence.py contracts/constants.py
-contracts/execution.py contracts/report.py contracts/results.py validation/limits.py
-validation/structure.py validation/references.py validation/semantics.py runtime/resources.py
-runtime/diagnostics.py runtime/boundary.py io/input_file.py graph/projections.py graph/traversal.py
-graph/cycles.py graph/witnesses.py analysis/inventory.py analysis/origins.py
-analysis/process_comparison.py analysis/contribution_profile.py analysis/evaluator_lineage.py
-analysis/human_review.py analysis/presence.py analysis/correction_routes.py
-analysis/correction_outcomes.py analysis/context.py analysis/findings.py
-__init__.py api.py reporting/assemble.py reporting/escaping.py reporting/json_report.py
-reporting/markdown_report.py runtime/disclosure.py""".split())
-P5_MODULE_PINS = {'__init__.py': 'f3d1e61bde63710fe176c169aca50e3ecdf90727',
+ 'V05': 'tests/security/test_preparation_inertness.py',
+ 'V06': 'tests/contract/test_phase3_transition.py',
+ 'P01': 'src/source_integrity_toolkit/runtime/boundary.py',
+ 'P02': 'src/source_integrity_toolkit/contracts/bundle.py',
+ 'P03': 'src/source_integrity_toolkit/validation/structure.py',
+ 'P04': 'src/source_integrity_toolkit/validation/references.py',
+ 'P05': 'src/source_integrity_toolkit/validation/semantics.py',
+ 'P06': 'src/source_integrity_toolkit/contracts/report.py',
+ 'P07': 'src/source_integrity_toolkit/graph/projections.py',
+ 'P08': 'src/source_integrity_toolkit/graph/traversal.py',
+ 'P09': 'src/source_integrity_toolkit/graph/cycles.py',
+ 'P10': 'src/source_integrity_toolkit/graph/witnesses.py',
+ 'P11': 'src/source_integrity_toolkit/analysis/origins.py',
+ 'P12': 'src/source_integrity_toolkit/analysis/contribution_profile.py',
+ 'P13': 'src/source_integrity_toolkit/analysis/process_comparison.py',
+ 'P14': 'src/source_integrity_toolkit/analysis/inventory.py',
+ 'P15': 'src/source_integrity_toolkit/analysis/findings.py',
+ 'P16': 'src/source_integrity_toolkit/analysis/evaluator_lineage.py',
+ 'P17': 'src/source_integrity_toolkit/analysis/context.py',
+ 'P18': 'src/source_integrity_toolkit/analysis/presence.py',
+ 'P19': 'src/source_integrity_toolkit/analysis/correction_routes.py',
+ 'P20': 'src/source_integrity_toolkit/analysis/correction_outcomes.py',
+ 'P21': 'src/source_integrity_toolkit/analysis/human_review.py',
+ 'P22': 'src/source_integrity_toolkit/runtime/disclosure.py',
+ 'P23': 'src/source_integrity_toolkit/reporting/assemble.py',
+ 'P24': 'src/source_integrity_toolkit/reporting/escaping.py',
+ 'P25': 'src/source_integrity_toolkit/reporting/json_report.py',
+ 'P26': 'src/source_integrity_toolkit/reporting/markdown_report.py',
+ 'P27': 'src/source_integrity_toolkit/contracts/evidence.py',
+ 'T01': 'tests/integration/test_analytical_hero_inputs.py',
+ 'T02': 'tests/integration/test_public_audit.py',
+ 'T03': 'tests/contract/test_realization_profile.py',
+ 'T04': 'tests/security/test_analytical_interruption.py',
+ 'T05': 'tests/unit/test_context_preservation.py',
+ 'T06': 'tests/integration/test_analytical_installed_runtime.py',
+ 'T07': 'tests/security/test_report_resource_limits.py',
+ 'T08': 'tests/integration/test_public_installed_runtime.py',
+ 'T09': 'tests/integration/test_file_installed_runtime.py',
+ 'T10': 'tests/integration/test_file_equivalence.py',
+ 'T11': 'tests/integration/test_report_determinism.py',
+ 'T12': 'tests/security/test_resource_profile.py',
+ 'T13': 'tests/security/test_file_effects.py',
+ 'N01': 'tests/integration/test_h7_costs.py',
+ 'N02': 'tests/contract/test_h7_delivery.py',
+ 'N03': 'tests/security/test_h7_accounting.py',
+ 'D01': 'PHASE_6_PLAN.md',
+ 'D02': 'phase6/boundary_review.md',
+ 'D03': 'phase6/h7_costs.json',
+ 'D04': 'phase6/coverage.json',
+ 'D05': 'phase6/implementation_evidence.json',
+ 'D06': 'README.md',
+ 'D07': 'phase6/release_readiness.md',
+ 'D08': 'PHASE_6_COMPLETION.md'}
+P6_UNIT_IDS = {1: 'V01 V02 V03 V04 V05 V06 D01 D02 D05 D06',
+ 2: 'T01 T02 T03 T04 T05 T06 N01 N02 D02 D03 D04 D05',
+ 3: 'P01 P02 P03 P04 P05 P06 P27 N01 N03 D03 D05',
+ 4: 'P01 P05 P06 P07 P08 P09 P10 P11 P12 P13 P14 P15 T01 T04 N01 N03 D03 D05',
+ 5: 'P01 P06 P15 P16 P17 P18 T01 T05 N01 N03 D03 D05',
+ 6: 'P01 P05 P06 P14 P15 P19 P20 P21 T01 T04 N01 N03 D03 D05',
+ 7: 'P01 P06 P22 P23 P24 P25 P26 T01 T02 T03 T07 N01 N02 N03 D03 D05',
+ 8: 'V03 T01 T02 T03 T04 T06 T08 T10 T11 N01 N02 D03 D04 D05 D06',
+ 9: 'V03 T06 T08 T09 T12 T13 N03 D04 D05',
+ 10: 'V03 D05 D06 D07 D08'}
+P6_PATHS = frozenset(P6_PATH_IDS.values())
+P6_UNIT_PATHS = {n: frozenset(P6_PATH_IDS[key] for key in keys.split())
+                 for n, keys in P6_UNIT_IDS.items()}
+P6_REQUIRED = {'N01': 2, 'N02': 2, 'N03': 3, 'D01': 1, 'D02': 1, 'D03': 2, 'D04': 2, 'D05': 1, 'D07': 10, 'D08': 10}
+P6_ACTIVATION = {'runtime/boundary.py': 3,
+ 'contracts/bundle.py': 3,
+ 'validation/structure.py': 3,
+ 'validation/references.py': 3,
+ 'validation/semantics.py': 3,
+ 'contracts/report.py': 3,
+ 'graph/projections.py': 4,
+ 'graph/traversal.py': 4,
+ 'graph/cycles.py': 4,
+ 'graph/witnesses.py': 4,
+ 'analysis/origins.py': 4,
+ 'analysis/contribution_profile.py': 4,
+ 'analysis/process_comparison.py': 4,
+ 'analysis/inventory.py': 4,
+ 'analysis/findings.py': 4,
+ 'analysis/evaluator_lineage.py': 5,
+ 'analysis/context.py': 5,
+ 'analysis/presence.py': 5,
+ 'analysis/correction_routes.py': 6,
+ 'analysis/correction_outcomes.py': 6,
+ 'analysis/human_review.py': 6,
+ 'runtime/disclosure.py': 7,
+ 'reporting/assemble.py': 7,
+ 'reporting/escaping.py': 7,
+ 'reporting/json_report.py': 7,
+ 'reporting/markdown_report.py': 7,
+ 'contracts/evidence.py': 3}
+P6_MODULE_PINS = {'__init__.py': 'fa3d755be23a226119f77b1a990f2ab4b4fd7949',
  'analysis/__init__.py': '39f3b82fbbe9c331b5728e9366d08ad5b6750a0c',
  'analysis/context.py': 'da5a5cf361ff1c3178510c88605ad9fefd1d11fd',
  'analysis/contribution_profile.py': '2c1db4526b6aea8119c00d0977d347b02db67e0e',
@@ -646,13 +616,13 @@ P5_MODULE_PINS = {'__init__.py': 'f3d1e61bde63710fe176c169aca50e3ecdf90727',
  'analysis/origins.py': '417e6c3b07447d825a756fc7ac457213b1d3ba48',
  'analysis/presence.py': '7f54a6642279952c7d6f857ff0f4a2417b92d456',
  'analysis/process_comparison.py': '09bd7f47583ee9583cd30501e7f257dbdd21351f',
- 'api.py': '0cfb53dd423ecc39993ebe97d6460fe62c600a94',
- 'cli.py': 'f48f869385fbeb711458f0189ff55194f73fd050',
+ 'api.py': 'dd3c977ed465c17e19cc10780d0fae3607d0553b',
+ 'cli.py': '892afc5f440e9cc1c3ae951acd56fa8a512a5087',
  'contracts/__init__.py': 'df81f7b32eee0e54a4606b3dd02332407cf53ec1',
  'contracts/bundle.py': 'efa93ccb6f750a38fe6f426fa409aa52651f78bf',
  'contracts/constants.py': 'be7acf3d76d444fef2e124bd343d89005def33d4',
  'contracts/evidence.py': '8ae7eb2185f22b52cc363d3d814aec65148209bb',
- 'contracts/execution.py': 'c6ac1a22ada0b7c2b850389969cff6ead9aec8b5',
+ 'contracts/execution.py': '76ba729a8f0fb513b857261cc9ea9e08b104fb82',
  'contracts/report.py': '8286e2603d9800cbb91a2658b1a6a3334324c61e',
  'contracts/results.py': 'd38094d924bf99b00b5b02c613de2945036104c5',
  'graph/__init__.py': 'd5eff5c90ff209f6f3f6b3d53b1a38d292da413e',
@@ -662,42 +632,39 @@ P5_MODULE_PINS = {'__init__.py': 'f3d1e61bde63710fe176c169aca50e3ecdf90727',
  'graph/witnesses.py': '7721cc527a8909584585aa468ea43697feebb2bd',
  'io/__init__.py': '2714a56fb4d2ed55cf66934c8a336f0d5a51944e',
  'io/input_file.py': '05714101f621cffda6108cecb67915488d0541f6',
- 'io/output_directory.py': '9e974acb4ae4afe96a2dfb090dfd459effc8f7cb',
- 'io/platform_linux.py': '6e7c6196ec22baa91a75ced2aba8de831d03f364',
- 'io/platform_windows.py': 'b1023ff2d960f1a7b0374c46b57069957c807e2f',
- 'io/publication.py': 'e86a93eedb87b56809977b1c038958c41e70a6a8',
+ 'io/output_directory.py': 'ff0f003157e2139c54c69413d24c20719a2c1ce7',
+ 'io/platform_linux.py': '5dc5e48f0c8ad944f038d27a19f7d7b9b68b2a1c',
+ 'io/platform_windows.py': '3dc0e64d9502f93979720ff1fbb6ffcaaff8bb59',
+ 'io/publication.py': '20b8103c43875171ef538e1ff7c13f3838e89f1b',
  'reporting/__init__.py': 'f3070404ece65e7eb26d4cfbc1ce11eb7f02d57c',
- 'reporting/assemble.py': 'fc89595f93e07093cad55f84ed69d78ad7399402',
+ 'reporting/assemble.py': 'ec95c27e0e2d08982ed9cdf7bbd1bc372ac8ed71',
  'reporting/escaping.py': '89825167f477a5aa040f35cd2627fa19c3bcaaa1',
  'reporting/json_report.py': '23be1f39011b2d2542979466493e0ab83b750365',
  'reporting/markdown_report.py': '865c4b6f92eac90ccd1607937ff9a071f82f37d9',
  'runtime/__init__.py': '830e640c62a1ce89f5425a17c9f225332d24a751',
- 'runtime/boundary.py': '5c00df5d81e85ccc26bba6f675de8652197dc844',
- 'runtime/diagnostics.py': 'd448c456dc6fda0b01cce6e9e94e9ad6e9bd2925',
- 'runtime/disclosure.py': '87aaa71d1eb17a39921d7db55ab55ce66b0387fd',
- 'runtime/resources.py': 'ae72838aa37d48d64b98122a1927c7506fe9bca2',
+ 'runtime/boundary.py': '6dd15b1208b0bef56f0192dffe105fc6f6534dcd',
+ 'runtime/diagnostics.py': '4267b260cce9806b698a83da4e257955ccfd20da',
+ 'runtime/disclosure.py': 'c553c77f9a7051576c4bb697811d60a7815fc7d1',
+ 'runtime/resources.py': 'a748a1b62a589ff01a68b0f0f75ee3f7d9e13bd8',
  'validation/__init__.py': '775fff4175affb1c95a682423fc9c06317321e8e',
  'validation/limits.py': '8b248185dc7cc0e802c191fdc937d23cbc2beea5',
  'validation/references.py': '25040fe157ec1cc939a0e742c7818d493f8992e7',
  'validation/semantics.py': '45604679943dc456323f6ed046362e5982b4714d',
  'validation/structure.py': '24eb56915d8bd561abdf64d4773d486db9fb18e7'}
-P5_AUDIT_FILE_BODY = 'def audit_file(\n    input_path: object, output_directory: object, *, options: object = None\n) -> NoReturn:\n    """Refuse immediately; never resolve, read or create a supplied path."""\n    raise NotImplementedError(\n        "Source Integrity Toolkit audit is not implemented in the Phase 1 scaffold."\n    )'
-P5_TEST_SCOPES = ("contract", "integration", "scaffold", "security", "unit")
-# README is packaging metadata. Coverage/plan/schema/checkers are full-risk.
-P5_DOCUMENTATION_PATHS = frozenset((
-    "PHASE_5_COMPLETION.md", "phase5/implementation_evidence.json",
-))
+# Existing capability and permission to change bytes are independent.
+P6_LIVE = frozenset(p for p in EXPECTED_PATHS if not p.endswith("/__init__.py"))
+P6_DOCUMENTATION_PATHS = frozenset((P6_PATH_IDS["D05"], P6_PATH_IDS["D08"]))
 
 
 def current_active(stage):
-    require(type(stage) is int and 1 <= stage <= 12, "current_invalid_stage")
-    return P5_BASE_ACTIVE | frozenset(p for p, first in P5_ACTIVATION.items() if stage >= first)
+    require(type(stage) is int and 1 <= stage <= 10, "current_invalid_stage")
+    return P6_LIVE
 
 
 def _current_unit(message):
     require(type(message) is str, "current_invalid_commit_footer")
     marks = re.findall(r"^[ \t]*SIT-(?:Verification|Phase)-Unit:[^\n]*$", message, re.M)
-    require(len(marks) == 1 and re.fullmatch(r"SIT-Phase-Unit: P5-W(?:0[1-9]|1[0-2])", marks[0])
+    require(len(marks) == 1 and re.fullmatch(r"SIT-Phase-Unit: P6-W(?:0[1-9]|10)", marks[0])
             and message.rstrip().endswith(marks[0]), "current_invalid_commit_footer")
     return marks[0].split(": ")[1]
 
@@ -838,11 +805,13 @@ def _current_snapshots(root, metadata):
 def current_authority(root):
     """The accepted merge and exact approved plan bound current changes."""
     _current_git_state(root)
-    metadata = current_commit_metadata(root, [P5_ACCEPTED_HEAD])[P5_ACCEPTED_HEAD]
-    require(metadata["tree"] == P5_ACCEPTED_TREE and metadata["parents"] == list(P5_ACCEPTED_PARENTS),
+    metadata = current_commit_metadata(root, [P6_ACCEPTED_HEAD])[P6_ACCEPTED_HEAD]
+    require(metadata["tree"] == P6_ACCEPTED_TREE and metadata["parents"] == list(P6_ACCEPTED_PARENTS),
             "current_accepted_anchor_mismatch")
-    baseline = _current_snapshot(root, P5_ACCEPTED_HEAD)
+    baseline = _current_snapshot(root, P6_ACCEPTED_HEAD)
     blobs = _current_objects(root, sorted({row[1] for row in baseline.values()}), "blob")
+    require(len(baseline) == 256 and len(P6_PATHS - baseline.keys()) == 10
+            and len(P6_PATHS & baseline.keys()) == 47, "current_anchor_inventory_changed")
     return baseline, blobs
 
 def current_context(event_name, event_json, review_head, *, root):
@@ -850,15 +819,15 @@ def current_context(event_name, event_json, review_head, *, root):
     require(_current_oid(review_head), "current_invalid_review_head")
     try:
         event = json.loads(event_json, object_pairs_hook=unique)
-        require(event["repository"]["full_name"] == P5_REPOSITORY, "current_wrong_repository")
+        require(event["repository"]["full_name"] == P6_REPOSITORY, "current_wrong_repository")
         metadata = current_commit_metadata(root, [review_head])[review_head]
         unit = _current_unit(metadata["message"])
         if event_name == "pull_request":
             pr = event["pull_request"]
             require(pr["head"]["sha"] == review_head, "current_event_head_mismatch")
-            require(pr["head"]["ref"] == P5_BRANCH and pr["head"]["repo"]["full_name"] == P5_REPOSITORY,
+            require(pr["head"]["ref"] == P6_BRANCH and pr["head"]["repo"]["full_name"] == P6_REPOSITORY,
                     "current_unapproved_branch")
-            require(pr["base"]["ref"] == "main" and pr["base"]["repo"]["full_name"] == P5_REPOSITORY,
+            require(pr["base"]["ref"] == "main" and pr["base"]["repo"]["full_name"] == P6_REPOSITORY,
                     "current_wrong_base_ref")
             base = pr["base"]["sha"]
         else:
@@ -871,100 +840,166 @@ def current_context(event_name, event_json, review_head, *, root):
             base = event["before"]
             if len(metadata["parents"]) > 1:
                 require(len(metadata["parents"]) == 2 and metadata["parents"][0] == base
-                        and unit == "P5-W12", "current_invalid_main_merge")
+                        and unit == "P6-W10", "current_invalid_main_merge")
                 candidate = current_commit_metadata(root, [metadata["parents"][1]])[metadata["parents"][1]]
                 require(metadata["tree"] == candidate["tree"], "current_merge_candidate_tree_mismatch")
         require(_current_oid(base) and base != "0" * 40 and base != review_head, "current_invalid_base")
+        require(base == P6_ACCEPTED_HEAD, "current_accepted_base_mismatch")
+        if event_name == "push":
+            require(len(metadata["parents"]) == 2, "current_invalid_main_merge")
         history = current_history(root, base, review_head)
+        if event_name == "push":
+            require(any(row["commit"] == metadata["parents"][1] and row["activation_stage"] == 10
+                        for row in history), "current_unfinished_candidate")
         return {"unit": unit, "activation_stage": history[-1]["activation_stage"],
                 "base": base, "head": review_head, "event": event_name}
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as exc:
         raise ValueError("current_malformed_event") from exc
 
-def _current_audit_file_unchanged(source):
-    tree = ast.parse(source)
-    definitions = [node for node in ast.walk(tree)
-                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-                   and node.name == "audit_file"]
-    if len(definitions) != 1 or definitions[0] not in tree.body or definitions[0].decorator_list:
-        return False
-    if ast.get_source_segment(source, definitions[0]) != P5_AUDIT_FILE_BODY:
-        return False
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Name) and node.id == "audit_file" and isinstance(node.ctx, (ast.Store, ast.Del)):
-            return False
-        if isinstance(node, ast.alias) and (node.asname == "audit_file" or
-                (node.asname is None and node.name.split(".")[0] in ("audit_file", "*"))):
-            return False
-        if isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name == "audit_file":
-            return False
-        if isinstance(node, ast.MatchMapping) and node.rest == "audit_file":
-            return False
-    return True
+# The enclosing declarations, order, signatures, decorators and constants
+# remain fixed. Each comparison is relative to the actual parent, so a repair
+# cannot borrow edits already activated by another unit.
+_JOB_UNITS = (4, 5, 6)
+_P6_SECTIONS = {
+    "P01": {
+        (3,): "_admit _assemble_observability _ordered_text _plan_context _structural_scope "
+              "_raw_stage_anchor _plan_compare _plan_analysis",
+        _JOB_UNITS: "_planned_nonresults _payload _matching_witnesses _detached_payload "
+                    "_detach_witnesses _detach_findings _commit_job _execute_job",
+        (6,): "_provenance_selection",
+        (7,): "_assemble_analysis _complete_report _stopped_report",
+    },
+    "P05": {
+        (3,): "_observed_value _evidence_tag _source_selector _observe_record _id_membership "
+              "_is_member _direct_subject_selector _observe_inquiry_bindings _observe_evidence_input "
+              "_analysis_lookup _analysis_ids _analysis_contains _analysis_subset",
+        (4,): "_analysis_address _analysis_unique_addresses _analysis_codes _time_parts _compare_times "
+              "_time_applicability _analysis_scope _analysis_temporal _analysis_native _analysis_attributor "
+              "_analysis_current _qualify_basis _qualify_conflicts _qualify_identity _qualify_coverage",
+        (6,): "_profile_selection _profile_context _profile_providers _profile_scope _profile_population "
+              "_profile_disclosure _profile_partition _profile_result _provenance_profile",
+    },
+    "P06": {
+        (3,): "_ObservabilityPreparation",
+        _JOB_UNITS: "_charge_scope _charge_input_ref _charge_anchor _charge_frozen _charge_link "
+                    "_same_links _scope_check _completion_check",
+        (7,): "_delivery_parts _paid_tuple _key_charge _key_sort _semantic_key _slot_key "
+              "_coalesce_results _selector_value _input_index _resolve_input _walk_links _dedup_links "
+              "_state_links _assemble_analysis _copy_report_value _report_key _report_equal "
+              "_report_fields _report_distinct_strings _report_unique _freeze_report_document "
+              "_report_same_members _report_join _copy_selected_report_value _report_lookup "
+              "_report_schema_has_links _walk_report_references _report_union_fields _report_equal_refs "
+              "_validate_report_references",
+    },
+    "P15": {
+        _JOB_UNITS: "_compatible _refs _unique_links _scope _emit _result _localized _premises "
+                    "_reason_findings _claim_compatible _native_findings",
+        (4,): "_origin_findings _origin_support _comparison_findings",
+        (5,): "_evaluator_findings _presence_findings _context_findings _path_qualified "
+              "_graph_findings _generation_findings",
+        (6,): "_route_findings _outcome_findings _human_findings _channel_overlap",
+    },
+}
+_P6_TEST_EDITS = {
+    "V05": "test_whole_package_guard_rejects_forbidden_implementation_in_temporary_copy",
+    "T01": "_hero_analysis test_original_hero_actual_analysis_preserves_fixed_limits_and_atomic_oracle",
+    "T02": "_observe_original_hero test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause",
+    "T03": "test_original_octets",
+    "T04": "test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory",
+    "T05": "test_two_real_h7_stage_requests_stop_atomically_at_original_job_budget",
+    "T06": "test_clean_installed_analysis_original_heroes_and_completed_finite_case",
+    "T08": "additional_installed_public_witnesses",
+    "T09": "witness",
+}
+_P6_MIXED = {P6_PATH_IDS[k]: k for k in P6_PATH_IDS
+             if k.startswith("T") or k in _P6_TEST_EDITS or k in _P6_SECTIONS}
 
 
-def _current_retained_parts(path, raw, stage):
-    """Preserve unrelated test bodies across narrowly scoped changes."""
-    source = raw.decode("utf-8")
-    tree = ast.parse(source)
-    if path == "tests/security/test_preparation_inertness.py":
-        parts = []
-        for node in tree.body:
-            if isinstance(node, ast.FunctionDef) and node.name == "test_whole_package_guard_rejects_forbidden_implementation_in_temporary_copy":
+def _family_branches(function, owner):
+    # Preserve dispatch and every other family's suite, including graph requests.
+    allowed = {4: {1, 2, 3, 4, 5, 6, 7}, 5: {8, 9, 10, 14}, 6: {11, 12, 13, 15}}[owner]
+    for node in ast.walk(function):
+        if not isinstance(node, ast.If):
+            continue
+        families = {int(c.value[-3:]) for c in ast.walk(node.test)
+                    if isinstance(c, ast.Constant) and isinstance(c.value, str)
+                    and re.fullmatch(r"SIT-M[0-9]{3}", c.value)}
+        if families and families <= allowed:
+            node.body = []
+
+
+def _current_retained_parts(path, raw, owner):
+    key = _P6_MIXED[path]
+    tree = ast.parse(raw.decode("utf-8"))
+    editable = set(_P6_TEST_EDITS.get(key, "").split())
+    for units, names in _P6_SECTIONS.get(key, {}).items():
+        if owner in units:
+            editable.update(names.split())
+    keep, names = [], set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            require(node.name not in names, "current_duplicate_definition")
+            names.add(node.name)
+            if key.startswith("T") and node.name.startswith(("test_p6_", "_p6_")):
                 continue
-            first = min([node.lineno] + [n.lineno for n in getattr(node, "decorator_list", ())])
-            parts.append("\n".join(source.splitlines()[first - 1:node.end_lineno]))
-        return parts
-    exempt = set()
-    if path == P5_PATH_IDS["T01"]:
-        exempt.add("test_w02_keeps_both_public_audit_functions_in_their_existing_refusal_state")
-        if stage >= 3:
-            exempt.add("test_phase4_transports_cannot_claim_publication")
-    return [ast.dump(n) for n in tree.body
-            if not (isinstance(n, ast.FunctionDef) and n.name in exempt)]
+            if node.name in editable:
+                if key == "P01" and node.name == "_execute_job":
+                    _family_branches(node, owner)
+                elif key == "P06" and node.name == "_ObservabilityPreparation":
+                    # W03 may append only private raw-index fields.
+                    node.body = [n for n in node.body if not (
+                        isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
+                        and n.target.id.startswith("_raw_index_") and n.value is None)]
+                else:
+                    node.body = []
+        keep.append(ast.dump(node))
+    return keep
+
+
+def _check_parts(path, before, after, read_blob, owner, retained):
+    if path in _P6_MIXED and before != after:
+        require(retained(path, read_blob(before[1]), owner) == retained(path, read_blob(after[1]), owner),
+                "current_mixed_semantics_changed")
+
+
+def current_deliverables(root, stage):
+    """Required new files at a verification checkpoint, not every partial commit."""
+    current_active(stage)
+    for key, first in P6_REQUIRED.items():
+        if first <= stage:
+            path = Path(root) / P6_PATH_IDS[key]
+            require(path.is_file() and path.read_bytes().strip(), "current_missing_deliverable:" + key)
 
 
 def current_scope(baseline, actual, read_blob, stage=1):
     """Cumulative path/byte ceiling; per-commit ownership is checked separately."""
-    _check_scope(baseline, actual, read_blob, stage, current_live_issues, _current_retained_parts)
+    _check_scope(baseline, actual, read_blob, stage, current_live_issues)
 
 
-def _check_scope(baseline, actual, read_blob, stage, live_issues, retained_parts):
+def _check_scope(baseline, actual, read_blob, stage, live_issues):
     current_active(stage)
-    allowed = frozenset().union(*(P5_UNIT_PATHS[n] for n in range(1, stage + 1)))
+    allowed = frozenset().union(*(P6_UNIT_PATHS[n] for n in range(1, stage + 1)))
     require(all(_current_path(p) for p in actual), "current_path_alias")
-    require(set(actual) - set(baseline) <= P5_PATHS, "current_unlisted_path")
+    require(set(actual) - set(baseline) <= P6_PATHS, "current_unlisted_path")
     require(not set(baseline) - set(actual), "current_forbidden_deletion")
-    require(P5_PLAN in actual, "current_approved_plan_missing")
+    require(P6_PLAN in actual, "current_approved_plan_missing")
     for path, row in actual.items():
         require(row[0] == (baseline[path][0] if path in baseline else "100644"), "current_file_mode_changed")
         if row != baseline.get(path):
             relative = path.removeprefix("src/" + PACKAGE + "/")
-            if relative in P5_ACTIVATION:
-                require(stage >= P5_ACTIVATION[relative], "current_premature_activation")
+            if relative in P6_ACTIVATION:
+                require(stage >= P6_ACTIVATION[relative], "current_premature_activation")
             require(path in allowed, "current_frozen_file_changed" if path in baseline else "current_unit_path_not_allowed")
-    # The report schema, constructor seal and every other report byte stay frozen.
-    report_path = P5_PATH_IDS["P02"]
-    if actual[report_path] != baseline[report_path]:
-        original = read_blob(baseline[report_path][1])
-        require(read_blob(actual[report_path][1]) == original.replace(
-            b"AuditReport is delivered only by audit_bundle.",
-            b"AuditReport is delivered only by an audit operation.", 1),
-            "current_report_contract_changed")
     # Allowed paths do not permit intermediate forbidden effects that are later
     # restored. Inspect changed active source without requiring future features
     # to have been implemented in history-only synthetic permission fixtures.
-    for relative, first in P5_ACTIVATION.items():
+    for relative, first in P6_ACTIVATION.items():
         path = "src/" + PACKAGE + "/" + relative
         if actual[path] != baseline[path]:
             raw = read_blob(actual[path][1])
             require(len(raw) <= 262144 and not live_issues(relative, raw.decode("utf-8"), stage),
                     "current_product_boundary_failed")
-    for path in (P5_PATH_IDS["V06"], P5_PATH_IDS["T01"]):
-        if actual[path] != baseline[path]:
-            require(retained_parts(path, read_blob(baseline[path][1]), stage) ==
-                    retained_parts(path, read_blob(actual[path][1]), stage), "current_mixed_semantics_changed")
-    require(hashlib.sha256(read_blob(actual[P5_PLAN][1])).hexdigest() == P5_PLAN_SHA256,
+    require(hashlib.sha256(read_blob(actual[P6_PLAN][1])).hexdigest() == P6_PLAN_SHA256,
             "current_approved_plan_changed")
 
 def current_history(root, base, head, authority=None):
@@ -977,9 +1012,9 @@ def current_history(root, base, head, authority=None):
     """
     require(_current_oid(base) and _current_oid(head), "current_invalid_history_range")
     baseline, known_blobs = current_authority(root) if authority is None else authority
-    _current_git(root, "merge-base", "--is-ancestor", P5_ACCEPTED_HEAD, base)
+    _current_git(root, "merge-base", "--is-ancestor", P6_ACCEPTED_HEAD, base)
     _current_git(root, "merge-base", "--is-ancestor", base, head)
-    raw = _current_git(root, "rev-list", "--reverse", "--topo-order", P5_ACCEPTED_HEAD + ".." + head)
+    raw = _current_git(root, "rev-list", "--reverse", "--topo-order", P6_ACCEPTED_HEAD + ".." + head)
     commits = raw.decode("ascii").splitlines()
     require(bool(commits) and all(_current_oid(c) for c in commits) and len(set(commits)) == len(commits),
             "current_empty_or_malformed_history")
@@ -987,8 +1022,8 @@ def current_history(root, base, head, authority=None):
     snapshots = _current_snapshots(root, metadata)
     missing = {oid for tree in snapshots.values() for _, oid in tree.values()} - set(known_blobs)
     known_blobs.update(_current_objects(root, sorted(missing), "blob"))
-    snapshots[P5_ACCEPTED_HEAD] = baseline
-    stages, rows = {P5_ACCEPTED_HEAD: 0}, []
+    snapshots[P6_ACCEPTED_HEAD] = baseline
+    stages, rows = {P6_ACCEPTED_HEAD: 0}, []
     # Only pure source analyses keyed by path, exact content and stage are
     # shared inside this history walk. No checkout or edge verdict is cached.
     live_issues, retained_parts = cache(current_live_issues), cache(_current_retained_parts)
@@ -1002,7 +1037,7 @@ def current_history(root, base, head, authority=None):
         require(owner <= previous + 1, "current_unit_out_of_order")
         stage = max(previous, owner)
         actual = snapshots[commit]
-        _check_scope(baseline, actual, known_blobs.__getitem__, stage, live_issues, retained_parts)
+        _check_scope(baseline, actual, known_blobs.__getitem__, stage, live_issues)
         edges = []
         for parent in parents:
             before = snapshots[parent]
@@ -1013,8 +1048,10 @@ def current_history(root, base, head, authority=None):
                 if any(actual.get(path) == snapshots[other].get(path) for other in parents if other != parent):
                     inherited.append(path)
                 else:
-                    require(path in P5_UNIT_PATHS[owner],
+                    require(path in P6_UNIT_PATHS[owner],
                             "current_unit_path_not_allowed")
+                    _check_parts(path, before.get(path), actual[path], known_blobs.__getitem__,
+                                 owner, retained_parts)
             edges.append({"parent": parent, "changed_paths": changed, "inherited_paths": inherited})
         stages[commit] = stage
         rows.append({"commit": commit, **meta, "unit": unit, "owner_unit": unit, "activation_stage": stage,
@@ -1034,7 +1071,7 @@ def current_risk(root, base, head, authority=None):
     """
     require(_current_oid(base) and _current_oid(head), "current_invalid_history_range")
     authority = current_authority(root) if authority is None else authority
-    if base == head == P5_ACCEPTED_HEAD:
+    if base == head == P6_ACCEPTED_HEAD:
         rows = []
     else:
         rows = current_history(root, base, head, authority)
@@ -1047,7 +1084,7 @@ def current_risk(root, base, head, authority=None):
             if item in found:
                 continue
             found.add(item)
-            if item == P5_ACCEPTED_HEAD:
+            if item == P6_ACCEPTED_HEAD:
                 continue
             require(item in metadata, "current_incomplete_risk_history")
             pending.extend(metadata[item]["parents"])
@@ -1057,7 +1094,7 @@ def current_risk(root, base, head, authority=None):
     require(base in head_ancestors, "current_risk_base_not_ancestor")
     included = head_ancestors - base_ancestors
     def snapshot(commit):
-        return authority[0] if commit == P5_ACCEPTED_HEAD else _current_snapshot(root, commit)
+        return authority[0] if commit == P6_ACCEPTED_HEAD else _current_snapshot(root, commit)
 
     def changed(left, right):
         return sorted(path for path in set(left) | set(right)
@@ -1075,12 +1112,14 @@ def current_risk(root, base, head, authority=None):
             parents.append({"parent": edge["parent"], "changed_paths": paths})
         changes.append({"commit": row["commit"], "tree": row["tree"], "parents": parents})
     require(set(net) <= all_paths, "current_incomplete_risk_changes")
-    if all_paths - P5_DOCUMENTATION_PATHS:
+    if all_paths - P6_DOCUMENTATION_PATHS:
         profile, reason = "full", "non_documentation_paths"
     elif not all_paths or not net:
         profile, reason = "full", "empty_change_set"
-    elif not rows or rows[-1]["activation_stage"] < 12:
+    elif not rows or rows[-1]["activation_stage"] < 10:
         profile, reason = "full", "early_stage_requires_full"
+    elif base == P6_ACCEPTED_HEAD or len(rows[-1]["parents"]) > 1:
+        profile, reason = "full", "candidate_requires_full"
     else:
         profile, reason = "documentation", "documentation_paths_only"
     return {"profile": profile, "reason": reason, "base": base, "head": head,
@@ -1099,7 +1138,7 @@ def _checkout_with_history(root, head, authority, *, require_clean, stage=None):
     baseline, blobs = current_authority(root) if authority is None else authority
     require(_current_git(root, "rev-parse", "HEAD").decode("ascii").strip() == head,
             "current_checkout_head_mismatch")
-    history = current_history(root, P5_ACCEPTED_HEAD, head, (baseline, blobs))
+    history = current_history(root, P6_ACCEPTED_HEAD, head, (baseline, blobs))
     verified_stage = history[-1]["activation_stage"]
     require(stage is None or (type(stage) is int and stage == verified_stage), "current_stage_mismatch")
     stage = verified_stage
@@ -1139,14 +1178,17 @@ def _checkout_with_history(root, head, authority, *, require_clean, stage=None):
         mode = ("100755" if info.st_mode & 0o111 else "100644") if os.name != "nt" else index.get(path, ("100644",))[0]
         actual[path], work_blobs[oid] = (mode, oid), data
     current_scope(baseline, actual, work_blobs.__getitem__, stage)
-    if not require_clean:
-        for snapshot in (index, actual):
-            require(all(path in P5_UNIT_PATHS[owner] for path in set(snapshot) | set(committed)
+    for snapshot in (index, actual):
+        for path in _P6_MIXED:
+            _check_parts(path, committed[path], snapshot[path], work_blobs.__getitem__,
+                         owner, _current_retained_parts)
+        if not require_clean:
+            require(all(path in P6_UNIT_PATHS[owner] for path in set(snapshot) | set(committed)
                         if snapshot.get(path) != committed.get(path)), "current_unit_path_not_allowed")
     if require_clean:
         require(index == committed and actual == committed, "current_dirty_checkout")
     return {"tracked_files": len(index), "worktree_files": len(actual),
-            "clean": index == committed == actual, "frozen_files": len(set(baseline) - P5_PATHS),
+            "clean": index == committed == actual, "frozen_files": len(set(baseline) - P6_PATHS),
             "refrozen_files": []}, history
 
 
@@ -1208,8 +1250,8 @@ def _module_issues(sources, stage, analyze):
         raw = sources[path]
         if len(raw) > (262144 if path in active else 16384):
             issues.append((path, "oversize_module")); continue
-        if path not in P5_ACTIVATION or stage < P5_ACTIVATION[path]:
-            pin = P5_MODULE_PINS[path]
+        if path not in P6_ACTIVATION or stage < P6_ACTIVATION[path]:
+            pin = P6_MODULE_PINS[path]
             if git_blob(raw) != pin:
                 issues.append((path, "accepted_blob_changed"))
         try:
@@ -1230,18 +1272,11 @@ def _module_issues(sources, stage, analyze):
                        and any(isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets)]
             names = ("audit_bundle", "audit_file", "__version__", "AuditReport",
                      "AuditAbort", "AuditCancelled", "AuditUsageError")
-            if stage >= 9:
-                names += ("AuditReportSummary",)
+            names += ("AuditReportSummary",)
             if exports != [names]:
                 issues.append(("__init__.py", "current_public_exports_mismatch"))
         except (SyntaxError, ValueError, TypeError):
             issues.append(("__init__.py", "current_public_exports_mismatch"))
-    if stage < 9 and "api.py" in decoded:
-        try:
-            if not _current_audit_file_unchanged(decoded["api.py"]):
-                issues.append(("api.py", "accepted_audit_file_changed"))
-        except (SyntaxError, ValueError):
-            issues.append(("api.py", "invalid_python"))
     cycle_issues = (["invalid_python"] if invalid_cycle_source
                     else _import_target_cycle_issues(targets_by_path))
     issues.extend(("src/" + PACKAGE, code) for code in cycle_issues)
@@ -1297,7 +1332,7 @@ def current_check_repository(root, stage=1):
     return {"ok": not issues, "checked_modules": len(sources), "issues": issues,
             "activation_stage": stage, "promoted_modules": sorted(active),
             "protected_modules": len(EXPECTED_PATHS - active),
-            "entry_byte_protected_modules": sum(p not in P5_ACTIVATION or stage < P5_ACTIVATION[p]
+            "entry_byte_protected_modules": sum(p not in P6_ACTIVATION or stage < P6_ACTIVATION[p]
                                                   for p in EXPECTED_PATHS),
             "scope": "current package inspection only; no checkout authorization or analytical conformance claim"}
 
@@ -1401,8 +1436,9 @@ def current_local_state(root):
     head = _current_git(root, "rev-parse", "HEAD").decode("ascii").strip()
     authority = current_authority(root)
     checkout, rows = _checkout_with_history(root, head, authority, require_clean=False)
+    current_deliverables(root, rows[-1]["activation_stage"])
     return {"clean": checkout["clean"], "unit": rows[-1]["unit"], "activation_stage": rows[-1]["activation_stage"],
-            "head": head, "base": P5_ACCEPTED_HEAD}
+            "head": head, "base": P6_ACCEPTED_HEAD}
 
 
 def current_verify(root, event_name, event_json, review_head):
@@ -1412,6 +1448,7 @@ def current_verify(root, event_name, event_json, review_head):
     history = current_history(root, context["base"], review_head, authority)
     stage = context["activation_stage"]
     checkout = current_checkout(root, review_head, authority, stage=stage)
+    current_deliverables(root, stage)
     modules = current_modules(root, stage)
     current_workflow(json.loads((Path(root) / ".github/workflows/phase1-ci.yml").read_bytes(), object_pairs_hook=unique))
     return {"ok": True, **context, **checkout, "checked_modules": modules, "history": history}
@@ -1419,8 +1456,8 @@ def current_verify(root, event_name, event_json, review_head):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--unit", choices=["P5-W%02d" % n for n in range(1, 13)])
-    parser.add_argument("--stage", type=int, choices=range(1, 13))
+    parser.add_argument("--unit", choices=["P6-W%02d" % n for n in range(1, 11)])
+    parser.add_argument("--stage", type=int, choices=range(1, 11))
     parser.add_argument("--event-name", choices=("pull_request", "push"))
     parser.add_argument("--event-file", type=Path)
     parser.add_argument("--head")
