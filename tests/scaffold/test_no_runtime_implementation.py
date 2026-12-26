@@ -112,7 +112,7 @@ class NoRuntimeImplementationTests(unittest.TestCase):
 
     def test_real_guard_cli_is_not_removed_by_python_optimization(self):
         command = [sys.executable, "-I", "-B", "-O", str(ROOT / "tools/check_scaffold_boundary.py"),
-                   "--root", str(self.root), "--modules-only", "--unit", f"P5-W{current_stage():02d}"]
+                   "--root", str(self.root), "--modules-only", "--unit", f"P6-W{current_stage():02d}"]
         positive = subprocess.run(command, capture_output=True, text=True, timeout=20)
         self.assertEqual(positive.returncode, 0, positive.stdout + positive.stderr)
         (self.package / "io/__init__.py").write_text("ACTIVE = {}\n")
@@ -146,7 +146,7 @@ class W04R01LiveGuardTests(unittest.TestCase):
     def _optimized_cli_mutation(self, relative, payload):
         self._assert_current_copy()
         command = [sys.executable, "-I", "-B", "-O", str(ROOT / "tools/check_scaffold_boundary.py"),
-                   "--root", str(self.root), "--modules-only", "--unit", f"P5-W{current_stage():02d}"]
+                   "--root", str(self.root), "--modules-only", "--unit", f"P6-W{current_stage():02d}"]
         positive = subprocess.run(command, capture_output=True, text=True, timeout=20)
         self.assertEqual(positive.returncode, 0, positive.stdout + positive.stderr)
         self.assertTrue(json.loads(positive.stdout)["ok"])
@@ -175,21 +175,21 @@ class W04R01LiveGuardTests(unittest.TestCase):
         # The actual W01 package is byte-frozen, independently of whether a
         # synthetic live body obeys its separate effect and size constraints.
         self.assertEqual(guard.current_live_issues(
-            "graph/cycles.py", equality.decode(), stage=current_stage()), [])
-        positive = self._mutation("graph/cycles.py", equality)
+            "runtime/resources.py", equality.decode(), stage=current_stage()), [])
+        positive = self._mutation("runtime/resources.py", equality)
         self.assertFalse(positive["ok"], positive)
-        self.assertIn({"path": "graph/cycles.py", "code": "accepted_blob_changed"}, positive["issues"])
-        self.assertNotIn({"path": "graph/cycles.py", "code": "oversize_module"}, positive["issues"])
+        self.assertIn({"path": "runtime/resources.py", "code": "accepted_blob_changed"}, positive["issues"])
+        self.assertNotIn({"path": "runtime/resources.py", "code": "oversize_module"}, positive["issues"])
         excess = equality + b"x"
         self.assertEqual(len(excess), 262145)
-        negative = self._mutation("graph/cycles.py", excess)
+        negative = self._mutation("runtime/resources.py", excess)
         self.assertFalse(negative["ok"])
-        self.assertIn({"path": "graph/cycles.py", "code": "oversize_module"}, negative["issues"])
+        self.assertIn({"path": "runtime/resources.py", "code": "oversize_module"}, negative["issues"])
 
     def test_real_optimized_cli_rejects_live_forbidden_effect(self):
         result = self._optimized_cli_mutation(
-            "graph/cycles.py", b'def unsafe():\n    return open("synthetic-canary")\n')
-        self.assertIn({"path": "graph/cycles.py", "code": "forbidden_effect"}, result["issues"])
+            "runtime/resources.py", b'def unsafe():\n    return open("synthetic-canary")\n')
+        self.assertIn({"path": "runtime/resources.py", "code": "forbidden_effect"}, result["issues"])
 
     def test_inert_size_ceiling_distinguishes_equal_and_one_byte_excess(self):
         equality = self._mutation("io/__init__.py", b"#" * 16384)

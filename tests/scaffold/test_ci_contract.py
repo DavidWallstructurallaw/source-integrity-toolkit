@@ -386,8 +386,8 @@ def entry_and_scope(evidence):
     history = phase_guard.current_history(ROOT, context["base"], context["head"], authority)
     checkout = phase_guard.current_checkout(ROOT, context["head"], authority)
     record = {"ok": True, **context, **checkout,
-        "accepted_head": phase_guard.P5_ACCEPTED_HEAD,
-        "accepted_tree": phase_guard.P5_ACCEPTED_TREE,
+        "accepted_head": phase_guard.P6_ACCEPTED_HEAD,
+        "accepted_tree": phase_guard.P6_ACCEPTED_TREE,
         "actual_entry_files": len(authority[0]), "intermediate_commits": history,
         "provenance": "Accepted Git anchor, every subsequent commit including merge sides, index and actual worktree"}
     save(evidence / "entry-and-scope.json", record)
@@ -423,7 +423,7 @@ def preflight(base, evidence):
     if risk["profile"] == "documentation":
         validate_documentation()
     save(evidence / "environment.json", {"binding": binding, "platform": platform.platform(),
-        "image_version": os.environ.get("ImageVersion"), "scope": "Current Phase 5 verification"})
+        "image_version": os.environ.get("ImageVersion"), "scope": "Current Phase 6 verification"})
     for tool in ("check_phase0_baseline", "check_scaffold_boundary"):
         run(guard_command(tool), evidence, tool + "-before")
     save(evidence / "preflight.json", {"binding": binding, "ok": True,
@@ -443,9 +443,9 @@ def selected_profile(evidence):
 
 def validate_documentation():
     """These records carry no authority, but their formats must remain readable."""
-    value = json.loads((ROOT / "phase5/implementation_evidence.json").read_bytes(), object_pairs_hook=unique)
+    value = json.loads((ROOT / "phase6/implementation_evidence.json").read_bytes(), object_pairs_hook=unique)
     require(isinstance(value, dict) and bool(value), "documentation_evidence_must_be_nonempty_object")
-    require(bool((ROOT / "PHASE_5_COMPLETION.md").read_text(encoding="utf-8").strip()),
+    require(bool((ROOT / "PHASE_6_COMPLETION.md").read_text(encoding="utf-8").strip()),
             "documentation_completion_must_be_nonempty_utf8")
 
 
@@ -493,7 +493,7 @@ SUITE_GROUPS = {"contract": ("tests/contract",),
 def run_groups(base, evidence, python, env):
     work = base / "pytest"
     work.mkdir()
-    limit = phase_guard.P5_SUITE_TIMEOUT
+    limit = phase_guard.P6_SUITE_TIMEOUT
     initial = {"exit_code": None, "timed_out": False, "incomplete": True,
                "interrupted": False, "timeout_seconds": limit}
     status = dict(initial)
@@ -548,13 +548,13 @@ def group_evidence(evidence, nodes):
     def check_exit(name):
         record = json.loads((evidence / (name + "-exit.json")).read_bytes(), object_pairs_hook=unique)
         require(type(record["exit_code"]) is int and record["exit_code"] == 0 and
-                record["timeout_seconds"] == phase_guard.P5_SUITE_TIMEOUT and
+                record["timeout_seconds"] == phase_guard.P6_SUITE_TIMEOUT and
                 all(record[k] is False for k in ("timed_out", "interrupted", "incomplete")),
                 "pytest_failed_or_timed_out")
         return record
 
     elapsed = check_exit("pytest")["elapsed_seconds"]
-    require(type(elapsed) in (int, float) and 0 <= elapsed <= phase_guard.P5_SUITE_TIMEOUT,
+    require(type(elapsed) in (int, float) and 0 <= elapsed <= phase_guard.P6_SUITE_TIMEOUT,
             "suite_deadline_exceeded")
     root = ET.Element("testsuites")
     groups = {}
@@ -575,7 +575,7 @@ def group_evidence(evidence, nodes):
         # Preserve actual durations from the individual pytest processes.
         # Neither duration grants a second wall-clock allowance.
         seconds = sum(float(suite.attrib["time"]) for suite in group.iter("testsuite"))
-        require(0 <= seconds <= phase_guard.P5_SUITE_TIMEOUT, "invalid_group_duration")
+        require(0 <= seconds <= phase_guard.P6_SUITE_TIMEOUT, "invalid_group_duration")
         groups[key]["junit_seconds"] = seconds
         root.extend(group)
     for suffix in (".log", "-stderr.log"):
@@ -761,18 +761,17 @@ def installed_receipts(base, evidence, binding, archives, *, local=False):
                         row.get("source_archive_sha256") == archive["sha256"],
                         "installed_public_archive_mismatch")
                 validate_installed_public(row["runtime"], modules, payload, roots)
-                if binding["activation_stage"] >= 9:
-                    source = ROOT / "tests/integration/test_file_installed_runtime.py"
-                    require(receipt.get("file_test_sha256") == hashlib.sha256(source.read_bytes()).hexdigest(),
-                            "installed_file_source_changed")
-                    validate_file_witness(row.get("file_audit"))
-                    if binding["activation_stage"] >= 10:
-                        expected = [0, 4] if sys.platform == "linux" else [4]
-                        codes = row["file_audit"].get("cli")
-                        require(codes == expected and all(type(c) is int for c in codes),
-                                "installed_file_cli_missing")
-                    require(row["file_audit"] == installations[0]["file_audit"],
-                            "installed_file_distribution_results_differ")
+                # File and CLI checks are mandatory on every Phase 6 installation.
+                source = ROOT / "tests/integration/test_file_installed_runtime.py"
+                require(receipt.get("file_test_sha256") == hashlib.sha256(source.read_bytes()).hexdigest(),
+                        "installed_file_source_changed")
+                validate_file_witness(row.get("file_audit"))
+                expected = [0, 4] if sys.platform == "linux" else [4]
+                codes = row["file_audit"].get("cli")
+                require(codes == expected and all(type(c) is int for c in codes),
+                        "installed_file_cli_missing")
+                require(row["file_audit"] == installations[0]["file_audit"],
+                        "installed_file_distribution_results_differ")
                 require(row["runtime"]["public_audit"] == runtime["public_audit"],
                         "installed_public_distribution_results_differ")
         results[label] = {"receipt_persisted": True, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -782,10 +781,10 @@ def installed_receipts(base, evidence, binding, archives, *, local=False):
 
 def emit_summary(evidence, summary):
     save(evidence / "summary.json", summary)
-    print("P5_SUMMARY " + json.dumps(summary, sort_keys=True), flush=True)
+    print("P6_SUMMARY " + json.dumps(summary, sort_keys=True), flush=True)
     if os.environ.get("GITHUB_STEP_SUMMARY") and summary.get("mode") != "local":
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
-            output.write("## Current Phase 5 verification\n\n```json\n" + json.dumps(summary, indent=2) + "\n```\n")
+            output.write("## Current Phase 6 verification\n\n```json\n" + json.dumps(summary, indent=2) + "\n```\n")
 
 
 def reconcile_preparation_commands(evidence, *, local=False):
@@ -805,7 +804,7 @@ def reconcile_preparation_commands(evidence, *, local=False):
 
 
 def evidence_report(base, evidence, *, local=False):
-    summary = {"scope": "Current Phase 5 verification", "mode": "local" if local else "hosted",
+    summary = {"scope": "Current Phase 6 verification", "mode": "local" if local else "hosted",
                "pass": False, "full_suite": False, "hosted_matrix_attestation": False}
     try:
         binding = current_binding(local=local)
@@ -858,7 +857,7 @@ def evidence_report(base, evidence, *, local=False):
             summary["groups"] = groups
             elapsed = json.loads((evidence / "pytest-exit.json").read_bytes(), object_pairs_hook=unique)["elapsed_seconds"]
             summary["suite_elapsed_seconds"] = elapsed
-            summary["suite_remaining_seconds"] = phase_guard.P5_SUITE_TIMEOUT - elapsed
+            summary["suite_remaining_seconds"] = phase_guard.P6_SUITE_TIMEOUT - elapsed
             summary["longest_group_seconds"] = max(g["junit_seconds"] for g in groups.values())
             summary.update(reconcile_suite(xml, collection["nodes"], successful_subtests))
             # Scaffold and W14 each retain the direct wheel, sdist and rebuilt
@@ -882,7 +881,7 @@ def stage_failure(evidence, stage, exc, *, local=False):
     save(evidence / (stage + "-failure.json"), failure)
     summary_path = evidence / "summary.json"
     summary = json.loads(summary_path.read_bytes()) if summary_path.exists() else {
-        "scope": "Current Phase 5 verification", "mode": "local" if local else "hosted"}
+        "scope": "Current Phase 6 verification", "mode": "local" if local else "hosted"}
     summary.update({"pass": False, "full_suite": False, "hosted_matrix_attestation": False, "failure": failure})
     emit_summary(evidence, summary)
 
@@ -935,21 +934,21 @@ class DriverEvidenceTests(unittest.TestCase):
     def test_actual_event_is_checked_against_repository_commit_context(self):
         event_file = self.workspace() / "event.json"
         event_file.write_bytes(b'{"actual":"event"}')
-        context = {"unit": "P5-W01", "activation_stage": 1, "head": "a" * 40,
+        context = {"unit": "P6-W01", "activation_stage": 1, "head": "a" * 40,
                    "base": "b" * 40, "event": "pull_request"}
         with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request",
                 "GITHUB_EVENT_PATH": str(event_file), "SIT_REVIEW_HEAD": context["head"],
-                "SIT_PHASE_UNIT": "P5-W12"}), \
+                "SIT_PHASE_UNIT": "P6-W10"}), \
                 mock.patch.object(phase_guard, "current_context", return_value=context) as resolve:
             self.assertEqual(configure_context(), context)
         resolve.assert_called_once_with("pull_request", event_file.read_bytes(), context["head"], root=ROOT)
 
     def test_local_binding_uses_verified_ancestry_without_hosted_attestation(self):
-        state = {"unit": "P5-W04", "activation_stage": 10, "head": "a" * 40,
+        state = {"unit": "P6-W04", "activation_stage": 10, "head": "a" * 40,
                  "base": "b" * 40, "clean": True}
         with mock.patch.object(phase_guard, "current_local_state", return_value=state) as resolve, \
                 mock.patch.object(subprocess, "check_output", return_value=state["head"] + "\n"), \
-                mock.patch.dict(os.environ, {"SIT_PHASE_UNIT": "P5-W01", "GITHUB_RUN_ID": "123"}):
+                mock.patch.dict(os.environ, {"SIT_PHASE_UNIT": "P6-W01", "GITHUB_RUN_ID": "123"}):
             binding = current_binding(local=True)
         resolve.assert_called_once_with(ROOT)
         self.assertEqual({key: binding[key] for key in state}, state)
@@ -958,7 +957,7 @@ class DriverEvidenceTests(unittest.TestCase):
         self.assertNotIn("run_id", binding)
 
     def test_owned_uncommitted_changes_cannot_become_a_full_local_candidate(self):
-        state = {"unit": "P5-W01", "activation_stage": 1, "head": "a" * 40,
+        state = {"unit": "P6-W01", "activation_stage": 1, "head": "a" * 40,
                  "base": "b" * 40, "clean": False}
         with mock.patch.object(phase_guard, "current_local_state", return_value=state), \
                 mock.patch.object(subprocess, "check_output", return_value=state["head"] + "\n"):
@@ -966,26 +965,26 @@ class DriverEvidenceTests(unittest.TestCase):
                 current_binding(local=True)
 
     def test_local_package_probe_keeps_activation_after_earlier_unit_repair(self):
-        state = {"unit": "P5-W04", "activation_stage": 10, "head": "a" * 40}
+        state = {"unit": "P6-W04", "activation_stage": 10, "head": "a" * 40}
         with mock.patch.object(phase_guard, "current_local_state", return_value=state):
             command = guard_command("check_scaffold_boundary", local=True)
         self.assertEqual(command[-3:], ["--modules-only", "--stage", "10"])
         self.assertNotIn("--unit", command)
 
     def test_hosted_guard_unit_comes_from_verified_context(self):
-        context = {"unit": "P5-W01", "activation_stage": 1}
+        context = {"unit": "P6-W01", "activation_stage": 1}
         with mock.patch(__name__ + ".configure_context", return_value=context), \
                 mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request",
                     "GITHUB_EVENT_PATH": "actual-event.json", "SIT_REVIEW_HEAD": "a" * 40,
-                    "SIT_PHASE_UNIT": "P5-W12"}):
+                    "SIT_PHASE_UNIT": "P6-W10"}):
             command = guard_command("check_scaffold_boundary")
-        self.assertEqual(command[command.index("--unit") + 1], "P5-W01")
+        self.assertEqual(command[command.index("--unit") + 1], "P6-W01")
 
     def test_installed_receipts_bind_current_unit_activation_and_both_refusals(self):
         # Retain this node identity and the accepted public bundle witnesses
-        # from the first P5 stage. File calls must still refuse without access.
+        # and require real file or platform-refusal evidence from P6-W01.
         evidence = self.workspace()
-        binding = {"head": "a" * 40, "unit": "P5-W01", "activation_stage": 1}
+        binding = {"head": "a" * 40, "unit": "P6-W01", "activation_stage": 1}
         modules = {}
         for path in sorted((ROOT / "src/source_integrity_toolkit").rglob("*.py")):
             name = path.relative_to(ROOT / "src").as_posix().removesuffix(".py").replace("/", ".").removesuffix(".__init__")
@@ -1017,8 +1016,14 @@ class DriverEvidenceTests(unittest.TestCase):
         w08 = {**shared, "runtime": {**runtime, "admitted_fixture_modes": 8, "rejected_empty_modes": 2}}
         w14 = {**shared, "runtime": {**runtime, "hero_modes": list(range(8)),
             "completed_finite_modes": list(range(2)), "invalid_modes": 2}}
+        file_source = ROOT / "tests/integration/test_file_installed_runtime.py"
+        w14["file_test_sha256"] = hashlib.sha256(file_source.read_bytes()).hexdigest()
+        file_result = ({"invalid": True, "result": "published", "collision": True, "cli": [0, 4],
+                        "json": "e" * 64, "markdown": "f" * 64} if sys.platform == "linux" else
+                       {"invalid": True, "result": "unsupported", "cli": [4]})
         w14["public_installations"] = [
-            {"mode": mode, "source_archive": distributions[index]["name"],
+            {"mode": mode, "file_audit": copy.deepcopy(file_result),
+             "source_archive": distributions[index]["name"],
              "source_archive_sha256": distributions[index]["sha256"], "runtime": copy.deepcopy(runtime)}
             for mode, index in (("direct_wheel", 1), ("sdist", 0), ("rebuilt_wheel", 2))]
         for field, paths in {
@@ -1038,7 +1043,8 @@ class DriverEvidenceTests(unittest.TestCase):
                     ("unit", "VC", "installed_receipt_current_context_mismatch"),
                     ("unit", "P3-W14", "installed_receipt_current_context_mismatch"),
                     ("unit", "P4-W10", "installed_receipt_current_context_mismatch"),
-                    ("unit", "P5-W02", "installed_receipt_current_context_mismatch"),
+                    ("unit", "P5-W01", "installed_receipt_current_context_mismatch"),
+                    ("unit", "P6-W02", "installed_receipt_current_context_mismatch"),
                     ("activation_stage", 10, "installed_receipt_current_context_mismatch"),
                     ("activation_stage", True, "installed_receipt_current_context_mismatch"),
                     ("head", "b" * 40, "installed_receipt_head_or_result"),
@@ -1075,6 +1081,10 @@ class DriverEvidenceTests(unittest.TestCase):
                         installed_receipts(evidence, evidence, binding, distributions)
                     save(evidence / (label + "-installed-runtime.json"), records[label])
         for mutation, reason in (
+                (lambda row: row.pop("file_test_sha256"), "installed_file_source_changed"),
+                (lambda row: row["public_installations"][1].pop("file_audit"), "installed_file_usage_missing"),
+                (lambda row: row["public_installations"][2]["file_audit"].pop("cli"), "installed_file_cli_missing"),
+                (lambda row: row["public_installations"][0]["file_audit"].update(cli=[False, 4]), "installed_file_cli_missing"),
                 (lambda row: row["public_installations"].pop(), "installed_public_distribution_modes_missing"),
                 (lambda row: row["public_installations"][1].update(source_archive_sha256="0" * 64), "installed_public_archive_mismatch"),
                 (lambda row: row["public_installations"][2]["runtime"]["public_audit"].update(processing_state="failed"), "installed_public_semantics_missing")):
@@ -1200,11 +1210,11 @@ class DriverEvidenceTests(unittest.TestCase):
     def test_wrong_head_attempt_or_matrix_cannot_reuse_stage_record(self):
         evidence = self.workspace()
         binding = {"head": "candidate", "run_attempt": "1", "matrix_python": "3.11",
-                   "unit": "P5-W01", "activation_stage": 1}
+                   "unit": "P6-W01", "activation_stage": 1}
         save(evidence / "binding.json", binding)
         save(evidence / "preflight.json", {"binding": binding, "ok": True})
         for field, value in (("head", "other"), ("run_attempt", "2"), ("matrix_python", "3.13"),
-                             ("unit", "P5-W02"), ("unit", "P4-W01"), ("activation_stage", 10)):
+                             ("unit", "P6-W02"), ("unit", "P4-W01"), ("activation_stage", 10)):
             with self.subTest(field=field):
                 with self.assertRaisesRegex(ValueError, "identity_mismatch"):
                     bound_record(evidence, "preflight.json", {**binding, field: value})
@@ -1450,23 +1460,23 @@ class DriverEvidenceTests(unittest.TestCase):
     def test_documentation_still_requires_readable_nonempty_records(self):
         root = self.workspace()
         # Historical records can still be readable while either current file is missing.
-        (root / "phase4").mkdir()
-        (root / "phase4/implementation_evidence.json").write_text('{"old":true}', encoding="utf-8")
-        (root / "PHASE_4_COMPLETION.md").write_text("Old review", encoding="utf-8")
+        (root / "phase5").mkdir()
+        (root / "phase5/implementation_evidence.json").write_text('{"old":true}', encoding="utf-8")
+        (root / "PHASE_5_COMPLETION.md").write_text("Old review", encoding="utf-8")
         with mock.patch(__name__ + ".ROOT", root):
             with self.assertRaises(FileNotFoundError):
                 validate_documentation()
-        (root / "phase5").mkdir()
-        (root / "PHASE_5_COMPLETION.md").write_text("Review record", encoding="utf-8")
+        (root / "phase6").mkdir()
+        (root / "PHASE_6_COMPLETION.md").write_text("Review record", encoding="utf-8")
         with mock.patch(__name__ + ".ROOT", root):
             for content in ("{", "{}", "[]", '{"a":1,"a":2}'):
                 with self.subTest(content=content):
-                    (root / "phase5/implementation_evidence.json").write_text(content, encoding="utf-8")
+                    (root / "phase6/implementation_evidence.json").write_text(content, encoding="utf-8")
                     with self.assertRaises(ValueError):
                         validate_documentation()
-            (root / "phase5/implementation_evidence.json").write_text('{"record":"readable"}', encoding="utf-8")
+            (root / "phase6/implementation_evidence.json").write_text('{"record":"readable"}', encoding="utf-8")
             validate_documentation()
-            (root / "PHASE_5_COMPLETION.md").write_text(" ", encoding="utf-8")
+            (root / "PHASE_6_COMPLETION.md").write_text(" ", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "^documentation_completion_must_be_nonempty_utf8$"):
                 validate_documentation()
 

@@ -1,0 +1,25 @@
+{
+  "phase": 6,
+  "records": [
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T07:18:37Z",
+      "commit": "42a7cfe8743afbc95795040384aa93c7a5573207",
+      "tree": "e4df5963c3d55aa679c1b2b501595eab1b055b4d",
+      "scope": "Accepted baseline and pre-commit controls only",
+      "evidence": [
+        "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51893227094",
+        "phase6/boundary_review.md"
+      ],
+      "checks": {
+        "git fsck --full --no-dangling": "pass",
+        "phase0_stored_files": 20,
+        "entry_modules_pinned": 48,
+        "linux_cpython_3_13_pip_check": "pass",
+        "approved_plan_sha256": "58121348020be92746c9d215f1743e67af136ea27778826b4f0616281412043c"
+      },
+      "failure": null,
+      "next": "Check W01 history and synthetic negatives; run full local and hosted checks on the pushed head."
+    }
+  ]
+}
