@@ -253,6 +253,34 @@
         "w02-coverage.xml": "2a1b084b036932e99c69f9f33bb919ae6ca19920d0a8080b34be47b663fcaabf",
         "baseline": "P6-W01-evidence-c785433.zip"
       }
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:21:07+00:00",
+      "commit": "6372b763cdadd754411747e59ef624c76b02089e",
+      "tree": "e626a8f1a4a353cf2a1d9e34127f327a57508af5",
+      "scope": "W02 original byte and oracle checkpoint. Direct meter replay with frozen product and limits.",
+      "checks": {
+        "linux_cpython_3_13_5": {
+          "calibration_pytest": 1,
+          "seconds": 25.76,
+          "observations_exit": 0,
+          "observations": 13,
+          "complete_controls": 4,
+          "complete_file_pairs": 1,
+          "natural_calls": 20,
+          "isolated_jobs": 7,
+          "isolated_job_stops": 6
+        },
+        "independent_oracles_rechecked": 12
+      },
+      "failure": "Pre-commit whitespace check found a trailing blank line in the oracle test; removed it and repeated the twelve checks before saving the oracle commit.",
+      "next": "Reconcile measurements, independent lower bounds and timing, record the W02 decision and verify the full candidate.",
+      "evidence": {
+        "w02-probe.xml": "3d3737aba6b11a581aa140bba0d6e3c58f2e9c21814df0c7ce8162e03a3af03f",
+        "w02-observations.jsonl": "cfe0324e8d8cb46eb379be34700c234ce18815e5fa0f7cd2637afef68e7f7a99",
+        "repeat": "w02-coverage-final.xml"
+      }
     }
   ]
 }
