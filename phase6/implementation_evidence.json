@@ -346,6 +346,46 @@
         "w03-security-01.xml": "b3c50fff61a9ff7e5045fac05da00ab141b506a845bb4380d8ee3d14c7b5941f"
       },
       "next": "Keep the two structural passes and pay for retaining the matched pairs only until each object visit returns. Compare equivalent work and replay the original stops."
+    },
+    {
+      "unit": "P6-W03",
+      "observed_utc": "2026-12-26T17:32:52+00:00",
+      "commit": "6c6bb34a7d2f3625944a6046c49f04b245bb85a9",
+      "tree": "23ee2cc7addfa3ed393d4f530ac37941078fd142",
+      "scope": "W03 N01 and N03 baseline checkpoint; direct comparison of a single P03 change against this commit.",
+      "checks": {
+        "linux_cpython_3_13_5": {
+          "targeted_passed": 138,
+          "seconds": 39.52
+        },
+        "matched_value_and_utf8_preparations": 8,
+        "plans_snapshots_job_contexts_and_binding_members_identical": true,
+        "net_admission_reduction": [
+          282916,
+          282916,
+          296158,
+          294574
+        ],
+        "replacement_cost_included": [
+          56476,
+          56476,
+          59088,
+          58776
+        ],
+        "planning_delta": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "failure": null,
+      "evidence": {
+        "w03-after.log": "7c1d04b852c2bd2a946a6ce1d3c622e6c249f9b7db321809ec3a3cccd4075f2f",
+        "w03-compared.json": "337c10596fa75acf11ec85821e9fe7dd03d8bb2ef658ee8a91fb33017a29ad35",
+        "w03-security-02.xml": "5b2a626f0f819b08ec7276f43f00141d68a2b4f31c52595d73d2197726774da7"
+      },
+      "next": "Compare both natural refusals, complete small controls, unreachable jobs and full-report pressure. Stop if no defensible path remains."
     }
   ]
 }
