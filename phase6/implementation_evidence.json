@@ -281,6 +281,37 @@
         "w02-observations.jsonl": "cfe0324e8d8cb46eb379be34700c234ce18815e5fa0f7cd2637afef68e7f7a99",
         "repeat": "w02-coverage-final.xml"
       }
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:26:01+00:00",
+      "commit": "f80e53213f8a10ded974c1dd86d538b67fb87f2e",
+      "tree": "77e9e608b1bcd27d572f7ad8331cecc018f1d83d",
+      "scope": "W02 replay at the meter checkpoint with all 48 product modules pinned. Reconcile W01 and calculate conditional structural minimum.",
+      "checks": {
+        "ordered_job_keys": 1118,
+        "matched_natural_ledgers": 16,
+        "independent_cli_refusals": 4,
+        "matched_isolated_jobs": 7,
+        "calibration_units": 3730634,
+        "small_file_units": 3742511,
+        "completed_originals": 0,
+        "minimum_global_units": [
+          1374291,
+          1374289,
+          1453605,
+          1525187
+        ],
+        "decision": "Restricted W03 prototype only. Full delivery cost and actual margins are unknown."
+      },
+      "failure": "Original M002 job refusal then global refusal in interrupted assembly as expected. External preflight helper initially indexed an integer module count; corrected the external assertion and verified all 48.",
+      "evidence": {
+        "w02-observations-check.json": "26ba3879243cd9bc85505bd03f6430f6fae23cd88c75452e30ea0013beb524ed",
+        "phase6/h7_costs.json": "ee10d94403b13061faca2b2d69fd5386c0119ae785e9bcdfd492210f5e200123",
+        "decision": "phase6/boundary_review.md",
+        "replay": "w02-cost-model.py CHECKOUT -check"
+      },
+      "next": "Verify the full W02 candidate locally and on four hosted profiles. Preserve linked external receipts. Reassess measured W03 savings before considering W04."
     }
   ]
 }
