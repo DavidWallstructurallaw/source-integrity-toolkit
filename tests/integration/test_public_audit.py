@@ -547,3 +547,75 @@ def test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause(ca
     receipt = _observe_original_hero(case, monkeypatch)
     assert receipt['case'] == case and receipt['input_unchanged']
     assert receipt['public_delivery'] == 'AuditAbort'
+    # W02 baseline: a timeout cannot stand in for either work refusal.
+    assert receipt['jobs'] == ['SIT-M001', 'SIT-M002']
+    assert (receipt['first_kind'], receipt['first_limit']) == ('job', 'WU9-L11')
+    first, final = receipt['refusals']
+    assert first['job_used'] == 1_000_000 and first['requested'] > 0
+    assert final['requested'] > 10_000_000 - final['used']
+    assert first['elapsed_ns'] <= final['elapsed_ns'] <= 60_000_000_000
+
+
+def test_p6_job_and_finalization_refusals_keep_first_cause(monkeypatch, record_testsuite_property):
+    """Force both limits on a small non-H7 input through the real ledger."""
+    from source_integrity_toolkit.contracts.execution import _AnalysisAborted
+
+    execute, assemble = boundary._execute_job, boundary._assemble_analysis
+    jobs, stops = [], []
+
+    def exhaust_job(prepared, spec, ledger, port):
+        jobs.append(spec.family)
+        assert port._owner.input_state == 'accepted'
+        if spec.family == 'SIT-M001':
+            return execute(prepared, spec, ledger, port)
+        assert spec.family == 'SIT-M002' and port._committed is None
+        port.charge(1_000_000 - port.used)
+        owner = port._owner
+        assert port.used == 1_000_000 and owner.remaining > 1
+        used = owner.used
+        try:
+            port.charge(1)
+        except _AnalysisAborted as cause:
+            assert owner.used == used and port.used == 1_000_000
+            stops.append((owner, cause, used))
+            raise
+        pytest.fail('the next unit must exceed the job limit')
+
+    def exhaust_assembly(prepared, plan, outcomes, results, findings, witnesses, port, execution_state):
+        owner, first, used = stops[0]
+        assert port._owner is owner and owner._phase == 'finalization'
+        assert owner._cause is first and owner.used > used
+        assert execution_state == 'interrupted'
+        assert [row.execution_state for row in outcomes] == (
+            ['completed', 'interrupted'] + ['not_performed'] * (len(plan.jobs) - 2))
+        assert [row for row in results if row.ref.diagnostic_id == 'SIT-M001']
+        assert all(row.execution_state == 'completed' if row.ref.diagnostic_id == 'SIT-M001'
+                   else row.result_state == 'not_evaluated' and row.value is None for row in results)
+        port.charge(owner.remaining)
+        assert owner.remaining == 0
+        try:
+            return assemble(prepared, plan, outcomes, results, findings, witnesses, port,
+                            execution_state=execution_state)
+        except _AnalysisAborted as cause:
+            stops.append((owner, cause, owner.used))
+            raise
+
+    monkeypatch.setattr(boundary, '_execute_job', exhaust_job)
+    monkeypatch.setattr(boundary, '_assemble_analysis', exhaust_assembly)
+    source = _minimal_value()
+    before = copy.deepcopy(source)
+    with pytest.raises(AuditAbort) as caught:
+        audit_bundle(source)
+    assert source == before and jobs == ['SIT-M001', 'SIT-M002']
+    (owner, first, used), (later, final, total) = stops
+    assert owner is later and owner._cause is first is final
+    assert owner._stop_kind == 'job' and first.limit_id == 'WU9-L11'
+    assert total == owner.used == 10_000_000 and owner._last - owner._start <= 60_000_000_000
+    assert owner._phase == 'stopped' and owner._emergency_taken and owner._finalization_blocked
+    assert owner._json_output_bytes == owner._markdown_output_bytes == 0
+    error = caught.value
+    assert (error.input_validation_state, error.processing_state, error.reason_code,
+            error.publication_state) == ('accepted', 'interrupted', 'resource_limit_reached', 'not_published')
+    record_testsuite_property('P6-forced-work', json.dumps({
+        'controlled': True, 'first_job_used': 1_000_000, 'first_total': used,
+        'final_total': total, 'first_cause_preserved': True}))

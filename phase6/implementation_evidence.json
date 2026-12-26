@@ -204,6 +204,31 @@
         "direct": "w02-stops.xml"
       },
       "next": "Complete the W02 observational driver, forced controls, reference index and cost model before official verification."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:19:55+00:00",
+      "commit": "af7e955d4ed1ca5e53590b655d66f238a9f798c1",
+      "tree": "c5fd6284ee7cfa1eb49c2b88886ba853fa6c150c",
+      "scope": "W02 natural stops and installed receipt assertions; targeted controls before checkpoint.",
+      "checks": {
+        "linux_cpython_3_13_5": {
+          "passed": 10,
+          "seconds": 113.56,
+          "original_memory_and_file": 8,
+          "forced": 2,
+          "controlled_first_total": 1074717,
+          "controlled_second_total": 10000000,
+          "independent_cli_input_bytes": 16777217,
+          "exit": 3,
+          "published": false
+        }
+      },
+      "failure": null,
+      "next": "Save independent expectation checks and the coverage index. Official verification requires the complete W02 file set.",
+      "evidence": {
+        "w02-controls.xml": "2e4d66903405cbba9d59eedaaf876883307294828724ceb716f59d0c5cd4a5bb"
+      }
     }
   ]
 }
