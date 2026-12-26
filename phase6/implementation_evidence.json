@@ -20,6 +20,49 @@
       },
       "failure": null,
       "next": "Check W01 history and synthetic negatives; run full local and hosted checks on the pushed head."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T07:28:39+00:00",
+      "commit": "a51d3a5b9b27584561c231f4cfa4fe501c0afd0d",
+      "tree": "32a5f0392778b39ec7fdb76c1df868f0d61a061f",
+      "scope": "First checkpoint and focused repair; full results pending on a new head",
+      "checks": {
+        "local_tree_equivalent_commit": "eb1350aa027468d466617ebbdafd359ca8d5eec2",
+        "initial_five_files": {
+          "passed": 378,
+          "failed": 3,
+          "successful_subtest_events": 165,
+          "seconds": 534.05
+        },
+        "reproduction_on_pushed_head": {
+          "passed": 7,
+          "failed": 3
+        },
+        "precommit_repair": {
+          "passed": 25,
+          "failed": 0,
+          "seconds": 88.98,
+          "V02_sha256": "f2a2a0c6cc7965088239f77661425423169b1c2d988107303a53e80acd5fdf63"
+        },
+        "collection_on_pushed_head": {
+          "test_files": 100,
+          "tests": 10938,
+          "delta_from_51893227094": 24
+        }
+      },
+      "failure": "Two dependency negatives still rejected accepted runtime file edges. The pre-anchor side also created D05, conflicting before the guard could inspect its ancestry.",
+      "repair": "Exercise forbidden publication and output-directory imports in analysis, retain positive runtime controls, and isolate an empty commit with an unanchored parent.",
+      "evidence": {
+        "local_junit_sha256": {
+          "p6w01-targeted-01.xml": "146801f8f9eddc3e235ee31f4e929fc291fca0a953668ccdc5135552d902dabb",
+          "p6w01-targeted-02.xml": "1a2a91843c371a507bb4f5e86798a813ab4d25e9a6fc58a13544517178d2e684",
+          "p6w01-targeted-03.xml": "7064df97cfde2149493d2d1e7125036e71ace6867ec395666119d801cc4a4b79"
+        },
+        "superseded_local": "sit-p6-local-001",
+        "superseded_hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51914724533/attempts/1"
+      },
+      "next": "Reconcile the exact repaired head locally and across all four hosted profiles. Superseded runs do not count toward acceptance."
     }
   ]
 }

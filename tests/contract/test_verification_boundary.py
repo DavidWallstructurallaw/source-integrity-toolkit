@@ -703,8 +703,8 @@ def test_current_checkout_rejects_out_of_scope_states(repo, case, reason):
     ("graph/cycles.py", b"async def f():\n    pass\n", "async_execution_not_selected"),
     ("graph/cycles.py", b'VALUE = "tests/golden/answer"\n', "runtime_catalog_or_oracle_reference"),
     ("contracts/results.py", b"from source_integrity_toolkit.runtime import boundary\n", "layer_violation"),
-    ("runtime/boundary.py", b"from source_integrity_toolkit.io import publication\n", "forbidden_dependency"),
-    ("runtime/boundary.py", b"from ..io import output_directory\n", "forbidden_dependency"),
+    ("analysis/origins.py", b"from source_integrity_toolkit.io import publication\n", "forbidden_dependency"),
+    ("analysis/origins.py", b"from ..io import output_directory\n", "forbidden_dependency"),
     ("runtime/boundary.py", b"from ..io import platform_windows\n", "forbidden_dependency"),
     ("graph/cycles.py", b"from ..... import x\n", "relative_import_escape"),
     ("graph/cycles.py", b"from typing import *\n", "wildcard_import"),
@@ -736,10 +736,11 @@ def test_reporting_composition_activation_does_not_grant_lower_layers_authority(
             'contracts/report.py', 'from ..runtime import boundary\n', stage=stage)
         assert 'layer_violation' in guard.current_layer_issues(
             'analysis/origins.py', 'from ..io import platform_windows\n', stage=stage)
-        linux = 'def _capture():\n    from ..io import platform_linux\n'
-        assert guard.current_live_issues('runtime/boundary.py', linux, stage=stage) == []
+        for adapter in ('platform_linux', 'output_directory', 'publication'):
+            payload = f'def _capture():\n    from ..io import {adapter}\n'
+            assert guard.current_live_issues('runtime/boundary.py', payload, stage=stage) == []
         assert 'forbidden_dependency' in guard.current_live_issues(
-            'runtime/boundary.py', linux.replace("platform_linux", "platform_windows"), stage=stage)
+            'runtime/boundary.py', 'from ..io import platform_windows\n', stage=stage)
 
 
 LINUX_BIND = "def _bind():\n    import ctypes\n    libc = ctypes.CDLL(None, use_errno=True)\n    libc.renameat2.restype = ctypes.c_int\n"
@@ -1102,8 +1103,15 @@ def test_current_history_validates_anchor_parents_and_side_branches(repo, case):
             guard.current_history(repo, PARENTS[0], main)
         return
     git(repo, "checkout", "--quiet", "-b", "side", PARENTS[0] if case == "pre_anchor_side" else ENTRY)
-    edit(repo, PRODUCT if case == "forbidden_side" else "phase6/implementation_evidence.json")
-    side = commit(repo)
+    if case == "pre_anchor_side":
+        # Isolate the unanchored parent. Adding the new evidence file on
+        # both sides would stop Git before the verifier saw the merge.
+        git(repo, "commit", "--quiet", "--allow-empty", "-m",
+            "Synthetic pre-anchor side\n\nSIT-Phase-Unit: P6-W01")
+        side = git(repo, "rev-parse", "HEAD").decode().strip()
+    else:
+        edit(repo, PRODUCT if case == "forbidden_side" else "phase6/implementation_evidence.json")
+        side = commit(repo)
     if case == "forbidden_side":
         git(repo, "checkout", ENTRY, "--", PRODUCT); commit(repo)
     git(repo, "checkout", "--quiet", "mainline")
