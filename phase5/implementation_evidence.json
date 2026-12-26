@@ -1,0 +1,651 @@
+{
+  "format": "sit-phase5-evidence/1",
+  "scope": "Development checkpoints only. This record never grants approval, enables product effects, selects tests or supplies oracles.",
+  "accepted": {
+    "main": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+    "parents": [
+      "fdad8c3449d2d223420c5d52bb9b4c1e863a9e3c",
+      "30647e1942fed19841347b24ad695dd1e328c09c"
+    ],
+    "tree": "36aee9484cc6ed36e64a53f2616d01c2cb5b1173",
+    "files": 237,
+    "product_modules": 48,
+    "baseline_test_files": 88,
+    "pr": 36,
+    "reviewed_runs": [
+      {
+        "url": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51682705566",
+        "scope": "main push",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "analytical core (windows-2025, Python 3.11)",
+            "id": 159761770697,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:57Z",
+            "completed": "2026-12-24T23:23:57Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.13)",
+            "id": 159761771192,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:57Z",
+            "completed": "2026-12-24T23:24:28Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.13)",
+            "id": 159761771202,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:56Z",
+            "completed": "2026-12-24T23:15:08Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.11)",
+            "id": 159761771490,
+            "conclusion": "success",
+            "sha": "6a7241a27047edd74e66efaaba36c9d2f5d08388",
+            "started": "2026-12-24T23:00:56Z",
+            "completed": "2026-12-24T23:14:20Z"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51682654151",
+        "scope": "additional pull request verification",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.13)",
+            "id": 159761614452,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:16:46Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.11)",
+            "id": 159761614884,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:23:25Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.11)",
+            "id": 159761614895,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:24:05Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.13)",
+            "id": 159761615057,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T23:00:36Z",
+            "completed": "2026-12-24T23:30:15Z"
+          }
+        ]
+      },
+      {
+        "url": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51677057657",
+        "scope": "accepted candidate",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.11)",
+            "id": 159743084406,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:32Z",
+            "completed": "2026-12-24T22:34:05Z"
+          },
+          {
+            "name": "analytical core (ubuntu-24.04, Python 3.13)",
+            "id": 159743084688,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:32Z",
+            "completed": "2026-12-24T22:34:37Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.13)",
+            "id": 159743084816,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:32Z",
+            "completed": "2026-12-24T22:47:19Z"
+          },
+          {
+            "name": "analytical core (windows-2025, Python 3.11)",
+            "id": 159743084964,
+            "conclusion": "success",
+            "sha": "30647e1942fed19841347b24ad695dd1e328c09c",
+            "started": "2026-12-24T22:18:34Z",
+            "completed": "2026-12-24T22:49:17Z"
+          }
+        ]
+      }
+    ]
+  },
+  "checkpoints": [
+    {
+      "unit": "P5-W01",
+      "date_pacific": "2026-12-24",
+      "approval": "Project owner approved the exact plan and started W01. The original draft and its time-bounded observations are preserved.",
+      "plan_sha256": "f931d4c0b39fc9dec3b26a82d24f92bf5f1b9a912d024afd9f96f4a8b46fb66c",
+      "authority": "No product edits; no authorization for W02, merge or release.",
+      "preflight": {
+        "source": "Independent worktree of the verified merge. All 34 commits after the available W08 local snapshot and missing trees/blobs checked by object identity. git fsck --strict --no-dangling --no-reflogs HEAD passed.",
+        "tools": "CPython 3.12.16; frozen requirements installed; see boundary_review.md",
+        "module_probe": {
+          "checked": 48,
+          "byte_pinned": 48,
+          "active": 36,
+          "unchanged_slots": 12,
+          "issues": []
+        },
+        "focused": [
+          "49 CI contract nodes, 152 successful subtests",
+          "27 verification boundary nodes: native bindings, declaration, staged effects and routing",
+          "T01: initial unconfigured import did not collect, retried with src on PYTHONPATH; 6 scoped checks passed."
+        ],
+        "obligations": "Pending only. Five groups: 20 + 60 + 16 + 52 + 80 = 228; registry 92. See file_contract_coverage.json."
+      },
+      "status": "Awaiting the actual committed-head local and four hosted results. Record external run identities separately to avoid self-reference."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-24",
+      "checkpoint": "Host prerequisites only",
+      "status": "blocked_pending_windows_11_target",
+      "prior_checkpoint": {
+        "unit": "P5-W01",
+        "commit": "57dccdb028312e80c9ef52c2093dcdc27952ec7b",
+        "tree": "49478176054157639804d73f5d3a255feedd4c5b",
+        "evidence": "P5-W01-57dccdb-evidence.zip",
+        "sha256": "feefa7aa5a3556656594bccaf1f30194406f922153d5f1a19dea3cc3e9a86f30",
+        "workflow": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51729214669",
+        "attempt": 1,
+        "result": "Local and 4/4 hosted passed; 10529 tests and 572 successful subtest events per environment. W01 only."
+      },
+      "scope": ["D02", "D05"],
+      "host_preflight": {
+        "time_utc": "2026-12-25T06:21:14Z",
+        "linux": "x86_64, Linux 6.18.64, glibc 2.41, CPython 3.13.5, local tmpfs. Independent empty-directory probe passed outside the checkout.",
+        "observations": "Rejected workspace ancestor mode 0777. Private 0700 root, same-parent rename success, EEXIST preserved both identities, 8 checked closes, no test directory left.",
+        "receipt": "linux-host.json",
+        "sha256": "86a7b3519080d69447438f0470af4fc6ee7f7a31b6c7927c8238c29f0e4821dc",
+        "windows": "No confirmed Windows 11 x64 local NTFS target, controlled root or evidence return path. Server cannot substitute.",
+        "review": "phase5/boundary_review.md"
+      },
+      "remaining": "Confirm workstation, run P08/P09 and N01/N04 work on the same candidate, review both native receipts and negative controls. No W02 acceptance or W03 start."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Linux binding and controlled native probe",
+      "previous": "2a145503773db7dd8c8f5d1a7e319dd5d7a2a96c",
+      "scope": [
+        "P08",
+        "N01",
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "host": "Linux 6.18.64 x86_64, CPython 3.13.5, glibc 2.41, tmpfs",
+      "verification": [
+        "48-module stage 2 inspection passed; N01 + N04: 8 passed (w02.xml).",
+        "Private mode 0700, relative opens, rename, EEXIST preserved both identities, 9 verified closes and root removed.",
+        "Current workflow accepted; adding windows-11-arm in memory denied by current_workflow_matrix."
+      ],
+      "status": "Owner-approved split. Continue W03/W04 only. Windows 11 x64 / local NTFS unverified. W02 remains open until both target receipts on one candidate. No publication."
+    },
+    {
+      "unit": "P5-W03",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Private call, path, budget and stop contracts",
+      "previous": "19884cee84547e59601f6b3fcdfc9938f59298ab",
+      "scope": [
+        "P01",
+        "P03",
+        "P04",
+        "P05",
+        "T01",
+        "N02",
+        "N03",
+        "N05",
+        "N13",
+        "N14",
+        "D05"
+      ],
+      "verification": [
+        "CPython 3.13.5: 15 focused checks passed (w03.xml). 48 T01 transport/stop checks passed (w03-transport.xml, overlapping selection). 48-module stage 3 inspection passed.",
+        "Validated both syntaxes before platform routing, hostile protocols, zero path probes, global and size equality, monotonic time, fixed cancellation and publication facts. File API still refuses."
+      ],
+      "status": "Linux development under the owner-approved W02 split. Windows 11 target outstanding. Hosted run 51836924625 is for the previous checkpoint only."
+    },
+    {
+      "unit": "P5-W04",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Private Linux regular-file capture",
+      "previous": "8cec98a0c9f6ae6172cae6f316f95228e9570402",
+      "scope": [
+        "P05",
+        "P08",
+        "N01",
+        "N03",
+        "N04",
+        "N07",
+        "N14",
+        "D05"
+      ],
+      "host": "Linux 6.18.64 x86_64, CPython 3.13.5, glibc 2.41, private 0700 directory on tmpfs",
+      "verification": [
+        "Initial socket fixture failed with EPERM during AF_UNIX construction (w04-socket-setup-failed.xml). Replaced the fixture with a real filesystem socket inode, no listener. Focused retry passed.",
+        "N01/N03/N04/N07: 15 passed (w04.xml); 48-module stage 4 inspection passed.",
+        "0, 1, 255, 256, 257 (short reads), 16777215, 16777216 and 16777217 bytes. Last case stopped before any data read. Links, FIFO, directory, socket, synthetic device type and writable ancestor never reached data open.",
+        "Observed replacements and mutations rejected. 30 operation sites x failure, cancellation and deadline: 90 injections, same source bytes, no residual output and every acquired fd closed. Close errors injected after actual release."
+      ],
+      "status": "Linux development only. File API and CLI audit remain closed. Native Windows 11 x64 NTFS, matching-candidate W02 evidence and W05 are pending. No final platform acceptance."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Fixed Windows ABI declarations and independent workstation gate",
+      "previous": "348f4c55f487e9e6efc850128a19b3a7b14631eb",
+      "scope": [
+        "P09",
+        "N01",
+        "D02",
+        "D05"
+      ],
+      "prior_hosted": {
+        "run": 51838122227,
+        "attempt": 1,
+        "head": "348f4c55f487e9e6efc850128a19b3a7b14631eb",
+        "status": "4/4 successful, 10552 tests plus 572 successful subtest events each; verified four artifact digests, XML identities/order, six inventories and installation receipts per job.",
+        "columns": "OS, CPython, contract seconds, other seconds, suite elapsed seconds, remaining seconds (rounded)",
+        "jobs": [
+          [
+            "ubuntu-24.04",
+            "3.11",
+            1049.387,
+            1260.979,
+            1261.402,
+            1138.598
+          ],
+          [
+            "ubuntu-24.04",
+            "3.13",
+            614.465,
+            739.959,
+            740.294,
+            1659.706
+          ],
+          [
+            "windows-2025",
+            "3.11",
+            1538.966,
+            1553.386,
+            1553.937,
+            846.063
+          ],
+          [
+            "windows-2025",
+            "3.13",
+            1502.767,
+            1543.083,
+            1543.767,
+            856.233
+          ]
+        ],
+        "native": "Both Ubuntu jobs on ext4: rename, EEXIST and 90 fault injections each. Both Server jobs rejected Linux profile. No workstation receipt."
+      },
+      "verification": "CPython 3.13.5 Linux x86_64: N01 and existing no-native-loading tests, 14 passed (win-binding.xml); W04 activation guard: 48 modules passed.",
+      "status": "Pending controlled Windows transaction and matching Linux receipt. These checks do not qualify Windows 11."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Windows test-only handle transaction and machine-readable native receipt",
+      "previous": "f6fd43fbbca111103bcc9692e6a6ffc29a4333c6",
+      "scope": [
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "verification": "CPython 3.13.5 Linux x86_64: N01 + N04 15 passed (win-probe.xml), Linux native transaction passed, Windows platform refused; 48-module guard passed.",
+      "status": "Require P5-W02-windows workstation-native with qualified=true and Linux native result on the exact same SHA. Server component observation never substitutes. W05 held."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Bound test disposal to confirmed FILE_CREATED handles",
+      "previous": "e6966eec16315a50d849479680ef23d917ae3fec",
+      "scope": [
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "reason": "Source review found an oversized four-byte backing value for the one-byte FILE_DISPOSITION_INFO flag. No assertion of a kernel failure. Track newly created handles separately and refuse unowned cleanup before any syscall.",
+      "verification": "16 N01/N04 nodes passed locally on Linux (disposition.xml), including the unowned handle negative control. 48 modules passed. Earlier candidate run 51843298306 is separate.",
+      "status": "Awaiting Windows native evidence. Workstation and cloud qualification remain external gates."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Retain Windows first failure and isolate error 87 with independent controls",
+      "previous": "3a38ea531228aef6acab1b40275eca66326d470d",
+      "scope": [
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "prior_attempt": {
+        "head": "e6966eec16315a50d849479680ef23d917ae3fec",
+        "run": 51843298306,
+        "attempt": 1,
+        "linux": "Both Ubuntu jobs passed 10558 tests and 572 subtest events, including ext4 no-replace and collision identity checks.",
+        "windows": "Both windows-2025 jobs: 10557 passed, 1 failure in test_windows_native_profile, 572 subtest events. NtCreateFile, local NTFS checks, owner and DACL checks, child close and relative reopens succeeded. First rename error 87. Collision not reached.",
+        "verified_zips": [
+          [
+            17872361235,
+            "sha256:6d8c3f4f6ae5a5aeaa178416571824b7a6cd9fa49f77270d4b26616323ac0085"
+          ],
+          [
+            17872175165,
+            "sha256:350aa666c43a0f865d57bbfdf5d03df8335680cfe1b7028f333bd793d1446456"
+          ],
+          [
+            17872020961,
+            "sha256:6f32141e35fda0b8aa33512013541b23c6faa97990972ccecf1d4a522fa0d0f9"
+          ],
+          [
+            17871653657,
+            "sha256:26da686481b4ee819f48e12283c34a8f2e571b76eaa7b71fad3d6da17837a5ae"
+          ]
+        ]
+      },
+      "verification": "18 N01/N04 focused nodes passed locally on Linux, including actual Linux operations and Windows refusals. New evidence required from Windows.",
+      "status": "No qualification by either control. W02 Windows open; W05 held."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Owner elected Linux-only file support under §8. Close W02 for Linux; retire native Windows experiments.",
+      "previous": "6432b73929ddd031fffd959584fee63ad6329f63",
+      "scope": [
+        "P09",
+        "N01",
+        "N04",
+        "D02",
+        "D05"
+      ],
+      "prior_attempt": {
+        "head": "6432b73929ddd031fffd959584fee63ad6329f63",
+        "run": 51846834700,
+        "attempt": 1,
+        "linux": "Both Ubuntu profiles: 10561 passed plus 572 subtests. glibc 2.39, x86_64, protected ext4, rename, EEXIST, identities, close and cleanup.",
+        "windows": "Both Server profiles: 10560 passed, 572 subtests, test_windows_native_profile failed. Primary and two controls returned 87. No collision evidence.",
+        "verified_zips": [
+          [
+            "phase3-windows-2025-py3.11-51846834700-1",
+            17873950002,
+            "sha256:ac856caa4b3a36ef1e18c584613e2b412f5688082c7ea277835c22bdd8aaf23a"
+          ],
+          [
+            "phase3-windows-2025-py3.13-51846834700-1",
+            17873725925,
+            "sha256:6dfd578c296e7c51ee1a414eb224b21263e650434c320e6631dfcc684f361367"
+          ],
+          [
+            "phase3-ubuntu-24.04-py3.13-51846834700-1",
+            17873505003,
+            "sha256:a4a5ed51769c44feac6ae850bffd6537ca310bf1435bb4448ac02ce6164b2e74"
+          ],
+          [
+            "phase3-ubuntu-24.04-py3.11-51846834700-1",
+            17873260717,
+            "sha256:f27355cb2718641827e94d5b6de7295989d50ab64936c5440bd6e25fe00ecb85"
+          ]
+        ]
+      },
+      "verification": "25 focused checks passed on Linux 3.13.5 (scope-linux.xml). Module guard initially flagged a reference to the review in the P09 docstring. Removed that reference, 48 modules passed.",
+      "status": "Linux W02 satisfied; retain W03 and W04. W05 now verifies refusal only. No scheduled native Windows work."
+    },
+    {
+      "unit": "P5-W05",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Refuse unsupported hosts and drive paths before file or native access",
+      "previous": "a79568deb1281b9bc34b433e2ae6a8fd2f2a5d1e",
+      "scope": [
+        "P05",
+        "N07",
+        "D05"
+      ],
+      "verification": "26 tests passed locally on Linux 3.13.5 including real transactions, drive syntax and no-effect controls (denial.xml); 48 modules passed.",
+      "status": "W05 refusal checkpoint under the Linux-only amendment. Public file API and CLI still closed."
+    },
+    {
+      "unit": "P5-W06",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Render verified Linux file bytes with one audit ledger and optional raw digest",
+      "previous": "0c95544b9436e9c8e2b0e9817c0e45dae1f1f591",
+      "scope": [
+        "P05",
+        "P06",
+        "P07",
+        "N08",
+        "D05"
+      ],
+      "verification": "51 passed on Linux CPython 3.13.5 (file-report.xml), including actual finite dossier, memory regression, independent JSON/Markdown and schema checks, whitespace-sensitive digest, rejected UTF-8, duplicate keys, depth and retained IDs; 48 modules passed.",
+      "status": "Private file reports only; staging and publication still gated."
+    },
+    {
+      "unit": "P5-W07",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Stage and verify both private report files beneath the retained Linux parent",
+      "previous": "bed7dc5c237d50d7b81188def9a332a33d785fc3",
+      "scope": [
+        "P03",
+        "P08",
+        "P10",
+        "N06",
+        "D05"
+      ],
+      "verification": "34 passed (stage.xml), 11 staging tests including added mode/umask cases passed (stage-permissions.xml) on Linux 3.13.5. Tested short and zero writes, second-child/flush/close failures, capped collisions, unexpected children and symlink replacement. 48 modules passed.",
+      "status": "No public operation or rename yet. Unconfirmed ownership permits private residue only."
+    },
+    {
+      "unit": "P5-W08",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Commit one verified Linux report directory without replacement",
+      "previous": "96c180543c4a4784f631c3420f28119cc56ee90d",
+      "scope": [
+        "P05",
+        "P08",
+        "P11",
+        "N06",
+        "D05"
+      ],
+      "verification": "46 passed locally (commit.xml), 48 modules passed. Two synchronized publishers used real renameat2. Only one won; both disk representations matched it. Verified alias, empty target at preflight and during race, cancellation, lost reply and post-commit error transports.",
+      "status": "Private Linux delivery operational. No public exposure before W09."
+    },
+    {
+      "unit": "P5-W09",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Expose audit_file and verify sealed outcomes in three offline installations",
+      "previous": "d3ad5467149d413a4640930d395c78a4260a5a05",
+      "scope": [
+        "P02",
+        "P12",
+        "P13",
+        "V03",
+        "V04",
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10",
+        "T11",
+        "N02",
+        "N08",
+        "N09",
+        "D04",
+        "D05"
+      ],
+      "verification": "127 API/guard/transport nodes (public.xml), 2 receipt controls plus 50 subtests (install9.xml); Linux CPython 3.12.16 development check in three isolated installs produced identical JSON and Markdown, verified digest, rejected invalid options and target conflict (install9smoke.log); 48 module guard passed.",
+      "status": "Public Python preview. Development smokes do not replace final Linux 3.11/3.13 or hosted proof."
+    },
+    {
+      "unit": "P5-W10",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Enable sit audit on Linux with constant exit messages and offline CLI witnesses",
+      "previous": "8b9ed6e7ef71541dc0eb67f5adbe01c81a8029e5",
+      "scope": [
+        "P14",
+        "V03",
+        "T03",
+        "T04",
+        "T10",
+        "T12",
+        "N09",
+        "N10",
+        "N13",
+        "D04",
+        "D05"
+      ],
+      "verification": "28 CLI and guard tests passed locally (cli.xml). Three clean installations matched Python and CLI bytes, normal 0 and target conflict 4 (install10smoke.log). Real processes exercised 0/2/3/4/64, injected cancellation 130, plus terminal fault. 48 modules passed.",
+      "status": "Linux Python and CLI preview functional. W11 and W12 still require separate evidence."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B1 (20/228)",
+      "previous": "72dc38d60dca850cdab3bd641f7f982050c050f0",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "sample": "bench11.log: minimal, rejected, long whitespace, negative control; API and CLI 0/2/2/0, 47,372 KiB peak RSS each side; largest pair across both entries 1,142,566 bytes; negative sample 2.834s API, 3.781s CLI. Three clean installations already exercised at W10. Preserve 2400s combined budget.",
+      "verification": "Linux CPython 3.13.5: 20 passed in 38.059s (b1.xml); 5 named inputs, 5 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "20/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B2 (80/228)",
+      "previous": "be468664623cccea57f36bae3ef63c286417dadc",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "verification": "Linux CPython 3.13.5: 60 passed in 145.661s (b2.xml); 11 named inputs, 11 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "80/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B3 (96/228)",
+      "previous": "f27f107e728b9b263e16f98129fc8e143423af9f",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "verification": "Linux CPython 3.13.5: 16 passed in 96.130s (b3.xml); 8 named inputs, 8 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "96/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B4 (148/228)",
+      "previous": "1cf5d7633ed097ba59945ad9248a9c4795d4083f",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "verification": "Linux CPython 3.13.5: 52 passed in 264.883s (b4.xml); 24 named inputs, 24 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "148/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Verify Linux file and CLI obligations B5 (228/228)",
+      "previous": "2002932c917907486084bf4fef7b0f23ab751ad3",
+      "scope": [
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "verification": "Linux CPython 3.13.5: 80 passed in 280.352s (b5.xml); 23 named inputs, 23 distinct API and CLI pairs. Independent field checks after exact encoding and disk parity. No failures or skips.",
+      "status": "228/228 Linux development observations, not final candidate credit."
+    },
+    {
+      "unit": "P5-W02",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Restore the runtime owner annotation on the unsupported platform slot",
+      "previous": "464a58c690ed2a267003ec5ddc584bf73d7de6bd",
+      "scope": [
+        "P09",
+        "D05"
+      ],
+      "verification": "Hosted run 51852880192 at 72dc38d: six module checks failed after W02 removed the owner prefix. All 48 catalog entries and 19 owners now match by literal inspection. Local uncommitted probe owners.xml blocked on current_unit_path_not_allowed under W11; rerun on committed repairs.",
+      "status": "Only the P09 docstring changed. The Windows file operation remains unavailable. A separate W09 constructor compatibility failure remains."
+    },
+    {
+      "unit": "P5-W09",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Preserve the original sealed report constructor diagnostic",
+      "previous": "03bd1b8e5b6541e6b9ff24a2a284e994c979a3e7",
+      "scope": [
+        "P02",
+        "T11",
+        "D05"
+      ],
+      "verification": "Run 51852880192: test_two_encoders_share_one_ledger_and_keep_distinct_byte_counts correctly required the frozen diagnostic. Restore P02 byte-for-byte to the accepted baseline and the original anchored T11 assertion. That encoder test and test_public_direct_report_construction_cannot_fabricate_an_audit both pass (2/2).",
+      "status": "Defer the cosmetic message update: direct construction still mentions audit_bundle only. audit_file returns the sealed document via AuditReportSummary. Neither frozen tests nor quotas changed."
+    },
+    {
+      "unit": "P5-W11",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Reconcile the Linux registry, denied routes and four original file outcomes",
+      "previous": "8dabb77f20af449ca418f3968dc360d7b3e5e7b4",
+      "scope": [
+        "N11",
+        "N12",
+        "D03",
+        "D05"
+      ],
+      "registry_entry": "Separate clean test tree for registry development; no shared fixture state with batches. Original and finite checks to run again on the actual candidate.",
+      "verification": "Development: 94 passed (92 registry dispositions, two route cases; registry.xml, 491.846 s), then 7 passed for strengthened denial and component controls (routes.xml, 29.474 s). Five passed in original11.xml including four accepted WU9-L11 interruptions, CLI 3 and no directory. R14 not triggered. Checks used the W10 implementation before the two non-behavioral repairs; 63 + 8 subtests passed at 8dabb77 in 89.02 s (repaired.xml) including all seven previously failing nodes.",
+      "status": "Linux development only: 67 field inputs, 74 with registry, 228/228 field IDs. Remaining risks: H7 completion, full-suite time on current candidates, complete receipts on every profile. See D03 for cross-domain scope and non-credit."
+    },
+    {
+      "unit": "P5-W12",
+      "date_pacific": "2026-12-25",
+      "checkpoint": "Prepare Linux preview handoff and final candidate verification",
+      "previous": "105e6e712591a03fb12f5d3f71ecb324356e6922",
+      "scope": [
+        "D04",
+        "D05",
+        "D06"
+      ],
+      "verification": "All local README and completion links resolved. Counted 100 test modules. Recheck full collection, module hashes, installed Linux file and command outcomes and Windows refusal against the actual head. Development-only results and the W10 integrated failure are recorded in prior checkpoints.",
+      "status": "Candidate pending full local and four hosted runs, receipt review and owner decision. Windows file support is excluded. H7 complete delivery and release remain unverified."
+    }
+  ]
+}

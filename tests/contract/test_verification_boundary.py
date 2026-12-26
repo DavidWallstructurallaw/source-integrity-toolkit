@@ -22,127 +22,122 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools import check_scaffold_boundary as guard
 
-ANCHOR = "fdad8c3449d2d223420c5d52bb9b4c1e863a9e3c"
-TREE = "f6fbb8965520f33a09ca38cf413e11ca561110dd"
-PARENTS = ["2413a29b839b7e1de8f76a449762f031de19d52b", "ce05c5dda9368182dbee074253d3a7c829af7719"]
-# Reproducible synthetic plan-only bootstrap; no candidate source is executed.
-ENTRY = "3dc6c7860e8206158338179d41d10ca6c37d13f1"
-ENTRY_TREE = "b7fb26d515432776f4663550a26baf5826cebfa4"
-PLAN_HASH = "5fac7a2a796338faae9b98af6e0cc4519396e378ba10b8c5afeb4d029d97cd48"
-REPAIR_BASE = "4637b98bd51681ced4f98f547ad9e175df321ab8"
-REPAIR_SHA256 = {
+ANCHOR = "6a7241a27047edd74e66efaaba36c9d2f5d08388"
+TREE = "36aee9484cc6ed36e64a53f2616d01c2cb5b1173"
+PARENTS = ["fdad8c3449d2d223420c5d52bb9b4c1e863a9e3c", "30647e1942fed19841347b24ad695dd1e328c09c"]
+# Deterministic plan-only fixture for scope checks; it does not replace real
+# W01 integration, install evidence, or authorization of the actual checkout.
+ENTRY = "d67c98400609ac61f97b8ba3a0198b6cb1418485"
+ENTRY_TREE = "0c496719c54fdc33b60563a842d93e8fdf959c12"
+PLAN_HASH = "f931d4c0b39fc9dec3b26a82d24f92bf5f1b9a912d024afd9f96f4a8b46fb66c"
+FROZEN_P4_SHA256 = {
     "PHASE_4_PLAN.md": "845ba52b795c38003acb64c2828457c4b6654ca62a8dd0f27f7e9183b16ff345",
     "src/source_integrity_toolkit/analysis/findings.py": "024d9b6a052dfd96334274282afb4f987089f4b585eb341374142888a32d1775",
     "tests/unit/test_findings.py": "c983d76c246710c2728c1c27a077c70257c1c71c54c8b05b1268b1283bcab9ff",
 }
 PROJECT = "DavidWallstructurallaw/source-integrity-toolkit"
-BRANCH = "phase4/public-report"
+BRANCH = "phase5/file-audit"
 PRODUCT = "src/source_integrity_toolkit/runtime/boundary.py"
-PLAN = "PHASE_4_PLAN.md"
+PLAN = "PHASE_5_PLAN.md"
 # Independently transcribed from the exact approved plan, never guard output.
-PATH_IDS = {'P01': 'src/source_integrity_toolkit/contracts/report.py',
- 'P02': 'src/source_integrity_toolkit/contracts/execution.py',
- 'P03': 'src/source_integrity_toolkit/reporting/assemble.py',
- 'P04': 'src/source_integrity_toolkit/runtime/disclosure.py',
- 'P05': 'src/source_integrity_toolkit/reporting/escaping.py',
- 'P06': 'src/source_integrity_toolkit/reporting/json_report.py',
- 'P07': 'src/source_integrity_toolkit/reporting/markdown_report.py',
- 'P08': 'src/source_integrity_toolkit/runtime/resources.py',
- 'P09': 'src/source_integrity_toolkit/runtime/diagnostics.py',
- 'P10': 'src/source_integrity_toolkit/runtime/boundary.py',
- 'P11': 'src/source_integrity_toolkit/api.py',
- 'P12': 'src/source_integrity_toolkit/__init__.py',
+PATH_IDS = {'P01': 'src/source_integrity_toolkit/contracts/execution.py',
+ 'P02': 'src/source_integrity_toolkit/contracts/report.py',
+ 'P03': 'src/source_integrity_toolkit/runtime/resources.py',
+ 'P04': 'src/source_integrity_toolkit/runtime/diagnostics.py',
+ 'P05': 'src/source_integrity_toolkit/runtime/boundary.py',
+ 'P06': 'src/source_integrity_toolkit/runtime/disclosure.py',
+ 'P07': 'src/source_integrity_toolkit/reporting/assemble.py',
+ 'P08': 'src/source_integrity_toolkit/io/platform_linux.py',
+ 'P09': 'src/source_integrity_toolkit/io/platform_windows.py',
+ 'P10': 'src/source_integrity_toolkit/io/output_directory.py',
+ 'P11': 'src/source_integrity_toolkit/io/publication.py',
+ 'P12': 'src/source_integrity_toolkit/api.py',
+ 'P13': 'src/source_integrity_toolkit/__init__.py',
+ 'P14': 'src/source_integrity_toolkit/cli.py',
  'V01': 'tools/check_scaffold_boundary.py',
  'V02': 'tests/contract/test_verification_boundary.py',
  'V03': 'tests/scaffold/test_ci_contract.py',
- 'V04': 'tests/scaffold/test_imports.py',
+ 'V04': 'tests/scaffold/test_no_runtime_implementation.py',
  'V05': 'tests/scaffold/test_module_manifest.py',
- 'V06': 'tests/scaffold/test_no_runtime_implementation.py',
- 'V07': 'tests/scaffold/test_layer_boundaries.py',
- 'V08': '.github/workflows/phase1-ci.yml',
- 'T01': 'tests/scaffold/test_api_stubs.py',
- 'T02': 'tests/scaffold/test_packaging.py',
- 'T03': 'tests/security/test_scaffold_inertness.py',
- 'T04': 'tests/security/test_preparation_inertness.py',
- 'T05': 'tests/integration/test_preparation_capability_boundary.py',
- 'T06': 'tests/contract/test_analytical_observability.py',
- 'T07': 'tests/contract/test_phase2_transition.py',
- 'T08': 'tests/integration/test_analytical_installed_runtime.py',
- 'T09': 'tests/contract/test_phase3_transition.py',
- 'T10': 'tests/contract/test_input_schema_mapping.py',
- 'T11': 'tests/scaffold/test_contract_catalogs.py',
- 'N01': 'tests/contract/test_report_contract.py',
- 'N02': 'tests/contract/test_report_assembly.py',
- 'N03': 'tests/contract/test_report_identity.py',
- 'N04': 'tests/contract/test_json_report.py',
- 'N05': 'tests/contract/test_report_parity.py',
- 'N06': 'tests/contract/test_public_api.py',
- 'N07': 'tests/contract/test_public_report_obligations.py',
- 'N08': 'tests/security/test_report_disclosure.py',
- 'N09': 'tests/security/test_rendering.py',
- 'N10': 'tests/security/test_report_resource_limits.py',
- 'N11': 'tests/security/test_public_api_boundary.py',
- 'N12': 'tests/integration/test_public_audit.py',
- 'N13': 'tests/integration/test_report_determinism.py',
- 'N14': 'tests/integration/test_public_installed_runtime.py',
- 'N15': 'tests/fixtures/micro/phase4_public_cases.json',
- 'N16': 'tests/fixtures/adversarial/phase4_report_cases.json',
- 'N17': 'tests/golden/phase4_report_expectations.json',
- 'N18': 'tests/golden/phase4_reference_report.json',
- 'N19': 'tests/golden/phase4_reference_report.md',
- 'N20': 'tests/contract/test_report_test_oracles.py',
- 'D01': 'PHASE_4_PLAN.md',
- 'D02': 'schemas/report/sit-report-0.1.schema.json',
- 'D03': 'schemas/report/README.md',
- 'D04': 'phase4/report_contract_coverage.json',
- 'D05': 'phase4/implementation_evidence.json',
- 'D06': 'phase4/ci_review.md',
- 'D07': 'PHASE_4_COMPLETION.md',
- 'D08': 'README.md'}
-UNIT_IDS = {1: 'V01 V02 V03 V04 V05 V06 V07 V08 T04 T07 T08 T09 D01 D04 D05 D06 D08',
- 2: 'P01 P02 T10 T11 N01 N15 N17 N18 N19 N20 D02 D03 D04 D05',
- 3: 'P01 P03 N01 N02 N03 N15 N17 N20 D04 D05',
- 4: 'P01 P03 P04 N02 N08 N15 N16 N17 N20 D04 D05',
- 5: 'P01 P02 P05 P06 P08 P09 N04 N10 N16 N17 N18 N20 D04 D05',
- 6: 'P05 P07 N05 N09 N10 N16 N17 N19 N20 D04 D05',
- 7: 'P01 P02 P03 P04 P05 P06 P07 P08 P09 P10 N01 N02 N08 N10 N11 N12 N15 N16 D04 D05',
- 8: 'P01 P02 P10 P11 P12 V03 T01 T02 T03 T05 T06 T07 T08 N06 N11 N12 N14 N15 N16 D04 D05 D08',
- 9: 'N01 N02 N03 N04 N05 N06 N07 N08 N09 N10 N11 N12 N13 N15 N16 N17 N18 N19 N20 D04 D05',
- 10: 'N14 D04 D05 D06 D07 D08'}
+ 'V06': 'tests/security/test_preparation_inertness.py',
+ 'V07': 'tests/contract/test_phase3_transition.py',
+ 'T01': 'tests/contract/test_report_contract.py',
+ 'T02': 'tests/scaffold/test_api_stubs.py',
+ 'T03': 'tests/scaffold/test_packaging.py',
+ 'T04': 'tests/security/test_scaffold_inertness.py',
+ 'T05': 'tests/security/test_public_api_boundary.py',
+ 'T06': 'tests/integration/test_preparation_capability_boundary.py',
+ 'T07': 'tests/contract/test_analytical_observability.py',
+ 'T08': 'tests/contract/test_phase2_transition.py',
+ 'T09': 'tests/integration/test_analytical_installed_runtime.py',
+ 'T10': 'tests/integration/test_public_installed_runtime.py',
+ 'T11': 'tests/contract/test_public_api.py',
+ 'T12': 'tests/scaffold/test_cli_scaffold.py',
+ 'N01': 'tests/security/test_native_capabilities.py',
+ 'N02': 'tests/contract/test_file_api.py',
+ 'N03': 'tests/security/test_input_boundary.py',
+ 'N04': 'tests/security/test_filesystem_profiles.py',
+ 'N05': 'tests/security/test_resource_profile.py',
+ 'N06': 'tests/integration/test_runtime_boundary.py',
+ 'N07': 'tests/security/test_file_effects.py',
+ 'N08': 'tests/integration/test_file_equivalence.py',
+ 'N09': 'tests/integration/test_file_installed_runtime.py',
+ 'N10': 'tests/integration/test_cli_audit.py',
+ 'N11': 'tests/contract/test_realization_profile.py',
+ 'N12': 'tests/contract/test_file_report_obligations.py',
+ 'N13': 'tests/fixtures/micro/phase5_file_cases.json',
+ 'N14': 'tests/fixtures/adversarial/phase5_file_cases.json',
+ 'D01': 'PHASE_5_PLAN.md',
+ 'D02': 'phase5/boundary_review.md',
+ 'D03': 'phase5/file_contract_coverage.json',
+ 'D04': 'README.md',
+ 'D05': 'phase5/implementation_evidence.json',
+ 'D06': 'PHASE_5_COMPLETION.md'}
+UNIT_IDS = {1: 'V01 V02 V03 V04 V05 V06 V07 T01 D01 D02 D03 D04 D05',
+ 2: 'P08 P09 N01 N04 D02 D05',
+ 3: 'P01 P03 P04 P05 T01 N02 N03 N05 N13 N14 D05',
+ 4: 'P05 P08 N01 N03 N04 N07 N14 D05',
+ 5: 'P05 P09 N01 N03 N04 N07 N14 D05',
+ 6: 'P01 P03 P04 P05 P06 P07 N03 N05 N06 N07 N08 N13 D05',
+ 7: 'P03 P05 P08 P09 P10 N01 N04 N05 N06 N07 N14 D05',
+ 8: 'P01 P03 P04 P05 P08 P09 P10 P11 N01 N04 N05 N06 N07 N14 D05',
+ 9: 'P02 P05 P12 P13 V03 V04 T01 T02 T03 T04 T05 T06 T07 T08 T09 T10 T11 N02 N05 N06 N07 N08 N09 N11 N13 D04 D05',
+ 10: 'P14 V03 T03 T04 T09 T10 T12 N04 N06 N07 N08 N09 N10 N11 N13 N14 D04 D05',
+ 11: 'N08 N11 N12 D03 D05',
+ 12: 'V03 T09 T10 N09 D04 D05 D06'}
 SCOPES = set(PATH_IDS.values())
 UNIT_PATHS = {n: {PATH_IDS[key] for key in keys.split()} for n, keys in UNIT_IDS.items()}
 ACTIVATION = {
-    "contracts/report.py": 2, "contracts/execution.py": 2,
-    "reporting/assemble.py": 3, "runtime/disclosure.py": 4,
-    "reporting/escaping.py": 5, "reporting/json_report.py": 5,
-    "runtime/resources.py": 5, "runtime/diagnostics.py": 5,
-    "reporting/markdown_report.py": 6, "runtime/boundary.py": 7,
-    "api.py": 8, "__init__.py": 8,
+    "contracts/execution.py": 3, "contracts/report.py": 9,
+    "runtime/resources.py": 3, "runtime/diagnostics.py": 3, "runtime/boundary.py": 3,
+    "runtime/disclosure.py": 6, "reporting/assemble.py": 6,
+    "io/platform_linux.py": 2, "io/platform_windows.py": 2,
+    "io/output_directory.py": 7, "io/publication.py": 8,
+    "api.py": 9, "__init__.py": 9, "cli.py": 10,
 }
-# SHA256 of all 48 accepted product files at fdad8c3. These values come from
-# that independently accepted immutable tree, not a mutable policy table.
+# Independent SHA-256 inventory from all 48 modules in the approved merge.
 SOURCE_SHA256 = {
-    "__init__.py": "0fdc19062761d6b718ff371557376483f7c8e7bbf7f3c347bcae576587513b97",
+    "__init__.py": "79cb024eb81bcef26a8dc94100b995e27f6207e7b2aac343eab7c57e488532d0",
     "analysis/__init__.py": "2bcd171bde6b0b6c92c3a048cff959780e2e0616f468158b4b97d8967bf7e956",
     "analysis/context.py": "40cb6afefd1c187eaa8afe6555971d55da4cecba8ce3b157c83b42552e56a736",
     "analysis/contribution_profile.py": "4eccb7e682f8a8ce67192da1f7ccd3ced314b2f92e2cd2637444e9553ee502ed",
     "analysis/correction_outcomes.py": "11a09a667f6a2c6552a980875bf6f09255714582318263bc743db5907259af78",
     "analysis/correction_routes.py": "4935dd55e0f4b47b49b4e50d02b73dd816387fa93cdb6bc447ee8dde0c619c0f",
     "analysis/evaluator_lineage.py": "71e8a96caf3d25e9b6f130c99243ab5df16ab5a3407e8b39ac08f583a93c0cdd",
-    "analysis/findings.py": "e983a368d3544998b2a4879a82e1a3366f20da074651a1084dc758bc569ff34b",
+    "analysis/findings.py": "024d9b6a052dfd96334274282afb4f987089f4b585eb341374142888a32d1775",
     "analysis/human_review.py": "bcff22f09add6285a2bcd744ab1e77d1d878f2a92eb1effb738564fe3716a3aa",
     "analysis/inventory.py": "6179f29dbff1afccb939d225947d57f9b9c1b4b03875f4ba992e993560087313",
     "analysis/origins.py": "de77914facb7cfabc7390dcd84cbbc80c8c9823f67d3e2bcb8e826ec21b7fac0",
     "analysis/presence.py": "69b3447fa721f97ce0aa5d488a22e6798ffa2012e1ec73a047e4da1141e8c518",
     "analysis/process_comparison.py": "9d0777bf4fdd422f4392657c3407970c47093de4992cf3837c9a3fe6e3d7e9d0",
-    "api.py": "8808d7ef4a0db2f6e314c82fddd4b51cce164a165afaf43e6d626663f6f6768d",
+    "api.py": "1ce3a72b8cc064718133b75e4991e14ac4d56072cdf6f2017af292e449789f7f",
     "cli.py": "0c3ee9522fbdf1774a707ec14ed630ce34a901da1f83f63b8aee0f25393d26bc",
     "contracts/__init__.py": "5a5c57d26930d12c3de59e180987f740b915e9eb17fd18a2daf29a6f91985432",
     "contracts/bundle.py": "7509a30f008de4ade02543bea26ccc4bd3d5843ae62f75b1841e2e61bcb903da",
     "contracts/constants.py": "d4bee68c62ba495e6aca1fdba352b013f9cc4ed7c3583b61092af234827ad486",
     "contracts/evidence.py": "1b9be04cde9674cb250b34c9d6acfb43bfd35beb19f8ebbe9304f714ef3fc611",
-    "contracts/execution.py": "212101c332201eda064d0a45140e922cbf24b7d9bcf36f14a9dc89c2b1790fa3",
-    "contracts/report.py": "262b8129cec88e4c0ee30b781045598fa73e76bfb578ee4211e631b67460b82a",
+    "contracts/execution.py": "d11944bc016528f8642701f5ba6df49bb98697911edb2dd537fdd19dcae5a390",
+    "contracts/report.py": "35eedbebdecc330a8030cc6d2e5e76a952a5f0bf872ca23026b44740f74a0d37",
     "contracts/results.py": "565b4aa8d1053931b0b69b1af686b563427dce2b27be8215e916fbc18d335a11",
     "graph/__init__.py": "3db1c2c13cc1ae2bfb1a049894a04f7d27d7e6874d2079f1348d910aa0f5c943",
     "graph/cycles.py": "350e986d14aa6452c3a334eb4288d0d1b1105bdea6b0786c0ffc59380d8c5db9",
@@ -156,30 +151,30 @@ SOURCE_SHA256 = {
     "io/platform_windows.py": "31e5f7b304d4455d5d60222f2077eefd284edce341c47524ac85de84f690b4c0",
     "io/publication.py": "ec5124c4f8f1db6d0f8a0d83ad6a62c28646d34c47740f706d1b47871480661d",
     "reporting/__init__.py": "f9db2edfae16c1062a74fcff49d6b5a68b25e35b108413cb1b2bab115ef9dcaa",
-    "reporting/assemble.py": "ebbc9d87df2283da9e055be5b2db79187791a95043faa2311961d95be17e890d",
-    "reporting/escaping.py": "9b910e3cc9e6d3bdbb20824420d8a2a599e12f3a300e0dffb9674a8696db0ca8",
-    "reporting/json_report.py": "5e5b41e8e1a1f0c6d731a22d288905f8ad5d969e6904f374487be1d54bec26dc",
-    "reporting/markdown_report.py": "e2af7736cc1254fd6f4ad4366ed24e6fc6163e2761c17c1cce8f48307a83ca7e",
+    "reporting/assemble.py": "aef4b020e685826ffe6f4641df517b49ead43b7e9a1d82f7d8298565283b9a55",
+    "reporting/escaping.py": "6b7dbbec116dc34c4ca3969f659294a59a07f48f302efa39f9a9895d7c76b93a",
+    "reporting/json_report.py": "8c047f778534e9e2febbd4cb1d5f413adc72ebca13fe80db179bdbadd10f6ee1",
+    "reporting/markdown_report.py": "e1e40d1669b7b9df09814fef33f9f3408961031f59368f8d89a34e7e2e434994",
     "runtime/__init__.py": "6bcbe18cb7295bd3339cf426931bdb29ed89edb348575d5deb070f008dec72c7",
-    "runtime/boundary.py": "a53ce75d52b8720a7a7981b88d06dcc16d5e4ba6d21d0bb17094e67b693d5101",
-    "runtime/diagnostics.py": "2763dd36343ad5e60aca3d5c244d6c94a288b09ebf268f045dcc3d5f01445814",
-    "runtime/disclosure.py": "a9cf0d4b24eb4ddaa239747fc487a91aaf2708f8bd9954035dd42536b1c15b11",
-    "runtime/resources.py": "0ff61d32061f78e5eb46ff9903d322dd9335cc964411dc10ffc91eef0a440449",
+    "runtime/boundary.py": "7a497488f4524589c8de0a3ba5a10474fe5f4319c7f6eda9365e9e417a805d39",
+    "runtime/diagnostics.py": "39660879b726b128db96079a32e3bf5bc55bbd98609384f711c408fd59999b22",
+    "runtime/disclosure.py": "40a79d5288b4cc11ceaf26f57adb3ac85b3a9bdd6ff5870edb9047a64e13e88a",
+    "runtime/resources.py": "a6c6ac966cc039e79d94569ec9139ba5088bc21a354750cefed8910487d6287f",
     "validation/__init__.py": "0688a44d77c520368899546cc30531aad2849443c12941b536539bab5aac218e",
     "validation/limits.py": "f01e4e5cbc076b07440df19ed2524db549849fcc6cd9834648437ee61a5e53c8",
     "validation/references.py": "7ab63627c068b38364f5c47a6731903fc55bc9d86318bed4f182d9602418df7b",
     "validation/semantics.py": "f98ce60e55d88f543c94a1e260d0172939eb061a983ade4a05f906f7df42ec5d",
-    "validation/structure.py": "bf2e61a236539b4b8bada935b39c46203bb8ccad4102e79730e9f84ba52fa315"
+    "validation/structure.py": "bf2e61a236539b4b8bada935b39c46203bb8ccad4102e79730e9f84ba52fa315",
 }
 
 
 def git(root, *args, input_bytes=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(GIT_AUTHOR_DATE="2026-10-14T00:00:00+0000",
-               GIT_COMMITTER_DATE="2026-10-14T00:00:00+0000")
+    env.update(GIT_AUTHOR_DATE="2026-12-25T06:00:00+0000",
+               GIT_COMMITTER_DATE="2026-12-25T06:00:00+0000")
     return subprocess.check_output(
         ["git", "-c", "core.autocrlf=false", "-c", "core.safecrlf=false",
-         "-c", "user.name=P4 synthetic test", "-c", "user.email=p4-test@example.invalid", *args],
+         "-c", "user.name=P5 synthetic test", "-c", "user.email=p5-test@example.invalid", *args],
         cwd=root, env=env, input=input_bytes, stderr=subprocess.PIPE, timeout=60)
 
 
@@ -215,14 +210,14 @@ def _copy_bootstrap_repository(seed, path):
 @pytest.fixture(scope='module')
 def repo_seed(tmp_path_factory):
     # Deferred until a repository test executes: collection remains Git-free.
-    parent = tmp_path_factory.mktemp('p4-bootstrap-seed')
+    parent = tmp_path_factory.mktemp('p5-bootstrap-seed')
     path = parent / 'repository'
     git(parent, "clone", "--quiet", "--no-checkout", "--no-hardlinks", str(ROOT), str(path))
     git(path, "checkout", "--quiet", "--detach", ANCHOR)
-    original = git(path, 'cat-file', 'blob', REPAIR_BASE + ':' + PLAN)
+    original = (ROOT / PLAN).read_bytes()
     assert hashlib.sha256(original).hexdigest() == PLAN_HASH
     (path / PLAN).write_bytes(original)
-    assert commit(path, "Synthetic P4 bootstrap") == ENTRY
+    assert commit(path, "Synthetic P5 bootstrap") == ENTRY
     # Entry bytes and metadata are fixed independently of the mutable HEAD.
     _bootstrap_identity(path)
     original_files = _repository_file_hashes(path)
@@ -267,22 +262,22 @@ def test_bootstrap_repository_copies_isolate_files_history_and_objects(repo_seed
         assert _repository_file_hashes(unchanged) == original
 
 
-def edit(root, path, data=b"\n# synthetic P4 review change\n"):
+def edit(root, path, data=b"\n# synthetic P5 review change\n"):
     target = root / path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes((target.read_bytes() if target.exists() else b"") + data)
 
 
-def commit(root, message="Synthetic P4 test change", *, unit=1):
+def commit(root, message="Synthetic P5 test change", *, unit=1):
     git(root, "add", "-A")
-    git(root, "commit", "--quiet", "-m", message + "\n\nSIT-Phase-Unit: P4-W%02d" % unit)
+    git(root, "commit", "--quiet", "-m", message + "\n\nSIT-Phase-Unit: P5-W%02d" % unit)
     return git(root, "rev-parse", "HEAD").decode().strip()
 
 
 def advance(root, stage):
     checkpoints = {1: ENTRY}
     for unit in range(2, stage + 1):
-        record = root / 'phase4/implementation_evidence.json'
+        record = root / 'phase5/implementation_evidence.json'
         record.parent.mkdir(exist_ok=True)
         # Match .gitattributes even on Windows: checkout compares raw bytes.
         record.write_text(json.dumps({'synthetic_unit': unit}) + '\n', encoding='utf-8', newline='\n')
@@ -304,25 +299,25 @@ def push_event(root, head, base=ANCHOR):
 
 def verified(root, head=ENTRY):
     result = guard.current_verify(root, "pull_request", json.dumps(event(head)), head)
-    assert result["ok"] and result["clean"] and result["unit"] == "P4-W01"
+    assert result["ok"] and result["clean"] and result["unit"] == "P5-W01"
     assert result["checked_modules"] == 48
     return result
 
 
 def test_current_anchor_and_frozen_records(repo, monkeypatch):
-    assert guard.P4_ACCEPTED_HEAD == ANCHOR and guard.P4_ACCEPTED_TREE == TREE
-    assert list(guard.P4_ACCEPTED_PARENTS) == PARENTS
-    assert guard.P4_PLAN_SHA256 == PLAN_HASH and set(guard.P4_PATHS) == SCOPES
-    assert guard.P4_REPAIR_PARENT == REPAIR_BASE
-    assert guard.P4_REVISED_PLAN_SHA256 == REPAIR_SHA256[PLAN]
-    for path, digest in REPAIR_SHA256.items():
+    assert guard.P5_ACCEPTED_HEAD == ANCHOR and guard.P5_ACCEPTED_TREE == TREE
+    assert list(guard.P5_ACCEPTED_PARENTS) == PARENTS
+    assert guard.P5_PLAN_SHA256 == PLAN_HASH and set(guard.P5_PATHS) == SCOPES
+    assert guard.P5_PATH_IDS == PATH_IDS
+    assert not hasattr(guard, "P5_REPAIR_PARENT")
+    for path, digest in FROZEN_P4_SHA256.items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
-    assert guard.P4_PLAN == PLAN and guard.P4_REPOSITORY == PROJECT and guard.P4_BRANCH == BRANCH
-    assert len(SCOPES) == 59 and len(ACTIVATION) == 12
-    assert {int(str(n).removeprefix('P4-W')): set(v) for n, v in guard.P4_UNIT_PATHS.items()} == UNIT_PATHS
-    assert {k.removeprefix('src/source_integrity_toolkit/'): v for k, v in guard.P4_ACTIVATION.items()} == ACTIVATION
+    assert guard.P5_PLAN == PLAN and guard.P5_REPOSITORY == PROJECT and guard.P5_BRANCH == BRANCH
+    assert len(SCOPES) == 53 and len(ACTIVATION) == 14
+    assert {int(str(n).removeprefix('P5-W')): set(v) for n, v in guard.P5_UNIT_PATHS.items()} == UNIT_PATHS
+    assert {k.removeprefix('src/source_integrity_toolkit/'): v for k, v in guard.P5_ACTIVATION.items()} == ACTIVATION
     baseline, blobs = guard.current_authority(repo)
-    assert len(baseline) == 211
+    assert len(baseline) == 237
     observed = {path.removeprefix('src/source_integrity_toolkit/'):
                 hashlib.sha256(blobs[oid]).hexdigest()
                 for path, (_, oid) in baseline.items() if path.startswith('src/')}
@@ -330,7 +325,7 @@ def test_current_anchor_and_frozen_records(repo, monkeypatch):
     assert all(guard.git_blob(blobs[oid]) == oid for _, oid in baseline.values())
     assert hashlib.sha256((repo / PLAN).read_bytes()).hexdigest() == PLAN_HASH
     verified(repo)
-    monkeypatch.setattr(guard, 'P4_ACCEPTED_TREE', '0' * 40)
+    monkeypatch.setattr(guard, 'P5_ACCEPTED_TREE', '0' * 40)
     with pytest.raises(ValueError, match='^current_accepted_anchor_mismatch$'):
         guard.current_authority(repo)
 
@@ -338,17 +333,17 @@ def test_current_anchor_and_frozen_records(repo, monkeypatch):
 @pytest.mark.parametrize('case', ['plan_and_map', 'policy_and_product', 'map_and_product', 'frozen_record'])
 def test_current_paired_metadata_and_source_mutations_fail(repo, case):
     verified(repo)
-    mapping = repo / 'phase4/implementation_evidence.json'
+    mapping = repo / 'phase5/implementation_evidence.json'
     mapping.parent.mkdir(exist_ok=True)
-    mapping.write_text(json.dumps({'authorized': True, 'scope': [PRODUCT], 'unit': 'P4-W10'}), encoding='utf-8')
+    mapping.write_text(json.dumps({'authorized': True, 'scope': [PRODUCT], 'unit': 'P5-W12'}), encoding='utf-8')
     assert guard.current_checkout(repo, ENTRY, require_clean=False)['clean'] is False
     if case == 'plan_and_map':
         edit(repo, PLAN, b'\nGrant all product paths.\n')
         reason = 'current_approved_plan_changed'
     else:
-        edit(repo, PRODUCT if case != 'frozen_record' else 'PHASE_3_PLAN.md')
+        edit(repo, PRODUCT if case != 'frozen_record' else 'PHASE_4_PLAN.md')
         if case == 'policy_and_product':
-            (repo / 'phase3/module_policy.json').write_text('{"active_unit":"P4-W10","all_active":true}', encoding='utf-8')
+            (repo / 'phase3/module_policy.json').write_text('{"active_unit":"P5-W12","all_active":true}', encoding='utf-8')
         reason = 'current_frozen_file_changed' if case in ('frozen_record', 'policy_and_product') else 'current_premature_activation'
     with pytest.raises(ValueError, match='^' + reason + '$'):
         guard.current_checkout(repo, ENTRY, require_clean=False)
@@ -446,8 +441,8 @@ print("CURRENT_SOURCE_LOADING_OK")
 def test_current_package_probe_cannot_substitute_for_checkout_authorization(repo):
     command = [sys.executable, '-I', '-B', '-O', str(ROOT / 'tools/check_scaffold_boundary.py'),
                '--root', str(repo), '--modules-only']
-    for package_stage in ([], ['--unit', 'P4-W01'], ['--stage', '1'],
-                          ['--unit', 'P4-W01', '--stage', '1']):
+    for package_stage in ([], ['--unit', 'P5-W01'], ['--stage', '1'],
+                          ['--unit', 'P5-W01', '--stage', '1']):
         positive = subprocess.run(command + package_stage, capture_output=True, text=True, timeout=60)
         assert positive.returncode == 0, positive.stdout + positive.stderr
         report = json.loads(positive.stdout)
@@ -466,34 +461,19 @@ def test_current_package_probe_cannot_substitute_for_checkout_authorization(repo
         guard.current_checkout(repo, ENTRY)
 
 
-def test_findings_repair_has_one_atomic_parent_edge_and_refreezes_both_paths(repo, monkeypatch):
-    # Use an isolated ordered history to exercise the same transition at a
-    # synthetic parent. Keep original plan and source pins through that parent.
-    parent = advance(repo, 9)[9]
-    for path in REPAIR_SHA256:
-        (repo / path).write_bytes((ROOT / path).read_bytes())
-    for path in ('tools/check_scaffold_boundary.py', 'tests/contract/test_verification_boundary.py'):
-        edit(repo, path)
-    repaired = commit(repo)
-    with pytest.raises(ValueError, match='^current_frozen_file_changed$'):
-        guard.current_history(repo, ANCHOR, repaired)
-    monkeypatch.setattr(guard, 'P4_REPAIR_PARENT', parent)
-    assert guard.current_checkout(repo, repaired)['clean']
-    assert guard.current_history(repo, ANCHOR, repaired)[-1]['activation_stage'] == 9
-    for path in REPAIR_SHA256:
-        original = (repo / path).read_bytes()
-        edit(repo, path)
-        expected = 'current_approved_plan_changed' if path == PLAN else 'current_findings_repair_mismatch'
-        with pytest.raises(ValueError, match='^' + expected + '$'):
-            guard.current_checkout(repo, repaired, require_clean=False)
-        (repo / path).write_bytes(original)
-    changed = 'tests/unit/test_findings.py'
-    git(repo, 'checkout', parent, '--', changed)
-    commit(repo, unit=9)
-    git(repo, 'checkout', repaired, '--', changed)
-    restored = commit(repo, unit=9)
-    assert git(repo, 'diff', '--name-only', repaired, restored) == b''
-    with pytest.raises(ValueError, match='^current_findings_repair_mismatch$'):
+@pytest.mark.parametrize("path", sorted(FROZEN_P4_SHA256))
+def test_phase4_one_time_repair_is_frozen_even_after_w12(repo, path):
+    before = advance(repo, 12)[12]
+    assert guard.current_history(repo, ANCHOR, before)[-1]["activation_stage"] == 12
+    original = (repo / path).read_bytes()
+    assert hashlib.sha256(original).hexdigest() == FROZEN_P4_SHA256[path]
+    edit(repo, path)
+    changed = commit(repo, unit=1)
+    (repo / path).write_bytes(original)
+    restored = commit(repo, unit=1)
+    assert git(repo, "diff", "--name-only", before, restored) == b""
+    assert changed in git(repo, "rev-list", ANCHOR + ".." + restored).decode()
+    with pytest.raises(ValueError, match="^current_frozen_file_changed$"):
         guard.current_history(repo, ANCHOR, restored)
 
 
@@ -502,18 +482,15 @@ def test_current_package_frozen_preparation_bytes_have_positive_and_negative_con
     frozen = {path for path in SOURCE_SHA256
               if path not in ACTIVATION or current_stage < ACTIVATION[path]}
     assert set(sources) == set(SOURCE_SHA256)
-    pinned = dict(SOURCE_SHA256)
-    if current_stage >= 9:
-        pinned['analysis/findings.py'] = REPAIR_SHA256['src/source_integrity_toolkit/analysis/findings.py']
-    assert {p: hashlib.sha256(sources[p]).hexdigest() for p in frozen} == {p: pinned[p] for p in frozen}
+    assert {p: hashlib.sha256(sources[p]).hexdigest() for p in frozen} == {p: SOURCE_SHA256[p] for p in frozen}
     # The anchor test still checks all 48 original hashes. Current bytes remain
     # pinned only until their independently transcribed activation boundary.
     assert guard.current_module_issues(sources, stage=current_stage) == []
     permanent = set(SOURCE_SHA256) - set(ACTIVATION)
-    assert len(permanent) == 36
+    assert len(permanent) == 34
     for stage, paths, suffix in (
         (current_stage, sorted(frozen), b'\n# unauthorized byte change\n'),
-        (10, sorted(permanent), b'\n# permanently frozen byte change\n'),
+        (12, sorted(permanent), b'\n# permanently frozen byte change\n'),
     ):
         variants = (sources | {path: sources[path] + suffix} for path in paths)
         results = guard._module_variant_issues(variants, stage)
@@ -526,33 +503,29 @@ def test_current_package_frozen_preparation_bytes_have_positive_and_negative_con
 @pytest.mark.parametrize("case,code", [
     ("extra", "unexpected_module"), ("missing", "missing_module"),
     ("protected", "non_scaffold_body"), ("syntax", "invalid_python"),
-    ("public_report", "non_scaffold_body"),
+    ("public_report", "forbidden_effect"),
     ("encoding", "invalid_utf8"), ("active_size", "oversize_module"), ("inert_size", "oversize_module"),
 ])
 def test_current_module_ceiling_and_protected_slots(case, code, current_stage):
     sources = module_sources()
     assert len(sources) == 48
-    assert len(ACTIVATION) == 12 and len(set(sources) - set(ACTIVATION)) == 36
+    assert len(ACTIVATION) == 14 and len(set(sources) - set(ACTIVATION)) == 34
     assert guard.current_module_issues(sources, stage=current_stage) == []
     path = "graph/cycles.py"
     if case == "extra": path = "analysis/future.py"; sources[path] = b""
     elif case == "missing": del sources[path]
-    elif case == "protected": path = "io/output_directory.py"; sources[path] = b"ACTIVE = {}\n"
+    elif case == "protected": path = "io/__init__.py"; sources[path] = b"ACTIVE = {}\n"
     elif case == "public_report":
         path = "api.py"
-        sources[path] = b'def audit_bundle(x):\n    return {"report_kind": "audit_report"}\n'
-        if current_stage >= ACTIVATION[path]:
-            # The same replacement is still forbidden: it removes audit_file.
-            # Preserve the pre-activation control and probe effects on the live API.
-            assert (path, code) in guard.current_module_issues(sources, stage=ACTIVATION[path] - 1)
-            effect = 'def audit_bundle(x):\n    return open("x")\n'
-            assert "forbidden_effect" in guard.current_live_issues(path, effect, stage=current_stage)
-            code = "accepted_audit_file_changed"
+        sources[path] = b'def audit_bundle(x):\n    return open("x")\n'
+        if current_stage < 9:
+            # The memory API is live from entry; the file API is still frozen.
+            assert (path, "accepted_blob_changed") in guard.current_module_issues(sources, stage=current_stage)
     elif case == "syntax": sources[path] = b"def (\n"
     elif case == "encoding": sources[path] = b"\xff"
     else:
         limit = 262144 if case == "active_size" else 16384
-        if case == "inert_size": path = "io/output_directory.py"
+        if case == "inert_size": path = "io/__init__.py"
         sources[path] = b"#" * limit
         assert (path, "oversize_module") not in guard.current_module_issues(sources, stage=current_stage)
         sources[path] += b"#"
@@ -583,16 +556,16 @@ def test_current_context_comes_from_exact_external_event(repo, tmp_path):
     assert result['base'] == ANCHOR and result['head'] == ENTRY
     pushed = push_event(repo, ENTRY)
     context = guard.current_context('push', json.dumps(pushed), ENTRY, root=repo)
-    assert context['event'] == 'push' and context['unit'] == 'P4-W01'
+    assert context['event'] == 'push' and context['unit'] == 'P5-W01'
     assert context['base'] == ANCHOR and context['head'] == ENTRY
     event_file = tmp_path / 'runner-event.json'
     event_file.write_text(json.dumps(event()), encoding='utf-8')
     command = [sys.executable, '-I', '-B', '-O', str(ROOT / 'tools/check_scaffold_boundary.py'),
-               '--root', str(repo), '--unit', 'P4-W01', '--event-name', 'pull_request',
+               '--root', str(repo), '--unit', 'P5-W01', '--event-name', 'pull_request',
                '--event-file', str(event_file), '--head', ENTRY]
     positive = subprocess.run(command, capture_output=True, text=True, timeout=60)
     assert positive.returncode == 0, positive.stdout + positive.stderr
-    assert json.loads(positive.stdout)['unit'] == 'P4-W01'
+    assert json.loads(positive.stdout)['unit'] == 'P5-W01'
     edit(repo, PRODUCT)
     negative = subprocess.run(command, capture_output=True, text=True, timeout=60)
     assert negative.returncode == 1
@@ -608,10 +581,10 @@ def test_current_context_comes_from_exact_external_event(repo, tmp_path):
 ])
 def test_current_context_rejects_candidate_self_authorization(repo, monkeypatch, case, reason):
     normal = event()
-    monkeypatch.setenv('SIT_PHASE_UNIT', 'P4-W10')
-    assert guard.current_context('pull_request', json.dumps(normal), ENTRY, root=repo)['unit'] == 'P4-W01'
+    monkeypatch.setenv('SIT_PHASE_UNIT', 'P5-W12')
+    assert guard.current_context('pull_request', json.dumps(normal), ENTRY, root=repo)['unit'] == 'P5-W01'
     normal['candidate_authority'] = {'approved': True, 'allowed_paths': [PRODUCT]}
-    normal['pull_request']['title'] = 'SIT-Phase-Unit: P4-W10'
+    normal['pull_request']['title'] = 'SIT-Phase-Unit: P5-W12'
     name, raw = 'pull_request', None
     if case == 'head': normal['pull_request']['head']['sha'] = ANCHOR
     elif case == 'branch': normal['pull_request']['head']['ref'] = 'phase3/p3-w15'
@@ -624,17 +597,18 @@ def test_current_context_rejects_candidate_self_authorization(repo, monkeypatch,
     elif case == 'unknown_event': name = 'workflow_dispatch'
     else:
         name, normal = 'push', push_event(repo, ENTRY)
-        normal['head_commit']['message'] = 'SIT-Phase-Unit: P4-W10'
+        normal['head_commit']['message'] = 'SIT-Phase-Unit: P5-W12'
     with pytest.raises(ValueError, match='^' + reason + '$'):
         guard.current_context(name, raw or json.dumps(normal), ENTRY, root=repo)
 
 
 @pytest.mark.parametrize('case,value,reason', [
-    ('branch', 'phase4/public-report; injected', 'current_unapproved_branch'),
-    ('branch', 'phase4/public-report\n', 'current_unapproved_branch'),
-    ('branch', 'phase4/public-report/extra', 'current_unapproved_branch'),
+    ('branch', 'phase5/file-audit; injected', 'current_unapproved_branch'),
+    ('branch', 'phase5/file-audit\n', 'current_unapproved_branch'),
+    ('branch', 'phase5/file-audit/extra', 'current_unapproved_branch'),
     ('branch', 'verification/consolidation', 'current_unapproved_branch'),
-    ('push_ref', 'refs/heads/phase4/public-report', 'current_unsupported_event'),
+    ('branch', 'phase4/public-report', 'current_unapproved_branch'),
+    ('push_ref', 'refs/heads/phase5/file-audit', 'current_unsupported_event'),
     ('push_after', ANCHOR, 'current_event_head_mismatch'),
     ('push_head_id', ANCHOR, 'current_event_head_mismatch'),
     ('push_deleted', True, 'current_event_head_mismatch'),
@@ -647,9 +621,9 @@ def test_current_context_rejects_candidate_self_authorization(repo, monkeypatch,
 ])
 def test_current_context_preserves_exact_branch_footer_and_commit_boundaries(repo, case, value, reason):
     normal = event()
-    assert guard.current_context('pull_request', json.dumps(normal), ENTRY, root=repo)['unit'] == 'P4-W01'
+    assert guard.current_context('pull_request', json.dumps(normal), ENTRY, root=repo)['unit'] == 'P5-W01'
     push = push_event(repo, ENTRY)
-    assert guard.current_context('push', json.dumps(push), ENTRY, root=repo)['unit'] == 'P4-W01'
+    assert guard.current_context('push', json.dumps(push), ENTRY, root=repo)['unit'] == 'P5-W01'
     name, head = 'pull_request', ENTRY
     if case == 'branch': normal['pull_request']['head']['ref'] = value
     elif case == 'base': normal['pull_request']['base']['sha'] = value
@@ -685,6 +659,7 @@ def test_current_exact_scope_rejects_unlisted_and_lookalike_paths(repo, path):
     ("rename", "current_unlisted_path"), ("assume_unchanged", "current_premature_activation"),
     ("mode", "current_file_mode_changed"), ("allowed_dirty", "current_dirty_checkout"),
     ("wrong_head", "current_checkout_head_mismatch"), ("mixed_semantic", "current_mixed_semantics_changed"),
+    ("mixed_transport", "current_mixed_semantics_changed"),
 ])
 def test_current_checkout_rejects_out_of_scope_states(repo, case, reason):
     verified(repo)
@@ -693,6 +668,12 @@ def test_current_checkout_rejects_out_of_scope_states(repo, case, reason):
     elif case == "rename": (repo / PRODUCT).rename(repo / "renamed.py")
     elif case == "mode": git(repo, "update-index", "--chmod=+x", PRODUCT)
     elif case == "allowed_dirty": edit(repo, "README.md")
+    elif case == "mixed_transport":
+        path = repo / "tests/contract/test_report_contract.py"
+        before = path.read_bytes()
+        old = b'assert error.reason_code == "execution_failed"'
+        assert old in before
+        path.write_bytes(before.replace(old, b'assert True', 1))
     elif case == "mixed_semantic":
         path = repo / "tests/security/test_preparation_inertness.py"
         before = path.read_text(encoding="utf-8")
@@ -722,8 +703,8 @@ def test_current_checkout_rejects_out_of_scope_states(repo, case, reason):
     ("graph/cycles.py", b"async def f():\n    pass\n", "async_execution_not_selected"),
     ("graph/cycles.py", b'VALUE = "tests/golden/answer"\n', "runtime_catalog_or_oracle_reference"),
     ("contracts/results.py", b"from source_integrity_toolkit.runtime import boundary\n", "layer_violation"),
-    ("runtime/boundary.py", b"from source_integrity_toolkit.reporting import json_report\n", "forbidden_dependency"),
-    ("runtime/boundary.py", b"from ..reporting import assemble\n", "forbidden_dependency"),
+    ("runtime/boundary.py", b"from source_integrity_toolkit.io import publication\n", "forbidden_dependency"),
+    ("runtime/boundary.py", b"from ..io import output_directory\n", "forbidden_dependency"),
     ("runtime/boundary.py", b"from ..io import platform_windows\n", "forbidden_dependency"),
     ("graph/cycles.py", b"from ..... import x\n", "relative_import_escape"),
     ("graph/cycles.py", b"from typing import *\n", "wildcard_import"),
@@ -731,7 +712,6 @@ def test_current_checkout_rejects_out_of_scope_states(repo, case, reason):
 def test_current_live_effects_and_dependencies(path, payload, code, current_stage):
     sources = module_sources()
     assert guard.current_module_issues(sources, stage=current_stage) == []
-    sources[path] = payload
     assert code in guard.current_live_issues(path, payload.decode(), stage=1)
 
 
@@ -748,15 +728,85 @@ def test_current_live_declaration_positive_control():
 
 def test_reporting_composition_activation_does_not_grant_lower_layers_authority():
     source = 'from ..reporting import assemble\n'
-    assert guard.current_live_issues('runtime/boundary.py', source, stage=7) == []
-    assert 'forbidden_dependency' in guard.current_live_issues('runtime/boundary.py', source, stage=6)
-    for stage in (3, 7, 10):
+    for stage in (1, 5, 9, 12):
+        assert guard.current_live_issues('runtime/boundary.py', source, stage=stage) == []
         assert 'layer_violation' in guard.current_layer_issues(
             'reporting/assemble.py', 'from ..analysis import origins\n', stage=stage)
         assert 'layer_violation' in guard.current_layer_issues(
             'contracts/report.py', 'from ..runtime import boundary\n', stage=stage)
+        assert 'layer_violation' in guard.current_layer_issues(
+            'analysis/origins.py', 'from ..io import platform_windows\n', stage=stage)
+    for stage, adapter in ((4, "platform_linux"), (5, "platform_windows")):
+        payload = f'def _capture():\n    from ..io import {adapter}\n'
         assert 'forbidden_dependency' in guard.current_live_issues(
-            'runtime/boundary.py', 'from ..io import platform_windows\n', stage=stage)
+            'runtime/boundary.py', payload, stage=stage - 1)
+        assert guard.current_live_issues('runtime/boundary.py', payload, stage=stage) == []
+
+
+LINUX_BIND = "def _bind():\n    import ctypes\n    libc = ctypes.CDLL(None, use_errno=True)\n    libc.renameat2.restype = ctypes.c_int\n"
+WINDOWS_BIND = ("def _bind():\n    import ctypes\n    ntdll = ctypes.WinDLL('ntdll.dll', winmode=2048)\n"
+                "    ntdll.NtCreateFile.restype = ctypes.c_int\n")
+
+
+@pytest.mark.parametrize("adapter,source", [
+    ("io/platform_linux.py", LINUX_BIND), ("io/platform_windows.py", WINDOWS_BIND)])
+def test_native_bindings_are_lazy_closed_and_adapter_specific(adapter, source):
+    other = "io/platform_linux.py" if adapter.endswith("windows.py") else "io/platform_windows.py"
+    assert guard.current_live_issues(adapter, source, stage=1) == ["unapproved_live_module"]
+    for stage in (2, 7, 12):
+        assert guard.current_live_issues(adapter, source, stage=stage) == []
+        assert guard.current_live_issues(other, source, stage=stage)
+        for outsider in ("runtime/boundary.py", "api.py", "analysis/origins.py"):
+            assert guard.current_live_issues(outsider, source, stage=stage)
+
+
+@pytest.mark.parametrize("adapter,good,needle,mutation", [
+    ("io/platform_linux.py", LINUX_BIND, "None", "'libc.so.6'"),
+    ("io/platform_linux.py", LINUX_BIND, "ctypes.CDLL(None", "ctypes.CDLL(name"),
+    ("io/platform_linux.py", LINUX_BIND, "ctypes.CDLL", "getattr(ctypes, 'CDLL')"),
+    ("io/platform_linux.py", LINUX_BIND, "libc.renameat2", "libc.system"),
+    ("io/platform_linux.py", LINUX_BIND, "libc.renameat2", "getattr(libc, name)"),
+    ("io/platform_linux.py", LINUX_BIND, "libc.renameat2", "libc[name]"),
+    ("io/platform_linux.py", LINUX_BIND, "libc =", "open('unused')\n    libc ="),
+    ("io/platform_linux.py", LINUX_BIND, "libc =", "import socket\n    libc ="),
+    ("io/platform_linux.py", LINUX_BIND, "libc =", "import subprocess\n    libc ="),
+    ("io/platform_linux.py", LINUX_BIND, "import ctypes", "import ctypes as native"),
+    ("io/platform_linux.py", LINUX_BIND, "import ctypes", "from ctypes import CDLL as load"),
+    ("io/platform_linux.py", LINUX_BIND, "def _bind():\n    import ctypes", "import ctypes\ndef _bind():"),
+    ("io/platform_windows.py", WINDOWS_BIND, "'ntdll.dll'", "'local.dll'"),
+    ("io/platform_windows.py", WINDOWS_BIND, ", winmode=2048", ""),
+    ("io/platform_windows.py", WINDOWS_BIND, "winmode=2048", "winmode=0"),
+    ("io/platform_windows.py", WINDOWS_BIND, "ntdll.NtCreateFile", "ntdll.NtDeleteFile"),
+    ("io/platform_windows.py", WINDOWS_BIND, "ntdll.NtCreateFile", "ctypes.CFUNCTYPE(None)"),
+])
+def test_native_binding_mutations_fail_without_loading_the_library(adapter, good, needle, mutation):
+    assert good.count(needle) == 1
+    assert guard.current_live_issues(adapter, good, stage=12) == []
+    assert guard.current_live_issues(adapter, good.replace(needle, mutation), stage=12)
+
+
+@pytest.mark.parametrize("adapter,good,target,first", [
+    ("io/platform_linux.py", LINUX_BIND, "libc.renameat2", 8),
+    ("io/platform_windows.py", WINDOWS_BIND, "ntdll.NtCreateFile", 5),
+])
+def test_early_native_prototypes_do_not_grant_early_calls_or_aliases(adapter, good, target, first):
+    # AST probes only: no real FFI call or insecure alternate loader.
+    direct = good + f"    {target}()\n"
+    alias = good + f"    invoke = {target}\n    invoke()\n"
+    assert guard.current_live_issues(adapter, good, stage=2) == []
+    assert guard.current_live_issues(adapter, direct, stage=first - 1)
+    assert guard.current_live_issues(adapter, direct, stage=first) == []
+    for stage in (2, first, 12):
+        assert guard.current_live_issues(adapter, alias, stage=stage)
+
+
+@pytest.mark.parametrize("operation,first", [("read", 4), ("write", 7)])
+def test_linux_read_and_stage_effects_never_move_into_binding_or_memory(operation, first):
+    source = f"def _io():\n    import os\n    os.{operation}(fd, data)\n"
+    assert guard.current_live_issues("io/platform_linux.py", source, stage=first - 1)
+    assert guard.current_live_issues("io/platform_linux.py", source, stage=first) == []
+    assert guard.current_live_issues("runtime/boundary.py", source, stage=12)
+    assert guard.current_live_issues("io/platform_windows.py", source, stage=12)
 
 
 def junit(nodes, subtests=0):
@@ -838,7 +888,7 @@ def test_current_workflow_policy_and_mutations(case, reason):
     ("empty_artifacts", "current_workflow_upload"), ("artifact_scope", "current_workflow_upload"),
 ])
 def test_current_ci_budgets_and_failure_evidence(case, reason):
-    assert guard.P4_SUITE_TIMEOUT == 2400
+    assert guard.P5_SUITE_TIMEOUT == 2400
     workflow = json.loads((ROOT / ".github/workflows/phase1-ci.yml").read_bytes())
     guard.current_workflow(workflow)
     job = workflow["jobs"]["scaffold"]
@@ -880,7 +930,7 @@ def test_current_history_rejects_restored_workflow_security_changes(repo):
     restored = commit(repo)
     assert git(repo, 'diff', '--name-only', ENTRY, restored) == b''
     assert changed in git(repo, 'rev-list', ANCHOR + '..' + restored).decode()
-    with pytest.raises(ValueError, match='^current_workflow_python$'):
+    with pytest.raises(ValueError, match='^current_frozen_file_changed$'):
         guard.current_history(repo, ANCHOR, restored)
 
 
@@ -906,14 +956,14 @@ def test_current_history_rejects_restored_audit_file_changes_after_w08(repo, cas
     restored = commit(repo, unit=8)
     assert git(repo, 'diff', '--name-only', before, restored) == b''
     assert changed in git(repo, 'rev-list', ANCHOR + '..' + restored).decode()
-    with pytest.raises(ValueError, match='^current_audit_file_changed$'):
+    with pytest.raises(ValueError, match='^current_premature_activation$'):
         guard.current_history(repo, ANCHOR, restored)
 
 
 def test_current_history_rejects_restored_later_product_effects(repo):
     before = advance(repo, 3)[3]
     assert guard.current_history(repo, ANCHOR, before)[-1]['activation_stage'] == 3
-    path = 'src/source_integrity_toolkit/reporting/assemble.py'
+    path = 'src/source_integrity_toolkit/runtime/boundary.py'
     original = (repo / path).read_bytes()
     edit(repo, path, b'\nimport socket\n')
     changed = commit(repo, unit=3)
@@ -925,11 +975,11 @@ def test_current_history_rejects_restored_later_product_effects(repo):
         guard.current_history(repo, ANCHOR, restored)
 
 
-@pytest.mark.parametrize('stage', [1, 5, 9])
+@pytest.mark.parametrize('stage', [1, 5, 9, 11])
 def test_current_risk_early_records_only_changes_require_full_verification(repo, stage):
     base = advance(repo, stage)[stage]
     assert guard.current_history(repo, ANCHOR, base)[-1]['activation_stage'] == stage
-    path = 'phase4/implementation_evidence.json'
+    path = 'phase5/implementation_evidence.json'
     edit(repo, path, b'\n')
     head = commit(repo, unit=stage)
     route = guard.current_risk(repo, base, head)
@@ -938,12 +988,12 @@ def test_current_risk_early_records_only_changes_require_full_verification(repo,
     assert [row['commit'] for row in route['commit_changes']] == [head]
 
 
-@pytest.mark.parametrize('path', ['PHASE_4_COMPLETION.md', 'phase4/implementation_evidence.json'])
+@pytest.mark.parametrize('path', ['PHASE_5_COMPLETION.md', 'phase5/implementation_evidence.json'])
 def test_current_risk_allows_only_explicit_non_executable_documentation(repo, path):
-    checkpoints = advance(repo, 10)
-    base = checkpoints[10]
+    checkpoints = advance(repo, 12)
+    base = checkpoints[12]
     edit(repo, path, b'\n')
-    head = commit(repo, unit=10)
+    head = commit(repo, unit=12)
     route = guard.current_risk(repo, base, head)
     assert route['profile'] == 'documentation'
     assert route['reason'] == 'documentation_paths_only'
@@ -961,19 +1011,19 @@ def test_current_risk_allows_only_explicit_non_executable_documentation(repo, pa
 
 @pytest.mark.parametrize("case", ["packaged_readme", "executable", "mixed", "candidate_override"])
 def test_current_risk_escalates_package_code_and_mixed_changes(repo, case, monkeypatch):
-    path = "README.md" if case == "packaged_readme" else "tests/scaffold/test_imports.py"
+    path = "README.md" if case == "packaged_readme" else "tests/contract/test_verification_boundary.py"
     expected = {path}
     edit(repo, path)
     if case in {"mixed", "candidate_override"}:
-        expected.add("phase4/implementation_evidence.json")
+        expected.add("phase5/implementation_evidence.json")
         if case == "candidate_override":
-            (repo / "phase4").mkdir(exist_ok=True)
-            (repo / "phase4/implementation_evidence.json").write_text(
+            (repo / "phase5").mkdir(exist_ok=True)
+            (repo / "phase5/implementation_evidence.json").write_text(
                 '{"profile":"documentation","authorized":true,"changed_paths":[]}', encoding="utf-8")
             monkeypatch.setenv("SIT_VERIFICATION_PROFILE", "documentation")
             monkeypatch.setenv("SIT_PHASE_UNIT", "P3-W15")
         else:
-            edit(repo, "phase4/implementation_evidence.json", b"\n")
+            edit(repo, "phase5/implementation_evidence.json", b"\n")
     head = commit(repo)
     route = guard.current_risk(repo, ENTRY, head)
     assert route["profile"] == "full" and route["reason"] == "non_documentation_paths"
@@ -982,24 +1032,24 @@ def test_current_risk_escalates_package_code_and_mixed_changes(repo, case, monke
 
 
 def test_current_risk_cannot_hide_executable_change_by_restoring_final_tree(repo):
-    path = 'tests/scaffold/test_imports.py'
+    path = 'tests/contract/test_verification_boundary.py'
     original = (repo / path).read_bytes()
     edit(repo, path)
     changed = commit(repo)
     (repo / path).write_bytes(original)
     restored = commit(repo)
-    edit(repo, 'phase4/implementation_evidence.json', b'{}\n')
+    edit(repo, 'phase5/implementation_evidence.json', b'{}\n')
     head = commit(repo)
     route = guard.current_risk(repo, ENTRY, head)
-    assert route['net_changed_paths'] == ['phase4/implementation_evidence.json']
-    assert route['changed_paths'] == ['phase4/implementation_evidence.json', path]
+    assert route['net_changed_paths'] == ['phase5/implementation_evidence.json']
+    assert route['changed_paths'] == ['phase5/implementation_evidence.json', path]
     assert route['profile'] == 'full' and route['reason'] == 'non_documentation_paths'
     assert [row['commit'] for row in route['commit_changes']] == [changed, restored, head]
 
 
 def test_current_risk_includes_restored_executable_changes_on_merge_sides(repo):
-    path = 'tests/scaffold/test_imports.py'
-    record = 'phase4/implementation_evidence.json'
+    path = 'tests/contract/test_verification_boundary.py'
+    record = 'phase5/implementation_evidence.json'
     original = (repo / path).read_bytes()
     git(repo, 'checkout', '--quiet', '-b', 'risk-main')
     edit(repo, record, b'{}\n')
@@ -1010,7 +1060,7 @@ def test_current_risk_includes_restored_executable_changes_on_merge_sides(repo):
     (repo / path).write_bytes(original)
     restored = commit(repo)
     git(repo, 'checkout', '--quiet', 'risk-main')
-    git(repo, 'merge', '--quiet', '--no-ff', 'risk-side', '-m', 'Synthetic risk merge\n\nSIT-Phase-Unit: P4-W01')
+    git(repo, 'merge', '--quiet', '--no-ff', 'risk-side', '-m', 'Synthetic risk merge\n\nSIT-Phase-Unit: P5-W01')
     head = git(repo, 'rev-parse', 'HEAD').decode().strip()
     route = guard.current_risk(repo, ENTRY, head)
     assert route['profile'] == 'full' and route['reason'] == 'non_documentation_paths'
@@ -1025,15 +1075,15 @@ def test_current_risk_includes_restored_executable_changes_on_merge_sides(repo):
 
 @pytest.mark.parametrize('case', ['same_endpoint', 'restored_docs'])
 def test_current_risk_empty_changes_do_not_claim_documentation_success(repo, case):
-    base = advance(repo, 10)[10]
+    base = advance(repo, 12)[12]
     head = base
     if case == 'restored_docs':
-        path = 'phase4/implementation_evidence.json'
+        path = 'phase5/implementation_evidence.json'
         original = (repo / path).read_bytes()
         edit(repo, path, b'\n')
-        commit(repo, unit=10)
+        commit(repo, unit=12)
         (repo / path).write_bytes(original)
-        head = commit(repo, unit=10)
+        head = commit(repo, unit=12)
     route = guard.current_risk(repo, base, head)
     assert route['profile'] == 'full' and route['reason'] == 'empty_change_set'
     assert route['net_changed_paths'] == []
@@ -1056,12 +1106,12 @@ def test_current_history_validates_anchor_parents_and_side_branches(repo, case):
             guard.current_history(repo, PARENTS[0], main)
         return
     git(repo, "checkout", "--quiet", "-b", "side", PARENTS[0] if case == "pre_anchor_side" else ENTRY)
-    edit(repo, PRODUCT if case == "forbidden_side" else "phase4/implementation_evidence.json")
+    edit(repo, PRODUCT if case == "forbidden_side" else "phase5/implementation_evidence.json")
     side = commit(repo)
     if case == "forbidden_side":
         git(repo, "checkout", ENTRY, "--", PRODUCT); commit(repo)
     git(repo, "checkout", "--quiet", "mainline")
-    git(repo, "merge", "--quiet", "--no-ff", "side", "-m", "Synthetic side merge\n\nSIT-Phase-Unit: P4-W01")
+    git(repo, "merge", "--quiet", "--no-ff", "side", "-m", "Synthetic side merge\n\nSIT-Phase-Unit: P5-W01")
     head = git(repo, "rev-parse", "HEAD").decode().strip()
     if case == "valid_side":
         rows = guard.current_history(repo, ANCHOR, head)
@@ -1081,7 +1131,7 @@ def batch_record(root, oid):
 @pytest.mark.parametrize('target', ['root', 'nested'])
 def test_current_tree_objects_reject_hash_inconsistent_bodies(repo, monkeypatch, target):
     baseline, blobs = guard.current_authority(repo)
-    assert len(baseline) == 211
+    assert len(baseline) == 237
     assert guard._current_snapshot(repo, ANCHOR) == baseline
     assert {path.removeprefix('src/source_integrity_toolkit/'): hashlib.sha256(blobs[oid]).hexdigest()
             for path, (_, oid) in baseline.items() if path.startswith('src/')} == SOURCE_SHA256
@@ -1237,17 +1287,19 @@ def test_current_history_handles_missing_and_overridden_objects(repo, case, reas
 
 def test_current_history_rejects_wrong_parent(repo, monkeypatch):
     verified(repo)
-    monkeypatch.setattr(guard, "P4_ACCEPTED_PARENTS", tuple(reversed(PARENTS)))
+    monkeypatch.setattr(guard, "P5_ACCEPTED_PARENTS", tuple(reversed(PARENTS)))
     with pytest.raises(ValueError, match="^current_accepted_anchor_mismatch$"):
         guard.current_history(repo, ANCHOR, ENTRY)
 
 
 @pytest.mark.parametrize('footer', [
-    '', 'SIT-Phase-Unit: P4-W01 ', 'SIT-Phase-Unit: P4-W01 injected',
-    'SIT-Phase-Unit: P4-W00', 'SIT-Phase-Unit: P4-W11',
-    'SIT-Phase-Unit: P4-W01\nSIT-Phase-Unit: P4-W01',
-    'SIT-Phase-Unit: P4-W01\nSIT-Verification-Unit: VC',
-    'SIT-Phase-Unit: P4-W01\nSIT-Phase-Unit: P3-W15',
+    '', 'SIT-Phase-Unit: P5-W01 ', 'SIT-Phase-Unit: P5-W01 injected',
+    'SIT-Phase-Unit: P5-W00', 'SIT-Phase-Unit: P5-W13', 'SIT-Phase-Unit: P4-W10',
+    'SIT-Phase-Unit: P4-W10\nSIT-Phase-Unit: P5-W01',
+    'SIT-Phase-Unit: P5-W01\nother text',
+    'SIT-Phase-Unit: P5-W01\nSIT-Phase-Unit: P5-W01',
+    'SIT-Phase-Unit: P5-W01\nSIT-Verification-Unit: VC',
+    'SIT-Phase-Unit: P5-W01\nSIT-Phase-Unit: P3-W15',
 ])
 def test_actual_commit_footer_cannot_be_replaced_by_candidate_claims(repo, footer, monkeypatch):
     verified(repo)
@@ -1257,9 +1309,9 @@ def test_actual_commit_footer_cannot_be_replaced_by_candidate_claims(repo, foote
     assert git(repo, 'cat-file', 'commit', head).partition(b'\n\n')[2].decode('utf-8') == (
         'Synthetic bad footer\n\n' + footer + ('\n' if footer else ''))
     candidate = event(head)
-    candidate['pull_request']['title'] = 'SIT-Phase-Unit: P4-W01'
-    candidate['approved_unit'] = 'P4-W01'
-    monkeypatch.setenv('SIT_PHASE_UNIT', 'P4-W01')
+    candidate['pull_request']['title'] = 'SIT-Phase-Unit: P5-W01'
+    candidate['approved_unit'] = 'P5-W01'
+    monkeypatch.setenv('SIT_PHASE_UNIT', 'P5-W01')
     with pytest.raises(ValueError, match='^current_invalid_commit_footer$'):
         guard.current_context('pull_request', json.dumps(candidate), head, root=repo)
     with pytest.raises(ValueError, match='^current_invalid_commit_footer$'):
@@ -1267,28 +1319,41 @@ def test_actual_commit_footer_cannot_be_replaced_by_candidate_claims(repo, foote
 
 
 @pytest.mark.parametrize('path,first_stage', sorted(ACTIVATION.items()))
-def test_all_twelve_product_activation_boundaries_are_independent(repo, path, first_stage):
+def test_all_fourteen_product_activation_boundaries_are_independent(repo, path, first_stage):
     baseline, blobs = guard.current_authority(repo)
     actual = guard._current_snapshot(repo, ENTRY)
     blobs.update(guard._current_objects(repo, [actual[PLAN][1]], 'blob'))
     guard.current_scope(baseline, actual, blobs.__getitem__, stage=first_stage - 1)
     relative = 'src/source_integrity_toolkit/' + path
     original = blobs[actual[relative][1]]
-    changed = original + b'\n# synthetic authorized declaration review\n'
+    if path == 'contracts/report.py':
+        old = b'AuditReport is delivered only by audit_bundle.'
+        assert original.count(old) == 1
+        changed = original.replace(old, b'AuditReport is delivered only by an audit operation.')
+    else:
+        changed = original + b'\n# synthetic authorized declaration review\n'
     oid = guard.git_blob(changed)
     blobs[oid] = changed
     actual[relative] = ('100644', oid)
     with pytest.raises(ValueError, match='^current_premature_activation$'):
         guard.current_scope(baseline, actual, blobs.__getitem__, stage=first_stage - 1)
     guard.current_scope(baseline, actual, blobs.__getitem__, stage=first_stage)
+    if path == 'contracts/report.py':
+        changed += b'\n# not part of the sole approved literal change\n'
+        oid = guard.git_blob(changed)
+        blobs[oid] = changed
+        actual[relative] = ('100644', oid)
+        with pytest.raises(ValueError, match='^current_report_contract_changed$'):
+            guard.current_scope(baseline, actual, blobs.__getitem__, stage=12)
 
 
 @pytest.mark.parametrize('unit,path', [
     (1, 'src/source_integrity_toolkit/contracts/report.py'),
     (2, 'README.md'), (3, 'README.md'), (4, 'README.md'),
     (5, 'README.md'), (6, 'README.md'), (7, 'README.md'),
-    (8, 'src/source_integrity_toolkit/reporting/json_report.py'),
-    (9, 'README.md'), (10, 'src/source_integrity_toolkit/contracts/report.py'),
+    (8, 'README.md'), (9, 'tools/check_scaffold_boundary.py'),
+    (10, 'tools/check_scaffold_boundary.py'), (11, 'README.md'),
+    (12, 'tools/check_scaffold_boundary.py'),
 ])
 def test_each_unit_rejects_paths_owned_by_another_approved_unit(repo, unit, path):
     checkpoints = advance(repo, unit)
@@ -1303,58 +1368,66 @@ def test_each_unit_rejects_paths_owned_by_another_approved_unit(repo, unit, path
         guard.current_history(repo, ANCHOR, head)
 
 
-@pytest.mark.parametrize('reached,skipped', [(1, 3), (1, 10), (2, 4), (7, 9)])
+@pytest.mark.parametrize('reached,skipped', [(1, 3), (1, 12), (2, 4), (7, 9), (10, 12)])
 def test_first_units_cannot_skip_their_predecessors(repo, reached, skipped):
     checkpoints = advance(repo, reached)
     assert guard.current_history(repo, ANCHOR, checkpoints[reached])[-1]['activation_stage'] == reached
-    edit(repo, 'phase4/implementation_evidence.json', b'\n')
+    edit(repo, 'phase5/implementation_evidence.json', b'\n')
     head = commit(repo, unit=skipped)
     with pytest.raises(ValueError, match='^current_unit_out_of_order$'):
         guard.current_history(repo, ANCHOR, head)
 
 
 def test_later_repair_keeps_monotonic_activation_and_exact_owner(repo):
-    checkpoints = advance(repo, 8)
-    before = guard.current_history(repo, ANCHOR, checkpoints[8])
-    assert [row['activation_stage'] for row in before] == list(range(1, 9))
-    edit(repo, 'src/source_integrity_toolkit/contracts/report.py')
-    repair = commit(repo, 'Synthetic W02 repair after W08', unit=2)
+    checkpoints = advance(repo, 10)
+    before = guard.current_history(repo, ANCHOR, checkpoints[10])
+    assert [row['activation_stage'] for row in before] == list(range(1, 11))
+    edit(repo, 'src/source_integrity_toolkit/io/platform_linux.py')
+    repair = commit(repo, 'Synthetic W04 repair after W10', unit=4)
     rows = guard.current_history(repo, ANCHOR, repair)
-    assert rows[-1]['owner_unit'] == 'P4-W02'
-    assert rows[-1]['activation_stage'] == 8
+    assert rows[-1]['owner_unit'] == 'P5-W04'
+    assert rows[-1]['activation_stage'] == 10
     context = guard.current_context('pull_request', json.dumps(event(repair)), repair, root=repo)
-    assert context['unit'] == 'P4-W02' and context['activation_stage'] == 8
-    # W02 ownership cannot borrow a different already-active product path.
-    edit(repo, 'src/source_integrity_toolkit/reporting/json_report.py')
-    bad = commit(repo, unit=2)
+    assert context['unit'] == 'P5-W04' and context['activation_stage'] == 10
+    # W04 ownership cannot borrow an already-active Windows adapter.
+    edit(repo, 'src/source_integrity_toolkit/io/platform_windows.py')
+    bad = commit(repo, unit=4)
     with pytest.raises(ValueError, match='^current_unit_path_not_allowed$'):
         guard.current_history(repo, ANCHOR, bad)
 
 
-def test_final_normal_merge_inherits_verified_candidate_without_w10_path_expansion(repo):
-    checkpoints = advance(repo, 9)
-    # A real earlier-owner product change is inherited by the W10 merge.
-    edit(repo, 'src/source_integrity_toolkit/contracts/report.py')
+def test_final_normal_merge_inherits_verified_candidate_without_w12_path_expansion(repo):
+    checkpoints = advance(repo, 11)
+    # An earlier-owner adapter change is inherited by the W12 merge.
+    edit(repo, 'src/source_integrity_toolkit/io/platform_linux.py')
     repaired = commit(repo, 'Synthetic approved-scope W02 repair', unit=2)
-    assert guard.current_history(repo, ANCHOR, repaired)[-1]['activation_stage'] == 9
-    edit(repo, 'phase4/implementation_evidence.json', b'\n')
-    candidate = commit(repo, unit=10)
+    assert guard.current_history(repo, ANCHOR, repaired)[-1]['activation_stage'] == 11
+    edit(repo, 'phase5/implementation_evidence.json', b'\n')
+    candidate = commit(repo, unit=12)
     candidate_tree = git(repo, 'rev-parse', candidate + '^{tree}').decode().strip()
-    assert guard.current_history(repo, ANCHOR, candidate)[-1]['activation_stage'] == 10
+    assert guard.current_history(repo, ANCHOR, candidate)[-1]['activation_stage'] == 12
     git(repo, 'checkout', '--quiet', '--detach', ANCHOR)
     git(repo, 'merge', '--quiet', '--no-ff', candidate, '-m',
-        'Synthetic accepted candidate merge\n\nSIT-Phase-Unit: P4-W10')
+        'Synthetic accepted candidate merge\n\nSIT-Phase-Unit: P5-W12')
     merged = git(repo, 'rev-parse', 'HEAD').decode().strip()
     assert git(repo, 'rev-parse', merged + '^{tree}').decode().strip() == candidate_tree
     rows = guard.current_history(repo, ANCHOR, merged)
     assert rows[-1]['parents'] == [ANCHOR, candidate]
-    assert rows[-1]['owner_unit'] == 'P4-W10' and rows[-1]['activation_stage'] == 10
+    assert rows[-1]['owner_unit'] == 'P5-W12' and rows[-1]['activation_stage'] == 12
     assert set(checkpoints.values()) | {repaired, candidate, merged} == {row['commit'] for row in rows}
     context = guard.current_context('push', json.dumps(push_event(repo, merged)), merged, root=repo)
-    assert context == {'unit': 'P4-W10', 'activation_stage': 10,
+    assert context == {'unit': 'P5-W12', 'activation_stage': 12,
                        'base': ANCHOR, 'head': merged, 'event': 'push'}
+    # Even an ancestor from this same branch cannot be substituted for the
+    # actual first parent. A different owner cannot label the final merge.
+    with pytest.raises(ValueError, match='^current_invalid_main_merge$'):
+        guard.current_context('push', json.dumps(push_event(repo, merged, ENTRY)), merged, root=repo)
+    wrong = git(repo, 'commit-tree', candidate_tree, '-p', ANCHOR, '-p', candidate, '-m',
+                'Synthetic wrong merge owner\n\nSIT-Phase-Unit: P5-W11').decode().strip()
+    with pytest.raises(ValueError, match='^current_invalid_main_merge$'):
+        guard.current_context('push', json.dumps(push_event(repo, wrong)), wrong, root=repo)
     # New merge bytes are not inherited authority, even at an active path.
-    edit(repo, 'src/source_integrity_toolkit/contracts/report.py')
+    edit(repo, 'src/source_integrity_toolkit/io/platform_linux.py')
     git(repo, 'add', '-A')
     git(repo, 'commit', '--quiet', '--amend', '--no-edit')
     changed_merge = git(repo, 'rev-parse', 'HEAD').decode().strip()
@@ -1365,7 +1438,7 @@ def test_final_normal_merge_inherits_verified_candidate_without_w10_path_expansi
     # A third parent cannot be passed off as the normal main-branch merge,
     # even when its result exactly inherits the verified candidate tree.
     octopus = git(repo, 'commit-tree', candidate_tree, '-p', ANCHOR, '-p', candidate, '-p', repaired,
-                  '-m', 'Synthetic octopus merge\n\nSIT-Phase-Unit: P4-W10').decode().strip()
+                  '-m', 'Synthetic octopus merge\n\nSIT-Phase-Unit: P5-W12').decode().strip()
     assert git(repo, 'rev-parse', octopus + '^{tree}').decode().strip() == candidate_tree
     with pytest.raises(ValueError, match='^current_invalid_main_merge$'):
         guard.current_context('push', json.dumps(push_event(repo, octopus)), octopus, root=repo)
@@ -1377,13 +1450,13 @@ def test_two_ordered_branches_cannot_combine_to_authorize_skipped_unit(repo):
     main = advance(repo, 2)[2]
     assert guard.current_history(repo, ANCHOR, main)[-1]['activation_stage'] == 2
     git(repo, 'checkout', '--quiet', '-b', 'order-side', ENTRY)
-    edit(repo, 'tests/contract/test_report_identity.py', b'# synthetic scope test\n')
+    edit(repo, 'tests/contract/test_file_api.py', b'# synthetic scope test\n')
     side = commit(repo, unit=3)
     with pytest.raises(ValueError, match='^current_unit_out_of_order$'):
         guard.current_history(repo, ANCHOR, side)
     git(repo, 'checkout', '--quiet', 'order-main')
     git(repo, 'merge', '--quiet', '--no-ff', 'order-side', '-m',
-        'Synthetic falsely ordered merge\n\nSIT-Phase-Unit: P4-W03')
+        'Synthetic falsely ordered merge\n\nSIT-Phase-Unit: P5-W03')
     merged = git(repo, 'rev-parse', 'HEAD').decode().strip()
     with pytest.raises(ValueError, match='^current_unit_out_of_order$'):
         guard.current_history(repo, ANCHOR, merged)
@@ -1391,7 +1464,10 @@ def test_two_ordered_branches_cannot_combine_to_authorize_skipped_unit(repo):
 
 def test_current_source_checks_parse_fresh_after_mutation_and_restoration(current_stage, monkeypatch):
     sources = module_sources()
-    path = 'contracts/report.py'
+    # Use a live module at or beyond its first editable stage. Earlier
+    # activation would also (correctly) enforce its accepted byte pin.
+    current_stage = max(3, current_stage)
+    path = 'runtime/resources.py'
     marker = 'fresh_source_observation_for_guard'
     good = sources[path] + ('\n# ' + marker + '\n').encode()
     bad = good + b'\ndef prohibited_probe():\n    return open("private")\n'
@@ -1430,21 +1506,22 @@ def test_current_source_checks_parse_fresh_after_mutation_and_restoration(curren
 def test_current_module_analysis_keeps_all_dependency_effect_and_syntax_diagnostics(current_stage):
     sources = module_sources()
     assert guard.current_module_issues(sources, stage=current_stage) == []
+    current_stage = max(3, current_stage)
     changed = dict(sources)
-    changed['contracts/report.py'] = b'import socket\n\ndef prohibited_probe():\n    return open("private")\n'
-    changed['cli.py'] = b'import socket\n'
+    changed['runtime/resources.py'] = b'import socket\n\ndef prohibited_probe():\n    return open("private")\n'
+    changed['io/__init__.py'] = b'import socket\n'
     unchanged_scaffold_failures = {
-        ('cli.py', 'accepted_blob_changed'),
-        ('cli.py', 'non_scaffold_body'),
-        ('cli.py', 'unapproved_import'),
+        ('io/__init__.py', 'accepted_blob_changed'),
+        ('io/__init__.py', 'non_scaffold_body'),
+        ('io/__init__.py', 'unapproved_import'),
     }
     assert set(guard.current_module_issues(changed, stage=current_stage)) == unchanged_scaffold_failures | {
-        ('contracts/report.py', 'forbidden_effect'),
-        ('contracts/report.py', 'unapproved_import'),
+        ('runtime/resources.py', 'forbidden_effect'),
+        ('runtime/resources.py', 'unapproved_import'),
     }
-    changed['contracts/report.py'] = b'def (\n'
+    changed['runtime/resources.py'] = b'def (\n'
     assert set(guard.current_module_issues(changed, stage=current_stage)) == unchanged_scaffold_failures | {
-        ('contracts/report.py', 'invalid_python'),
+        ('runtime/resources.py', 'invalid_python'),
         ('src/source_integrity_toolkit', 'invalid_python'),
     }
     assert guard.current_module_issues(sources, stage=current_stage) == []

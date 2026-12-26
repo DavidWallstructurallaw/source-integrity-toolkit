@@ -65,12 +65,11 @@ class NoRuntimeImplementationTests(unittest.TestCase):
     def test_argument_inspection_before_refusal_fails_ast_and_tree(self):
         path = self.package / "api.py"
         source = path.read_text()
-        before, file_function = source.split("def audit_file(", 1)
-        source = before + "def audit_file(" + file_function.replace(
-            "    raise NotImplementedError(",
-            "    repr(options)\n    raise NotImplementedError(", 1)
-        # audit_file stays an immediate refusal throughout P4, including after
-        # audit_bundle becomes live. The static refusal-shape probe is separate.
+        # Keep the pre-W09 static probe and exercise a forbidden effect in
+        # the currently active function independently of its exact spelling.
+        source = source.replace("        result = _file_transaction(",
+                                "        open(input_path)\n        result = _file_transaction(", 1)
+        self.assertIn("open(input_path)", source)
         reserved = guard.SPECIAL_FORMS["api.py"]
         self.assertEqual(guard.form_issues("api.py", reserved), [])
         changed = reserved.replace("    raise NotImplementedError(",
@@ -101,7 +100,7 @@ class NoRuntimeImplementationTests(unittest.TestCase):
         self.assertTrue(guard.form_issues("api.py", 'def audit_bundle(bundle, *, options=None):\n    return {"status":"success"}\n'))
 
     def test_syntax_error_and_oversize_do_not_crash_guard(self):
-        path = self.package / "io/publication.py"
+        path = self.package / "io/__init__.py"
         path.write_text("def (\n")
         self.assertFalse(guard.current_check_repository(self.root, stage=current_stage())["ok"])
         path.write_text("#" * 20000)
@@ -113,10 +112,10 @@ class NoRuntimeImplementationTests(unittest.TestCase):
 
     def test_real_guard_cli_is_not_removed_by_python_optimization(self):
         command = [sys.executable, "-I", "-B", "-O", str(ROOT / "tools/check_scaffold_boundary.py"),
-                   "--root", str(self.root), "--modules-only", "--unit", f"P4-W{current_stage():02d}"]
+                   "--root", str(self.root), "--modules-only", "--unit", f"P5-W{current_stage():02d}"]
         positive = subprocess.run(command, capture_output=True, text=True, timeout=20)
         self.assertEqual(positive.returncode, 0, positive.stdout + positive.stderr)
-        (self.package / "io/publication.py").write_text("ACTIVE = {}\n")
+        (self.package / "io/__init__.py").write_text("ACTIVE = {}\n")
         negative = subprocess.run(command, capture_output=True, text=True, timeout=20)
         self.assertEqual(negative.returncode, 1)
         self.assertFalse(json.loads(negative.stdout)["ok"])
@@ -147,7 +146,7 @@ class W04R01LiveGuardTests(unittest.TestCase):
     def _optimized_cli_mutation(self, relative, payload):
         self._assert_current_copy()
         command = [sys.executable, "-I", "-B", "-O", str(ROOT / "tools/check_scaffold_boundary.py"),
-                   "--root", str(self.root), "--modules-only", "--unit", f"P4-W{current_stage():02d}"]
+                   "--root", str(self.root), "--modules-only", "--unit", f"P5-W{current_stage():02d}"]
         positive = subprocess.run(command, capture_output=True, text=True, timeout=20)
         self.assertEqual(positive.returncode, 0, positive.stdout + positive.stderr)
         self.assertTrue(json.loads(positive.stdout)["ok"])
@@ -193,18 +192,18 @@ class W04R01LiveGuardTests(unittest.TestCase):
         self.assertIn({"path": "graph/cycles.py", "code": "forbidden_effect"}, result["issues"])
 
     def test_inert_size_ceiling_distinguishes_equal_and_one_byte_excess(self):
-        equality = self._mutation("io/publication.py", b"#" * 16384)
+        equality = self._mutation("io/__init__.py", b"#" * 16384)
         # A changed inert file must still fail its byte pin at this size.
         self.assertFalse(equality["ok"])
-        self.assertIn({"path": "io/publication.py", "code": "accepted_blob_changed"}, equality["issues"])
-        self.assertNotIn({"path": "io/publication.py", "code": "oversize_module"}, equality["issues"])
-        excess = self._mutation("io/publication.py", b"#" * 16385)
+        self.assertIn({"path": "io/__init__.py", "code": "accepted_blob_changed"}, equality["issues"])
+        self.assertNotIn({"path": "io/__init__.py", "code": "oversize_module"}, equality["issues"])
+        excess = self._mutation("io/__init__.py", b"#" * 16385)
         self.assertFalse(excess["ok"])
-        self.assertIn({"path": "io/publication.py", "code": "oversize_module"}, excess["issues"])
+        self.assertIn({"path": "io/__init__.py", "code": "oversize_module"}, excess["issues"])
 
     def test_real_optimized_cli_rejects_inert_body_independently_of_pin(self):
-        result = self._optimized_cli_mutation("io/publication.py", b"ACTIVE = {}\n")
-        self.assertIn({"path": "io/publication.py", "code": "non_scaffold_body"}, result["issues"])
+        result = self._optimized_cli_mutation("io/__init__.py", b"ACTIVE = {}\n")
+        self.assertIn({"path": "io/__init__.py", "code": "non_scaffold_body"}, result["issues"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,16 +1,16 @@
 # Copyright 2026 Xiangyu Guo
 # SPDX-License-Identifier: Apache-2.0
-"""Public in-memory audit composition; PHASE_4_PLAN.md section 4.1.
+"""Public in-memory and Linux file audit composition.
 
 Owner: RUNTIME_BOUNDARY. Trusted invocation options are checked before the
-dossier reaches the existing bounded runtime. File auditing remains reserved.
+dossier reaches the existing bounded runtime.
 """
 
-from typing import NoReturn
+from dataclasses import InitVar, dataclass
 
-from .contracts.execution import AuditUsageError
+from .contracts.execution import AuditUsageError, AuditAbort, AuditCancelled, _FileTransport
 from .contracts.report import AuditReport
-from .runtime.boundary import _audit_value
+from .runtime.boundary import _audit_value, _file_transaction
 
 
 def audit_bundle(bundle: object, *, options: object = None) -> AuditReport:
@@ -32,10 +32,45 @@ def audit_bundle(bundle: object, *, options: object = None) -> AuditReport:
     return _audit_value(bundle)
 
 
+class _SummarySeal:
+    __slots__ = ()
+
+
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class AuditReportSummary:
+    """Immutable delivery outcome. Publication is separate from analysis."""
+    document: AuditReport
+    publication_state: str
+    exit_code: int
+    _seal: InitVar[object] = None
+
+    def __post_init__(self, _seal):
+        if type(_seal) is not _SummarySeal or type(self.document) is not AuditReport:
+            raise TypeError("AuditReportSummary is delivered only by audit_file.")
+
+    def __init_subclass__(cls, **kwargs):
+        raise TypeError("AuditReportSummary cannot be subclassed.")
+
+    def __repr__(self):
+        return "AuditReportSummary()"
+
+
 def audit_file(
     input_path: object, output_directory: object, *, options: object = None
-) -> NoReturn:
-    """Refuse immediately; never resolve, read or create a supplied path."""
-    raise NotImplementedError(
-        "Source Integrity Toolkit audit is not implemented in the Phase 1 scaffold."
-    )
+) -> AuditReportSummary:
+    """Audit an absolute Linux path and commit a new private report directory.
+
+    Pass exact strings and optionally {"raw_file_digest": True}. The target
+    must not exist. Invalid invocations raise AuditUsageError. AuditAbort and
+    AuditCancelled carry the known input and publication states.
+    """
+    try:
+        result = _file_transaction(input_path, output_directory, options)
+    except (AuditAbort, AuditCancelled) as exc:
+        error = (AuditCancelled(exc.input_validation_state, exc.publication_state, _origin=_FileTransport)
+                 if type(exc) is AuditCancelled else AuditAbort(
+                     exc.processing_state, exc.input_validation_state, exc.reason_code,
+                     exc.publication_state, _origin=_FileTransport))
+    else:
+        return AuditReportSummary(*result, _seal=_SummarySeal())
+    raise error from None

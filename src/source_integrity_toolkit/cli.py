@@ -1,41 +1,64 @@
 # Copyright 2026 Xiangyu Guo
 # SPDX-License-Identifier: Apache-2.0
-"""Non-operational CLI; PHASE_1_PLAN.md section 4.1.
-
-Owner: RUNTIME_BOUNDARY, public composition surface.
-This dispatcher displays scaffold help/version or refuses with exit 1.
-It does not implement the future audit argument grammar or report outcomes.
-"""
-
+"""Fixed local file command. Owner: RUNTIME_BOUNDARY."""
 import sys
 
+from .api import audit_file
 from .contracts.constants import SCAFFOLD_VERSION
+from .contracts.execution import AuditAbort, AuditCancelled, AuditUsageError
 
-_HELP = """Source Integrity Toolkit: Phase 1 scaffold
+_HELP = """Source Integrity Toolkit
 
 Usage:
   sit --help
   sit --version
   sit audit INPUT --output OUTPUT_DIR [--raw-file-digest]
 
-Audit functionality is not implemented. Audit requests exit 1 without reading
-input, inspecting paths, or producing a report. This temporary refusal is not
-a sit-report/0.1 processing result. The audit grammar is reserved for later work.
+Audit a local JSON dossier on supported Linux systems. Use absolute paths.
+OUTPUT_DIR must be new, with a private existing parent. A published directory
+contains report.json and report.md. The optional SHA-256 covers the input bytes.
 """
-_REFUSAL = "Source Integrity Toolkit audit is not implemented in the Phase 1 scaffold."
+_STATUS = {0: "Audit completed.", 2: "Input rejected.", 3: "Audit interrupted.",
+           4: "Audit failed.", 64: "Invalid audit invocation.", 130: "Audit cancelled."}
+
+
+def _audit(args):
+    if (len(args) not in (4, 5) or args[0] != "audit" or args[2] != "--output"
+            or len(args) == 5 and args[4] != "--raw-file-digest"):
+        return 64
+    result = audit_file(args[1], args[3], options={"raw_file_digest": len(args) == 5})
+    return result.exit_code
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Display fixed help/version text or refuse without echoing arguments."""
-    args = sys.argv[1:] if argv is None else argv
-    if args in ([], ["--help"], ["-h"], ["audit", "--help"], ["audit", "-h"]):
-        print(_HELP, end="")
-        return 0
-    if args == ["--version"]:
-        print(f"source-integrity-toolkit {SCAFFOLD_VERSION}")
-        return 0
-    print(_REFUSAL, file=sys.stderr)
-    return 1
+    """One invocation and one constant response; never echo user values."""
+    try:
+        args = sys.argv[1:] if argv is None else argv
+        if type(args) is not list or len(args) > 5 or any(type(a) is not str for a in args):
+            code = 64
+        elif args in ([], ["--help"], ["-h"], ["audit", "--help"], ["audit", "-h"]):
+            print(_HELP, end="", flush=True)
+            return 0
+        elif args == ["--version"]:
+            print(f"source-integrity-toolkit {SCAFFOLD_VERSION}", flush=True)
+            return 0
+        else:
+            try:
+                code = _audit(args)
+            except AuditUsageError:
+                code = 64
+            except AuditAbort as error:
+                code = 3 if error.reason_code == "resource_limit_reached" else 4
+            except (AuditCancelled, KeyboardInterrupt):
+                code = 130
+            except Exception:
+                code = 4
+        print(_STATUS[code], file=sys.stderr if code else sys.stdout, flush=True)
+        return code
+    except KeyboardInterrupt:
+        return 130
+    except Exception:
+        return 4
 
 
 if __name__ == "__main__":

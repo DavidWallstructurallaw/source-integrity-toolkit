@@ -1,6 +1,6 @@
 # Copyright 2026 Xiangyu Guo
 # SPDX-License-Identifier: Apache-2.0
-"""CLI scaffold behavior only, including payload-free refusal."""
+"""CLI fixed responses and invalid invocation isolation."""
 
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ import sys
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-MESSAGE = "Source Integrity Toolkit audit is not implemented in the Phase 1 scaffold.\n"
+MESSAGE = "Invalid audit invocation.\n"
 
 
 def invoke(args, directory):
@@ -23,8 +23,8 @@ def invoke(args, directory):
 def test_help(args, tmp_path):
     result = invoke(args, tmp_path)
     assert result.returncode == 0
-    assert "not implemented" in result.stdout
-    assert "temporary refusal" in result.stdout
+    assert "absolute paths" in result.stdout
+    assert "sit audit INPUT --output OUTPUT_DIR" in result.stdout
     assert result.stderr == ""
     assert not list(tmp_path.iterdir())
 
@@ -36,13 +36,13 @@ def test_version(tmp_path):
     assert result.stderr == ""
 
 
-@pytest.mark.parametrize("extra", [[], ["--raw-file-digest"], ["--force"], ["--help", "SYNTHETIC_SECRET"], ["--output", "second"]])
+@pytest.mark.parametrize("extra", [["--raw-file-digest", "--raw-file-digest"], ["--raw"], ["--force"], ["--help", "SYNTHETIC_SECRET"], ["--output", "second"]])
 def test_audit_refuses_without_touching_paths(extra, tmp_path):
     source = tmp_path / "source.json"
     source.write_bytes(b"SYNTHETIC_SECRET\n")
     output = tmp_path / "new-report"
     result = invoke(["audit", str(source), "--output", str(output), *extra], tmp_path)
-    assert result.returncode == 1
+    assert result.returncode == 64
     assert result.stderr == MESSAGE
     assert result.stdout == ""
     assert source.read_bytes() == b"SYNTHETIC_SECRET\n"
@@ -53,7 +53,7 @@ def test_audit_refuses_without_touching_paths(extra, tmp_path):
                                   ["unknown", "SYNTHETIC_SECRET"], ["--version", "SYNTHETIC_SECRET"]])
 def test_other_requests_refuse_without_argument_echo(args, tmp_path):
     result = invoke(args, tmp_path)
-    assert result.returncode == 1
+    assert result.returncode == 64
     assert result.stdout == ""
     assert result.stderr == MESSAGE
     assert not list(tmp_path.iterdir())

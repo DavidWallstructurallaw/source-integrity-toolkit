@@ -458,6 +458,23 @@ def test_phase4_transports_cannot_claim_publication(publication):
     with pytest.raises(TypeError):
         execution.AuditCancelled("accepted", publication)
 
+    from source_integrity_toolkit.runtime.diagnostics import _file_cancelled, _file_failure
+
+    for factory in (_file_failure, _file_cancelled):
+        for state in ("accepted", "not_completed", "rejected"):
+            if publication in ("published", "unknown"):
+                error = factory(state, publication)
+                assert error.publication_state == publication
+                assert error.input_validation_state == state
+                assert error.args == (error.safe_message,)
+                assert factory(state, "not_published").publication_state == "not_published"
+            else:
+                with pytest.raises(TypeError):
+                    factory(state, publication)
+            for payload in (ValueError("private path"), object(), {"report_kind": "audit_report"}):
+                with pytest.raises(TypeError):
+                    factory(state, payload)
+
 
 @pytest.mark.parametrize("input_state", ("accepted", "not_completed"))
 def test_cancellation_is_payload_free_and_does_not_fabricate_a_report_reason(input_state):
@@ -520,47 +537,42 @@ def test_hostile_protocols_cannot_run_during_contract_or_transport_rejection():
 
 def test_w02_keeps_both_public_audit_functions_in_their_existing_refusal_state():
     import source_integrity_toolkit as package
-    from tools import check_scaffold_boundary as guard
 
-    state = guard.current_local_state(ROOT)
-    if state["activation_stage"] < 8:
-        assert package.__all__ == ("audit_bundle", "audit_file", "__version__")
-        with pytest.raises(NotImplementedError):
-            package.audit_bundle({})
-    else:
-        assert package.__all__ == ("audit_bundle", "audit_file", "__version__",
-            "AuditReport", "AuditAbort", "AuditCancelled", "AuditUsageError")
-        source = {}
-        report = package.audit_bundle(source)
-        assert type(report) is package.AuditReport and source == {}
-        assert report.report_kind == "validation_diagnostics"
-        assert report.input_validation["state"] == "rejected"
-        json_bytes, markdown_bytes = report.to_json_bytes(), report.to_markdown_bytes()
-        assert type(json_bytes) is bytes and type(markdown_bytes) is bytes
-        document = json.loads(json_bytes)
-        assert_both(document)
-        assert document["run"]["processing_state"] == "rejected"
-        assert document["input_validation"]["state"] == "rejected"
-        assert b'"state": "rejected"' in markdown_bytes
-        assert report.to_json_bytes() is json_bytes
-        assert report.to_markdown_bytes() is markdown_bytes
+    # Keep the original node identity. Every P5 stage inherits the accepted
+    # public memory API; a low stage number cannot restore the older stub.
+    assert package.__all__ == ("audit_bundle", "audit_file", "__version__",
+        "AuditReport", "AuditAbort", "AuditCancelled", "AuditUsageError", "AuditReportSummary")
+    source = {}
+    report = package.audit_bundle(source)
+    assert type(report) is package.AuditReport and source == {}
+    assert report.report_kind == "validation_diagnostics"
+    assert report.input_validation["state"] == "rejected"
+    json_bytes, markdown_bytes = report.to_json_bytes(), report.to_markdown_bytes()
+    assert type(json_bytes) is bytes and type(markdown_bytes) is bytes
+    document = json.loads(json_bytes)
+    assert_both(document)
+    assert document["run"]["processing_state"] == "rejected"
+    assert document["input_validation"]["state"] == "rejected"
+    assert b'"state": "rejected"' in markdown_bytes
+    assert report.to_json_bytes() is json_bytes
+    assert report.to_markdown_bytes() is markdown_bytes
 
-        calls = []
+    calls = []
 
-        def touch(*args, **kwargs):
-            calls.append("dossier touched")
-            raise AssertionError("invalid options accessed the dossier")
+    def touch(*args, **kwargs):
+        calls.append("dossier touched")
+        raise AssertionError("invalid options accessed the dossier")
 
-        class Hostile:
-            __getattribute__ = __repr__ = __str__ = __iter__ = __len__ = touch
-            __bool__ = __getitem__ = __eq__ = __hash__ = touch
+    class Hostile:
+        __getattribute__ = __repr__ = __str__ = __iter__ = __len__ = touch
+        __bool__ = __getitem__ = __eq__ = __hash__ = touch
 
-        with pytest.raises(package.AuditUsageError) as caught:
-            package.audit_bundle(Hostile(), options={"raw_file_digest": True})
-        assert str(caught.value) == "Invalid audit invocation."
-        assert caught.value.code == "invalid_invocation"
-        assert calls == []
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(package.AuditUsageError) as caught:
+        package.audit_bundle(Hostile(), options={"raw_file_digest": True})
+    assert str(caught.value) == "Invalid audit invocation."
+    assert caught.value.code == "invalid_invocation"
+    assert calls == []
+    with pytest.raises(package.AuditUsageError):
         package.audit_file(object(), object())
 
 

@@ -220,7 +220,7 @@ def test_public_usage_and_file_refusals_leave_hostile_arguments_untouched():
     hostile = Hostile()
     with pytest.raises(AuditUsageError, match="^Invalid audit invocation\\.$"):
         api.audit_bundle(hostile, options=hostile)
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(AuditUsageError):
         api.audit_file(hostile, hostile, options=hostile)
     assert calls == []
 

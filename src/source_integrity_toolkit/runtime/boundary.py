@@ -1191,7 +1191,7 @@ def _complete_report(document, port):
     return report
 
 
-def _stopped_report(budget, cause, prepared):
+def _stopped_report(budget, cause, prepared, *, file_identity=None):
     """Attempt one charged diagnostic, or spend the existing emergency reserve.
 
     A failed assembly or encoder is terminal. It cannot restart report work or
@@ -1203,7 +1203,8 @@ def _stopped_report(budget, cause, prepared):
                 finalizer = budget.begin_diagnostic_finalization()
                 port = budget.begin_report_encoding(finalizer)
                 retained = prepared if budget.input_state == 'accepted' else None
-                document = _assemble_diagnostic(cause, port, prepared=retained)
+                document = _assemble_diagnostic(cause, port, prepared=retained,
+                                                file_identity=file_identity)
                 return _complete_report(document, port)
             except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled):
                 raise
@@ -1250,3 +1251,210 @@ def _audit_value(value: object):
             budget.fail()
     except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled) as cause:
         return _stopped_report(budget, cause, prepared)
+
+
+# Private file admission. No resolver, adapter or native binding participates.
+from dataclasses import dataclass
+from ..contracts.execution import AuditUsageError
+from .diagnostics import _file_abort, _file_cancelled, _file_failure
+from .resources import _CapturePort
+
+
+@dataclass(frozen=True, slots=True, repr=False, eq=False)
+class _LocalName:
+    anchor: str
+    components: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True, repr=False, eq=False)
+class _FileRequest:
+    source: _LocalName
+    destination: _LocalName
+    digest: bool
+
+
+def _file_options(options, budget):
+    budget.charge(1)
+    if options is None:
+        return False
+    if type(options) is not dict or len(options) > 1:
+        raise AuditUsageError()
+    # Do not query the table by name: a colliding key can execute __eq__.
+    for key, value in options.items():
+        budget.charge(4)
+        if type(key) is not str or type(value) is not bool or key != "raw_file_digest":
+            raise AuditUsageError()
+        return value
+    return False
+
+
+def _device(stem):
+    return (stem in ("CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$") or
+            (len(stem) == 4 and stem[:3] in ("COM", "LPT") and stem[3] in "123456789¹²³"))
+
+
+def _local_name(path, budget):
+    """Lex both path syntaxes before deciding platform applicability."""
+    budget.charge(6)
+    if type(path) is not str:
+        raise AuditUsageError()
+    if path.startswith("/"):
+        anchor, sep, windows = "/", "/", False
+    elif (len(path) >= 3 and path[0] in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+          and path[1:3] == ":\\"):
+        anchor, sep, windows = path[:3], "\\", True
+    else:
+        raise AuditUsageError()
+    start = len(anchor)
+    parts = []
+    # Track only a short device prefix. Spaces before the first extension
+    # do not disambiguate a Windows device. Never normalize the actual name.
+    stem, spaces, extension = "", False, False
+    for index in range(start, len(path) + 1):
+        budget.charge(3)
+        ch = path[index] if index < len(path) else sep
+        if ch == sep:
+            if (index == start or path[index - 1] in ". " or
+                    (windows and _device(stem.upper()))):
+                raise AuditUsageError()
+            _byte_work(budget, (index - start) * 4, 2)
+            parts.append(path[start:index])
+            budget.check()
+            start = index + 1
+            stem, spaces, extension = "", False, False
+            continue
+        if ch in "/\\:\0" or 0xD800 <= ord(ch) <= 0xDFFF:
+            raise AuditUsageError()
+        if windows:
+            if ord(ch) < 32 or ch in '<>"|?*':
+                raise AuditUsageError()
+            if ch == ".":
+                extension = True
+            if not extension and len(stem) <= 7:
+                if ch == " ":
+                    spaces = True
+                else:
+                    stem += (" " if spaces else "") + ch
+                    spaces = False
+    budget.charge(1 + len(parts))
+    result = _LocalName(anchor, tuple(parts))
+    budget.check()
+    return result
+
+
+def _file_invocation(source, destination, options, budget):
+    import sys
+
+    budget.charge(2)
+    if type(source) is not str or type(destination) is not str:
+        raise AuditUsageError()
+    digest = _file_options(options, budget)
+    src = _local_name(source, budget)
+    dst = _local_name(destination, budget)
+    budget.charge(3)
+    for name in (src, dst):
+        if sys.platform != ("linux" if name.anchor == "/" else "win32"):
+            budget.fail()
+    return _FileRequest(src, dst, digest)
+
+
+def _begin_file(source, destination, options=None):
+    """Internal composition seam. Keep native exceptions out of the transport."""
+    try:
+        budget = _new_analysis_budget()
+        request = _file_invocation(source, destination, options, budget)
+        return request, budget
+    except (_PreparationAborted, _AnalysisAborted, _AuditCancelled) as cause:
+        error = _file_abort(cause, "not_published")
+    except AuditUsageError:
+        raise
+    except KeyboardInterrupt:
+        error = _file_cancelled("not_completed", "not_published")
+    except Exception:
+        error = _file_failure("not_completed", "not_published")
+    raise error from None
+
+
+def _capture_file(source, destination, options=None):
+    """Internal only: keep the job in admission and preserve the same ledger."""
+    request, budget = _begin_file(source, destination, options)
+    try:
+        # A drive path may be well formed. No non-Linux file transaction
+        # is authorized, even on a host that recognizes both drive names.
+        import sys
+
+        if (sys.platform != "linux" or request.source.anchor != "/"
+                or request.destination.anchor != "/"):
+            budget.fail()
+        from ..io import platform_linux
+
+        raw = platform_linux._capture_linux(request.source.components, _CapturePort(budget))
+        budget.check()
+        return request, raw, budget
+    except (_PreparationAborted, _AnalysisAborted, _AuditCancelled) as cause:
+        error = _file_abort(cause, "not_published")
+    except KeyboardInterrupt:
+        error = _file_cancelled(budget.input_state, "not_published")
+    except Exception:
+        error = _file_failure(budget.input_state, "not_published")
+    raise error from None
+
+
+def _render_file(source, destination, options=None):
+    """Keep the verified octets, analysis and both encodings on one ledger."""
+    request, raw, budget = _capture_file(source, destination, options)
+    prepared = None
+    identity = None
+    try:
+        try:
+            digest = None
+            if request.digest:
+                import hashlib
+
+                _byte_work(budget, len(raw), 4)
+                digest = hashlib.sha256(raw).hexdigest()
+                budget.check()
+            identity = (digest,)
+            prepared = _admit(raw, supplied_utf8=True, budget=budget)
+            plan = _plan_analysis(prepared, budget)
+            budget.record_input_acceptance()
+            outcome, finalizer = _complete_analysis(prepared, plan, budget)
+            port = budget.begin_report_encoding(finalizer)
+            document = _assemble_selected_report(outcome, port, reserve_witnesses=True,
+                                                 file_identity=identity)
+            report = _complete_report(document, port)
+        except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled):
+            raise
+        except KeyboardInterrupt:
+            budget.cancel()
+        except Exception:
+            budget.fail()
+    except (_PreparationAborted, _AnalysisAborted, _ReportAborted, _AuditCancelled) as cause:
+        if identity is None or type(cause) is _AuditCancelled:
+            raise _file_abort(cause, "not_published") from None
+        report = _stopped_report(budget, cause, prepared, file_identity=identity)
+    return request, report, budget
+
+
+def _file_transaction(source, destination, options=None):
+    """One fully rendered document, one directory commit, no fallback."""
+    from ..io.output_directory import _Stage
+    from ..io.publication import _publish
+    from .resources import _OutputPort
+
+    request, report, budget = _render_file(source, destination, options)
+    state = budget.input_state
+    stage = _Stage()
+    try:
+        if report.run["processing_state"] == "failed":
+            return report, "not_published", 4
+        code = {"completed": 0, "rejected": 2, "interrupted": 3}[report.run["processing_state"]]
+        _publish(stage, request.destination.components, report, _OutputPort(budget))
+        return report, stage.publication, code
+    except (_AuditCancelled, KeyboardInterrupt):
+        error = _file_cancelled(state, stage.publication)
+    except (_AnalysisAborted, _PreparationAborted, _ReportAborted) as cause:
+        error = _file_abort(budget._report_delivery_cause or cause, stage.publication)
+    except Exception:
+        error = _file_failure(state, stage.publication)
+    raise error from None

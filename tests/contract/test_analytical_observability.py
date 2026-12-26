@@ -432,7 +432,7 @@ def test_private_outcome_is_immutable_and_has_no_public_report_or_options(full_o
                  'input_validation', 'overall_level', 'max_level', 'to_json'):
         assert not hasattr(out, name)
     assert public.__all__ == ('audit_bundle', 'audit_file', '__version__', 'AuditReport',
-                              'AuditAbort', 'AuditCancelled', 'AuditUsageError')
+                              'AuditAbort', 'AuditCancelled', 'AuditUsageError', 'AuditReportSummary')
     for finding in out.findings:
         assert not hasattr(finding.witness, 'job_port') and not hasattr(finding.witness, 'prepared')
     assert not hasattr(public, '_analyze_value') and not hasattr(public, '_analyze_utf8')
@@ -452,5 +452,5 @@ def test_private_outcome_is_immutable_and_has_no_public_report_or_options(full_o
     assert b'"processing_state": "completed"' in delivered.to_markdown_bytes()
     assert b'"bundle_id": "bundle"' in delivered.to_markdown_bytes()
     assert source == before
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(public.AuditUsageError):
         public.audit_file(object(), object())

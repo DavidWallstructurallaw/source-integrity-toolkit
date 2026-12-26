@@ -1566,21 +1566,33 @@ def _trace_home(group, assembly):
 
 
 
-def _identity(prepared, port):
+def _identity(prepared, port, file_identity=None):
     qualification = ('In-process input has no raw file digest; no canonical object fingerprint is invented.',)
+    mode, digest = 'in_process', None
+    if file_identity is not None:
+        mode = 'local_file'
+        port.charge(9)
+        value, = file_identity
+        if value is None:
+            qualification = ('No raw file digest was requested.',)
+        else:
+            digest = {'algorithm': 'sha256', 'value': value,
+                      'covered_material': 'Complete original input file bytes, including whitespace.'}
+            qualification = ('The digest identifies the captured bytes, not their authenticity.',)
     if prepared is None:
-        return {'source_mode': 'in_process', 'input_contract_version': None,
+        return {'source_mode': mode, 'input_contract_version': None,
             'bundle_id': None, 'snapshot_id': None, 'declared_predecessor': None,
-            'raw_file_digest': None, 'qualifications': qualification + (
+            'raw_file_digest': digest, 'qualifications': qualification + (
                 'Input identifiers were not retained as accepted metadata.',)}
-    _require(type(prepared) is _PreparedBundle and prepared.source_mode == 'constructed_value')
+    expected = 'supplied_utf8' if file_identity is not None else 'constructed_value'
+    _require(type(prepared) is _PreparedBundle and prepared.source_mode == expected)
     metadata = prepared.tree
-    return {'source_mode': 'in_process',
+    return {'source_mode': mode,
         'input_contract_version': _field(prepared.tree, 'contract_version', port),
         'bundle_id': _field(metadata, 'bundle_id', port),
         'snapshot_id': _field(metadata, 'snapshot_id', port),
         'declared_predecessor': _plain(_field(metadata, 'predecessor', port), port),
-        'raw_file_digest': None, 'qualifications': qualification}
+        'raw_file_digest': digest, 'qualifications': qualification}
 
 
 def _run(state, completed, diagnostics, tool_version):
@@ -1650,7 +1662,8 @@ def _reserve_report_witnesses(assembly):
         port.reserve_report_witness(new_witnesses, new_members)
 
 
-def _assemble_report(outcome, selection, port, *, tool_version='0.1.0.dev0', reserve_witnesses=False):
+def _assemble_report(outcome, selection, port, *, tool_version='0.1.0.dev0', reserve_witnesses=False,
+                     file_identity=None):
     """Assemble one logical envelope under the supplied current invocation port."""
     port.check()
     port.charge(14)
@@ -1668,7 +1681,7 @@ def _assemble_report(outcome, selection, port, *, tool_version='0.1.0.dev0', res
     assembly.identities_for_rows()
     _reserve_report_witnesses(assembly)
     document = {'contract_version': 'sit-report/0.1', 'report_kind': 'audit_report',
-        'report_id': 'SIT-RPT-000001', 'input_identity': _identity(outcome.prepared, port),
+        'report_id': 'SIT-RPT-000001', 'input_identity': _identity(outcome.prepared, port, file_identity),
         'input_validation': {'state': 'accepted', 'diagnostics': ()},
         'release_limits': _c._REPORT_RELEASE_LIMITS}
     completed = []
@@ -1699,7 +1712,8 @@ def _assemble_report(outcome, selection, port, *, tool_version='0.1.0.dev0', res
     return frozen
 
 
-def _assemble_diagnostic(stopped, port, *, prepared=None, tool_version='0.1.0.dev0'):
+def _assemble_diagnostic(stopped, port, *, prepared=None, tool_version='0.1.0.dev0',
+                         file_identity=None):
     """Safe empty analytical arrays; partial source material is never projected."""
     port.check()
     port.charge(24)
@@ -1718,7 +1732,7 @@ def _assemble_diagnostic(stopped, port, *, prepared=None, tool_version='0.1.0.de
         'report_kind': 'validation_diagnostics' if rejected else 'processing_diagnostics',
         'report_id': 'SIT-RPT-000001',
         'run': _run(stop.execution_state, (), () if rejected else (diagnostic,), tool_version),
-        'input_identity': _identity(prepared, port),
+        'input_identity': _identity(prepared, port, file_identity),
         'input_validation': {'state': stop.input_state, 'diagnostics': (diagnostic,) if rejected else ()},
         'observability_domains': (), 'release_limits': _c._REPORT_RELEASE_LIMITS}
     for name, unused in _PREFIXES:

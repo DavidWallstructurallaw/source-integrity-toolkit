@@ -1,0 +1,124 @@
+{
+  "valid": [
+    {
+      "source": "/case/in.json",
+      "destination": "/case/out",
+      "digest": false
+    },
+    {
+      "source": "/合成/.dossier",
+      "destination": "/合成/new report",
+      "digest": true
+    },
+    {
+      "source": "C:\\case\\in.json",
+      "destination": "D:\\case\\out",
+      "digest": true
+    },
+    {
+      "source": "z:\\case\\COM10.txt",
+      "destination": "z:\\case\\résumé",
+      "digest": false
+    }
+  ],
+  "example": {
+    "contract_version": "sit-bundle/0.1",
+    "bundle_id": "P4-W07-BUNDLE",
+    "snapshot_id": "P4-W07-SNAPSHOT",
+    "recorded_at": {
+      "state": "unknown",
+      "value": null,
+      "precision": null,
+      "reason": "P4-W07 fictional occurrence time is not supplied."
+    },
+    "predecessor": null,
+    "inquiries": [
+      {
+        "id": "P4-W07-I",
+        "target_claim_refs": [
+          "P4-W07-CLAIM"
+        ],
+        "target_object_refs": [],
+        "seed_artifact_refs": [],
+        "seed_evidence_refs": [],
+        "boundary": {
+          "description": "Finite W07 declared boundary.",
+          "criterion": "Only supplied typed bindings.",
+          "system_refs": []
+        },
+        "time_window": {
+          "start": {
+            "state": "unknown",
+            "value": null,
+            "precision": null,
+            "reason": "P4-W07 fictional occurrence time is not supplied."
+          },
+          "end": {
+            "state": "unknown",
+            "value": null,
+            "precision": null,
+            "reason": "P4-W07 fictional occurrence time is not supplied."
+          }
+        },
+        "as_of": {
+          "state": "unknown",
+          "value": null,
+          "precision": null,
+          "reason": "P4-W07 fictional occurrence time is not supplied."
+        },
+        "dependency_dimensions": [],
+        "coverage_assertion_refs": [],
+        "provenance": {
+          "attributed_to_ref": "P4-W07-ACTOR",
+          "basis_kind": "declaration",
+          "evidence_ref_ids": [],
+          "method": "Finite W07 supplied declaration.",
+          "qualifications": [
+            "Supplied declaration only; no authentication."
+          ]
+        }
+      }
+    ],
+    "records": [
+      {
+        "id": "P4-W07-ACTOR",
+        "kind": "actor",
+        "data": {
+          "actor_kind": "human",
+          "identity_disclosure": "pseudonymous",
+          "display_name": "W07-PRIVATE-DISPLAY-NOT-EXPORTED"
+        },
+        "provenance": {
+          "attributed_to_ref": "P4-W07-ACTOR",
+          "basis_kind": "declaration",
+          "evidence_ref_ids": [],
+          "method": "Finite W07 supplied declaration.",
+          "qualifications": [
+            "Supplied declaration only; no authentication."
+          ]
+        }
+      },
+      {
+        "id": "P4-W07-CLAIM",
+        "kind": "claim",
+        "data": {
+          "claim_key": "P4-W07-CLAIM-FAMILY",
+          "version_label": "v1",
+          "text": "Finite W07 fictional claim.",
+          "context": "Finite W07 supplied context."
+        },
+        "provenance": {
+          "attributed_to_ref": "P4-W07-ACTOR",
+          "basis_kind": "declaration",
+          "evidence_ref_ids": [],
+          "method": "Finite W07 supplied declaration.",
+          "qualifications": [
+            "Supplied declaration only; no authentication."
+          ]
+        }
+      }
+    ],
+    "assertions": [],
+    "evidence_references": []
+  }
+}

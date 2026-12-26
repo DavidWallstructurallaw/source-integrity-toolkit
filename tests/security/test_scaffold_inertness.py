@@ -134,14 +134,14 @@ try:
             result["imports"] += 1
         import source_integrity_toolkit as sit
         from source_integrity_toolkit import cli
-        expected = "Source Integrity Toolkit audit is not implemented in the Phase 1 scaffold."
+        expected = "Invalid audit invocation."
         for operation in (
                 lambda: sit.audit_file(Bomb(), Bomb(), options=Bomb()),
-                lambda: sit.audit_file(request["input"], request["output"])):
+                lambda: sit.audit_file(request["input"], request["output"], options={"force": True})):
             try:
                 operation()
-            except NotImplementedError as exc:
-                if str(exc) != expected:
+            except sit.AuditUsageError as exc:
+                if str(exc) != "Invalid audit invocation.":
                     raise ProbeViolation("changed_refusal")
                 result["api_refusals"] += 1
             else:
@@ -209,10 +209,10 @@ try:
         if out.getvalue() != "source-integrity-toolkit 0.1.0.dev0\n":
             raise ProbeViolation("version_output_changed")
         out.seek(0); out.truncate(0)
-        if cli.main(["--help"]) != 0 or "Phase 1 scaffold" not in out.getvalue():
+        if cli.main(["--help"]) != 0 or "sit audit INPUT" not in out.getvalue():
             raise ProbeViolation("help_failed")
         out.seek(0); out.truncate(0)
-        if cli.main(["audit", request["input"], "--output", request["output"], "CANARY_SECRET"]) != 1:
+        if cli.main(["audit", request["input"], "--output", request["output"], "CANARY_SECRET"]) != 64:
             raise ProbeViolation("audit_exit_changed")
         if out.getvalue() or err.getvalue() != expected + "\n":
             raise ProbeViolation("audit_output_changed")

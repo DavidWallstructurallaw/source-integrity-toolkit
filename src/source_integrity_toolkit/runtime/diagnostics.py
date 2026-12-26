@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from ..contracts.execution import (
     _PreparationAborted, _AuditCancelled, _STRUCTURAL_CODES,
     _PREPARATION_LIMIT_IDS, _AnalysisAborted, _ANALYSIS_LIMIT_IDS,
-    _ReportAborted, AuditAbort, AuditCancelled,
+    _ReportAborted, AuditAbort, AuditCancelled, _FileTransport,
 )
 from .resources import _PreparationBudget, _AnalysisBudget
 
@@ -170,3 +170,24 @@ def _emergency_report_abort(budget: object) -> object:
     if type(budget) is not _AnalysisBudget:
         raise TypeError("invalid_private_budget") from None
     return _report_abort(budget.take_report_emergency())
+
+
+def _file_abort(cause: object, publication: str):
+    """Preserve the first established stop and a separate commit fact."""
+    if type(cause) is _AuditCancelled:
+        return _file_cancelled(cause.input_state, publication)
+    if type(cause) not in (_PreparationAborted, _AnalysisAborted, _ReportAborted):
+        raise TypeError("unrecognized_private_stop") from None
+    stop = cause.stop
+    return AuditAbort(stop.execution_state, stop.input_state, stop.reason_code,
+                      publication, _origin=_FileTransport)
+
+
+def _file_cancelled(input_state: str, publication: str):
+    return AuditCancelled(input_state, publication, _origin=_FileTransport)
+
+
+def _file_failure(input_state: str, publication: str):
+    """Known I/O failure, including failed delivery of a rejected input."""
+    return AuditAbort("failed", input_state, "execution_failed", publication,
+                      _origin=_FileTransport)
