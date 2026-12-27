@@ -193,8 +193,15 @@ def _same(left, right, port):
 
 def _native_time(fields, context, port):
     if context.temporal_basis == 'snapshot_structural':
-        port.charge(1)
-        return 'not_applicable', ()
+        port.charge(6)
+        if context.requested_time is None:
+            return 'not_applicable', ()
+        # Preserve the observation and its precision. With an explicit
+        # cutoff only an established earlier or equal observation qualifies.
+        relation = _compare_times(_Node('TimeValue', fields), context.requested_time, port)
+        if relation.comparison in ('before', 'equal'):
+            return 'met', ()
+        return 'unknown', ('time_applicability_unknown',)
     port.charge(8)
     observed = _Node('TimeValue', fields)
     comparison = _compare_times(observed, context.requested_time, port)
@@ -846,7 +853,7 @@ def _checks(facts, ref, field, sources, port):
         assessment = (facts.assessment,) if facts.assessment is not None else ()
         basis_states = [facts.assessment_basis.state] if facts.assessment_basis is not None else ['unknown']
         conflict_states = [facts.assessment_conflict.state] if facts.assessment_conflict is not None else ['unknown']
-        time_states = ['met' if facts.context.temporal_basis == 'snapshot_structural' else facts.assessment_native_time]
+        time_states = ['met' if facts.assessment_native_time == 'not_applicable' else facts.assessment_native_time]
         if facts.assessment_temporal is not None:
             time_states.append(facts.assessment_temporal.state)
         if facts.conflicts:
