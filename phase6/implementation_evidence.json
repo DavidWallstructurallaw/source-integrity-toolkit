@@ -846,6 +846,16 @@
       "failure": "Supersedes candidate 49dcd32, hosted run 52091295912 attempt 1. Missing event times suppressed a structural path; repeated undated changes multiplied one public query. First failing receipt: Windows Server 2025 Python 3.13, 2 integration plus 9 public field cases. Earlier local full suite and replays stopped after reproduction; their partial logs are diagnostic only.",
       "evidence": "D03 W06_undated_followup; w6-failures.json; w6-fix-11.log; w6-fix-control.log; w6file, w6loops and prior candidate traces archived separately.",
       "next": "Require the repaired candidate's eight full internal schedules, four complete paired file calls, local suite and four hosted receipts. Keep the default invocation and every C3 ceiling unchanged."
+    },
+    {
+      "unit": "P6-W07",
+      "observed_utc": "2026-12-27T17:57:35+00:00",
+      "commit": "bda37b2900e761fa0d76b0a57ecc80d0f74ac67b",
+      "tree": "82c79daeb197ed418e3d0ca6c84188eb0f9da562",
+      "check": "Verified W06 tree, protected plan, four hosted jobs (52095177965), local full suite, 11007 tests and 574 events each. Rechecked the 213-entry evidence manifest. Eight internal schedules, four paired file replays and 45 decimal displays passed.",
+      "failure": "The original plan predates C3. Keep default refusal checks separate from full offline delivery. The prior file calls took 2232 to 2553 s; a 2400 s suite is not evidence for a full multi-entry large replay.",
+      "evidence": "P6-W06-evidence-bda37b2.zip; D03 W07_delivery_baseline. Approved C3 profile and W06 route decision retained.",
+      "next": "Check independent public memory delivery, internal value and original UTF-8 schedules, fault cases and a realistic suite forecast on this source tree."
     }
   ]
 }
