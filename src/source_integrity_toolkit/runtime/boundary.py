@@ -588,28 +588,37 @@ def _plan_analysis(prepared, budget):
                     target = _analysis_lookup(prepared, identifier, budget)
                     if target.kind not in _route_owner._TARGETS and target.collection != 'assertions':
                         continue
-                    # A deterministic first occurrence retains the original
-                    # operation key. Every occurrence has its own source anchor.
-                    for index, ref in enumerate(events or (None,)):
-                        budget.charge(16)
+                    # An unknown time creates no distinct instant. Group only
+                    # undated events, retaining each ID; even equal known
+                    # instants remain independent requests or changes.
+                    questions, undated = [], []
+                    for ref in events:
+                        event = _analysis_lookup(prepared, ref, budget)
+                        at = _field(_field(event.node.fields, 'data', budget), 'occurred_at', budget)
+                        budget.charge(4)
+                        if _field(at, 'state', budget) == 'known':
+                            questions.append(((ref,), 'time_specific', at))
+                        else:
+                            undated.append((ref, at))
+                    if undated:
+                        budget.charge(2 * len(undated) + 5)
+                        refs = tuple(pair[0] for pair in undated)
+                        questions.append((refs, 'snapshot_structural', undated[0][1] if len(refs) == 1 else None))
+                    for index, (refs, basis, at) in enumerate(questions or (((), None, None),)):
+                        budget.charge(16 + len(refs))
                         key = ('route', channel.identifier, identifier, action)
-                        anchor = (action,) if ref is None else (action, ref)
+                        anchor = (action,) + refs
                         context = _plan_context(inquiry, claims, budget, subjects=(channel.identifier, identifier),
                             view='correction_routing', coverage='correction_routes',
                             predicates=('propagates_to',), anchor=anchor)
-                        if ref is not None:
-                            # Retain the exact occurrence, including unknown
-                            # precision. Never supply the cutoff in its place.
-                            event = _analysis_lookup(prepared, ref, budget)
-                            at = _field(_field(event.node.fields, 'data', budget), 'occurred_at', budget)
-                            _charge_frozen(at, budget)
+                        if refs:
+                            if at is not None:
+                                _charge_frozen(at, budget)
                             budget.charge(25 + len(claims) + len(anchor))
-                            basis = ('time_specific' if _field(at, 'state', budget) == 'known'
-                                     else 'snapshot_structural')
                             context = _QualificationContext(inquiry.identifier, claims, context.subject_refs,
-                                None, basis, _Node('TimeValue', at), context.coverage_kind,
-                                context.relation_types, context.graph_view, anchor)
-                        add('SIT-M011', key if not index else key + (ref,), context)
+                                None, basis, _Node('TimeValue', at) if at is not None else None,
+                                context.coverage_kind, context.relation_types, context.graph_view, anchor)
+                        add('SIT-M011', key if not index else key + refs, context)
         for case, unused in cases:
             budget.charge(1)
             add('SIT-M012', ('case', case.identifier), _plan_context(inquiry, claims, budget,
