@@ -759,6 +759,15 @@
       "check": "13 focused checks passed on actual repository files: prospective limits, rights, cancellation, single clock, legacy report, digest, CLI flags and atomic publication. Product hashes match the six-file transition. Probe --large-audit CASE enables a full guarded file run with post-return W05 checks.",
       "limits": "Explicit large_audit only. Admission unchanged. 260000000 through analysis; 2400000000 work and 2700 seconds total; only M014/M015 job ceilings changed; 80 MiB Markdown; retain JSON and witness limits. No per-source profile selection.",
       "open": "All four original files rerunning in a copy with the same product bytes; verify before reporting product delivery. No phase acceptance or merge."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:31:33+00:00",
+      "commit": "6f95d9d903bf197779f31eb8f43b220ea997f4b2",
+      "tree": "01196cda86bca6417a10e7279ff6613a3b36d0c7",
+      "check": "40 focused controls passed: real large CLI with raw digest, atomic file/API byte identity, C3 exact transition, positive and negative activation history. Non-Linux now requires the explicit execution_failed / not_published branch without a skip.",
+      "scope": "All 48 source modules byte matched the running probes. 275/275/284/284 jobs have identical order, keys, operations, row counts and execution/result states to the second diagnostic. Recompute work including the new per-commit controls.",
+      "open": "Full verification and four opt-in file deliveries still pending. Retain original eligibility, time scope and all publication protections."
     }
   ]
 }

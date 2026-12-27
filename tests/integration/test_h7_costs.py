@@ -581,16 +581,22 @@ def test_explicit_large_audit_invocation_keeps_small_reports_and_exact_options(m
 
 
 def test_large_file_profile_keeps_atomic_output_and_digest():
+    import os
     import pytest
+    import subprocess
 
-    if sys.platform != "linux":
-        pytest.skip("protected Linux file host required")
     with patch.object(sys, "path", [str(ROOT / "tests/contract"), *sys.path]):
         import test_file_report_obligations as files
     raw = json.dumps(public._minimal_value(), separators=(",", ":")).encode()
     with files.profiles._private_root({}) as held:
         if held is None:
-            pytest.skip("private root unavailable")
+            assert sys.platform != "linux", "a private Linux file root is required"
+            with pytest.raises(AuditAbort) as caught:
+                audit_file(r"C:\synthetic\source", r"C:\synthetic\output",
+                           options={"large_audit": True, "raw_file_digest": True})
+            assert (caught.value.reason_code, caught.value.publication_state) == (
+                "execution_failed", "not_published")
+            return
         with files._paths(held[0], raw) as (source, first, second):
             normal = audit_file(str(source), str(first), options={"raw_file_digest": True})
             probe = _Meter()
@@ -602,8 +608,16 @@ def test_large_file_profile_keeps_atomic_output_and_digest():
             assert normal.exit_code == large.exit_code == 0
             assert normal.publication_state == large.publication_state == "published"
             assert sorted(p.name for p in second.iterdir()) == ["report.json", "report.md"]
-            for name in ("report.json", "report.md"):
-                assert (first / name).read_bytes() == (second / name).read_bytes()
+            expected = {name: (first / name).read_bytes() for name in ("report.json", "report.md")}
+            assert {p.name: p.read_bytes() for p in second.iterdir()} == expected
+        with files._paths(held[0], raw) as (source, _, dest):
+            proc = subprocess.run(
+                [sys.executable, "-B", "-S", "-m", "source_integrity_toolkit.cli", "audit",
+                 str(source), "--output", str(dest), "--large-audit", "--raw-file-digest"],
+                cwd=source.parent, capture_output=True, timeout=90,
+                env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+            assert (proc.returncode, proc.stdout, proc.stderr) == (0, b"Audit completed.\n", b"")
+            assert {p.name: p.read_bytes() for p in dest.iterdir()} == expected
 
 
 def _w05_schedule(case):
