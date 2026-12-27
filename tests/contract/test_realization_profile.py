@@ -50,7 +50,7 @@ def test_original_octets(name, record_testsuite_property, monkeypatch):
             assert not cmd.exists()
             owner, = budgets
             prefix = files.public._p6_check_original_prefix(name, jobs, finished, file=True)
-            refusals = files.public._p6_check_original_stop(name, owner, stops, jobs)
+            refusals = files.public._p6_check_original_stop(owner, stops, jobs)
             record_testsuite_property("P6-hero-file-" + name, json.dumps({
                 "api": {**prefix, "refusals": refusals, "limit": owner._cause.limit_id,
                         "first_kind": owner._stop_kind,

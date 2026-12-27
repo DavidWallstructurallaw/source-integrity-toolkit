@@ -621,6 +621,33 @@
         "w04b-bytes.log": "75543721a45b64648c5419ca3f7913e749e88b49135b676966668973d8863b46"
       },
       "next": "Migrate the paired public controls at W02 ownership, then complete the W04 natural cost ledger."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-27T03:17:49+00:00",
+      "commit": "34c5c1429757034186a6f9b4c3908617e2ef8d7f",
+      "tree": "af2624bf713e471b29d76067da83f28c6480aef9",
+      "scope": "W02-owned T02/T03 and T05 repair under Phase 6 section 3. Activation stays at W04. No authorization for W05. Preserve the original T05 node, both six-member stage oracles, all nine links and atomic one-unit shortfall, no continuation.",
+      "failure": "Initial targeted run: 331 passed, T05 alone failed DID NOT RAISE. At 620a56f the second stage requested 1 after 1000000. New same-request profile completes at 853099. No limits changed.",
+      "checks": {
+        "public_file": "10 passed in 106.42 s; forced first job and finalization refusal, CLI oversize, exact global stops, native Linux and CLI.",
+        "original_forced_work": [
+          1000000,
+          1068691,
+          10000000
+        ],
+        "paired_equivalence": "All 24 qualifications match including 21 identity calls saving 298515. All 317072 non-qualification charges through old stop identical. Additional work paid: 151614. Both old stage result and witness sets reproduced independently.",
+        "T05": "32 context tests passed in 13.11 s after migration, exact partitions, fractions and interval plus independent terminal refusal."
+      },
+      "evidence": {
+        "w04b-direct.xml": "6df64540f9f61fd37267c63a42b483ebbb7b8fdf2f3df065c826d317e79723e8",
+        "w04b-pair-check.xml": "ad330296326007d45d9fcda7321aced4045b9f631c705410db0a7cdd3cdd25aa",
+        "w04b-pair.log": "7b260f561abb4091a2e358de631bfe34727fb7331c5991513238e2802e508558",
+        "w04b-pair.py": "8cdab70802b097593aa069a603e680b3afa7248a0a49dd7c822933d4b9b7424a",
+        "w04b-controls.xml": "b68e6a1a7c9ef3bb881935cea3a9bb80598f27765a4617635d3693fa53c9a56f",
+        "w04b-control-probe.log": "66658eb1c2110f01fbb1faa9acd2ea3562c72857855ce2654be6a53f620e89c0"
+      },
+      "next": "Close the W04 second trial ledger and run full local and hosted checks."
     }
   ]
 }

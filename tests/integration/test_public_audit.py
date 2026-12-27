@@ -484,43 +484,63 @@ def _p6_trace_original_jobs(monkeypatch, owners, stops):
     return jobs, finished
 
 
-def _p6_check_original_stop(case, owner, stops, jobs):
-    """The first unpaid charge must identify one precise work limit."""
+def _p6_check_original_stop(owner, stops, jobs):
+    """Each original now exhausts the shared ledger inside an unfinished job."""
     assert owner.input_state == 'accepted' and owner._phase == 'stopped'
     assert owner._emergency_taken and owner._finalization_blocked
     assert owner._json_output_bytes == owner._markdown_output_bytes == 0
     assert resources._WORK_LIMIT == 10_000_000 and resources._JOB_WORK_LIMIT == 1_000_000
     assert resources._DEADLINE_NS == 60_000_000_000
     assert 1024 < owner.used <= 10_000_000 and owner.remaining == 10_000_000 - owner.used
-    assert owner._cause.limit_id == 'WU9-L11'
-    assert all(s['cause'] is owner._cause for s in stops)
-    first = stops[0]
+    first, = stops
+    assert first['cause'] is owner._cause and owner._cause.limit_id == 'WU9-L11'
+    assert owner._stop_kind == 'global' and owner._finalizer is None
     assert first['phase'] == 'analysis' and first['job_used'] == jobs[-1][1].used
     assert 0 <= first['elapsed_ns'] <= 60_000_000_000
-    assert first['remaining'] == 10_000_000 - first['used']
-    if case == 'H7-V02':
-        assert owner._stop_kind == 'job' and owner._finalizer is not None
-        first, final = stops
-        assert first['job_used'] == 1_000_000 and 0 < first['requested'] <= first['remaining']
-        assert final['phase'] == 'finalization' and final['job_used'] is None
-        assert final['requested'] > final['remaining'] == owner.remaining
-        assert first['used'] < final['used'] == owner.used
-        assert first['elapsed_ns'] <= final['elapsed_ns'] <= 60_000_000_000
+    assert first['used'] == owner.used and first['remaining'] == owner.remaining
+    assert owner.remaining < first['requested'] <= 1_000_000 - first['job_used']
+    return [{k: v for k, v in first.items() if k != 'cause'}]
+
+
+def _p6_check_original_fraction(row, oracle):
+    """Check the unreduced acquisition fractions and preserve unknown dimensions."""
+    scope = row.ref.scope
+    assert [c.identifier for c in scope.claim_refs] == [oracle['scope']['claim_ref']]
+    assert row.value_kind == 'fraction'
+    population, = row.population_refs
+    seeds = oracle['populations']['source_contributions']
+    assert [r.identifier for r in population.member_refs] == seeds
+    if scope.dependency_dimension == oracle['scope']['origin_dimension']:
+        expected = oracle['selected_field_expectations'][row.ref.diagnostic_id + '.' + row.ref.field_key]
+        assert row.result_state == expected['result_state']
+        assert set(expected['required_reason_codes']) <= {r.code for r in row.reason_refs}
+        value = expected['value']
     else:
-        assert owner._stop_kind == 'global' and owner._finalizer is None
-        assert len(stops) == 1 and first['used'] == owner.used
-        assert owner.remaining < first['requested'] <= 1_000_000 - first['job_used']
-    return [{k: v for k, v in row.items() if k != 'cause'} for row in stops]
+        assert scope.dependency_dimension in oracle['comparison']['unexamined_dimensions']
+        if row.ref.diagnostic_id == 'SIT-M005':
+            assert row.result_state == 'unavailable'
+            assert {'upstream_coverage_incomplete', 'unqualified_origin_boundary'} <= {
+                r.code for r in row.reason_refs}
+            value = None
+        else:
+            assert row.ref.diagnostic_id == 'SIT-M004' and row.result_state == 'available'
+            value = {'numerator': 0, 'denominator': len(seeds)}
+    if value is None:
+        assert row.value is None
+    else:
+        assert row.value.population is population
+        assert {'numerator': row.value.numerator, 'denominator': row.value.denominator} == value
 
 
 def _p6_check_original_prefix(case, jobs, finished, *, file):
     """Check original operation anchors independently of the product planner."""
     # The file route has already paid for capture and UTF-8 admission.
-    memory_stop, file_stop, partial = {
-        'H7-01': (16, 15, True), 'H7-V01': (17, 16, False),
-        'H7-V02': (12, 12, True), 'H7-V03': (15, 14, False),
+    memory_stop, file_stop = {
+        'H7-01': (18, 17), 'H7-V01': (19, 18),
+        'H7-V02': (15, 14), 'H7-V03': (16, 15),
     }[case]
     stop = file_stop if file else memory_stop
+    partial = case == 'H7-V01' and not file
     dimensions = ('acquisition', 'analytical_method', 'evaluation_rubric',
                   'model_ancestry', 'organizational_control')
     keys = [('SIT-M001', ('inventory', 'H7-C1'))]
@@ -546,6 +566,8 @@ def _p6_check_original_prefix(case, jobs, finished, *, file):
                      'seed_origin_dispositions', 'documentary_origin_resolution_fraction'),
         'SIT-M005': ('single_origin_contribution_hhi',),
     }
+    oracle = json.loads((ROOT / 'tests/golden' / (case + '.logical.json')).read_bytes())
+    assert oracle['case_id'] == case
     committed = []
     for index, (spec, port, commits) in enumerate(jobs):
         assert spec.inquiry_ref == 'H7-I1' and spec.field_keys == fields[spec.family]
@@ -570,7 +592,9 @@ def _p6_check_original_prefix(case, jobs, finished, *, file):
             assert row.ref.diagnostic_id == spec.family and row.execution_state == 'completed'
             assert row.ref.scope.inquiry_ref.identifier == 'H7-I1'
             assert row.ref.scope.dependency_dimension == (None if index == 0 else spec.operation_key[2])
-            if spec.operation_key[-1] == 'no_assessment' and row.value_kind == 'count':
+            if row.ref.field_key in ('documentary_origin_resolution_fraction', 'single_origin_contribution_hhi'):
+                _p6_check_original_fraction(row, oracle)
+            elif spec.operation_key[-1] == 'no_assessment' and row.value_kind == 'count':
                 assert row.result_state == 'unavailable' and row.value is None and row.reason_refs
             else:
                 assert row.result_state == 'available' and row.value is not None
@@ -624,7 +648,7 @@ def _observe_original_hero(case, monkeypatch):
                  'to_json_bytes', 'to_markdown_bytes'):
         assert not hasattr(stopped, name)
     prefix = _p6_check_original_prefix(case, jobs, finished, file=False)
-    refusals = _p6_check_original_stop(case, owner, stops, jobs)
+    refusals = _p6_check_original_stop(owner, stops, jobs)
     inventory = jobs[0][1]._committed[0]
     assert {row.ref.field_key for row in inventory} == set(expected['fields'])
     for row in inventory:
@@ -649,8 +673,8 @@ def test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause(ca
     receipt = _observe_original_hero(case, monkeypatch)
     assert receipt['case'] == case and receipt['input_unchanged']
     assert receipt['public_delivery'] == 'AuditAbort'
-    assert receipt['finished'] >= 11 and receipt['first_limit'] == 'WU9-L11'
-    assert receipt['first_kind'] == ('job' if case == 'H7-V02' else 'global')
+    assert receipt['finished'] == len(receipt['jobs']) - 1
+    assert (receipt['first_kind'], receipt['first_limit']) == ('global', 'WU9-L11')
     assert receipt['refusals'][-1]['requested'] > 10_000_000 - receipt['used']
 
 
