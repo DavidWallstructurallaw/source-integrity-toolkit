@@ -796,6 +796,16 @@
       "measure": "Observed 2173.500 to 2484.876 seconds, at most 817156 KiB RSS, 1963238877 work and 67422242 Markdown bytes; peak headroom 215.124 s and 436761123 work on a concurrent host. W11-R14 H7-01 26/36 rendered; unavailable V02/V03 reasons retained.",
       "regression": "Full 011 on 211bf71: 10991 passed, 574 successful subtests and exactly one assertion failed. All four 898a1e4 hosted jobs also hit that same old test. ed88046 corrects it. On 7380d04 both Ubuntu profiles and Windows 3.11 receipts passed; hosted run 52064240506 still under review when saved. 10979 old nodes retained, 13 added.",
       "open": "File execution and bounded accounting verified, not all H7 judgements. C2 review in W05_scope_review required before changing time selection. W06 and subsequent acceptance remain open. Recheck this evidence commit locally and on all four hosted profiles."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T07:47:24+00:00",
+      "commit": "2c7083afc2ca34867fa23c3bd2b2d718fe28f37c",
+      "tree": "04b4e6787aa6c86202f4a6d1daa91176a38b009f",
+      "check": "W05_C2_decision in D03: owner approval, eight byte-verified inputs and expectations, all 16 native cohorts and their three partitions independently checked.",
+      "measure": "Exactly four extra stage members, each after the six covered members. EU and EG remain seeds. No change to any fixture, oracle or runtime.",
+      "regression": "2c7083a local 012 and hosted 52066996005: 10992 tests and 574 subtests per profile, 4/4 hosted.",
+      "open": "Implement the time selection repair, remeasure and qualify; retain route investigation separately for W06."
     }
   ]
 }

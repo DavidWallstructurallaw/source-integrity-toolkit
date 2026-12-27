@@ -8265,5 +8265,155 @@
         }
       }
     }
+  },
+  "W05_C2_decision": {
+    "id": "C2-2026-12-26",
+    "owner_decision": "Approved on 2026-12-26 Pacific: per-question time selection and exactly four acceptance errata. Review base 2c7083a; supersedes pending status of W05_scope_review only.",
+    "review_sha256": "ec88dd184a924302a05a21159869fe5ac98407896cf50c33caf507735af34ffc",
+    "manifest_sha256": "607fad79a03d6388e15cc3384c738cea6a1757574af9d333aca34676d141b7a6",
+    "scope": "Lineage §24.1, §27.1, §28.1; definitions §20.5. Structural origin/contribution, role pairs, attributed externality, stage cohorts and their tail helpers. Retain the Inquiry cutoff, lifecycle, conflict, support, identity and explicit time or grant conditions. No global time erasure, route expansion, resource increase or release.",
+    "acceptance": "Re-verify the frozen manifest and eight files first, including every original seven-item sequence. Compare coverage and the ordered six native records independently. No other change to scope, seed set, arithmetic, absence or order. W07/W08 delivery checks consume exactly these four exceptions; production never reads this file.",
+    "errata": [
+      {
+        "case": "H7-V02",
+        "logical": "tests/golden/H7-V02.logical.json",
+        "sha256": "4bcd1bb23086e475d35830fe01487dde8d4740b5010f59b1da34e4f8445f4134",
+        "input_sha256": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+        "pointer": "/pipeline/0/positive_refs",
+        "original": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF",
+          "H7-EU"
+        ],
+        "extra": "H7-EU",
+        "corrected": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF"
+        ],
+        "coverage": "H7-COV-ADM",
+        "records": [
+          "H7-PA-A",
+          "H7-PA-B",
+          "H7-PA-C",
+          "H7-PA-D",
+          "H7-PA-E",
+          "H7-PA-F"
+        ],
+        "decision": "C2-2026-12-26"
+      },
+      {
+        "case": "H7-V02",
+        "logical": "tests/golden/H7-V02.logical.json",
+        "sha256": "4bcd1bb23086e475d35830fe01487dde8d4740b5010f59b1da34e4f8445f4134",
+        "input_sha256": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+        "pointer": "/pipeline/1/positive_refs",
+        "original": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF",
+          "H7-EU"
+        ],
+        "extra": "H7-EU",
+        "corrected": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF"
+        ],
+        "coverage": "H7-COV-PRES",
+        "records": [
+          "H7-PP-A",
+          "H7-PP-B",
+          "H7-PP-C",
+          "H7-PP-D",
+          "H7-PP-E",
+          "H7-PP-F"
+        ],
+        "decision": "C2-2026-12-26"
+      },
+      {
+        "case": "H7-V03",
+        "logical": "tests/golden/H7-V03.logical.json",
+        "sha256": "44f5315b7a6e50aae7a9f0d800b7c94f6b6a06425473c7982af100822150487d",
+        "input_sha256": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+        "pointer": "/pipeline/0/positive_refs",
+        "original": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF",
+          "H7-EG"
+        ],
+        "extra": "H7-EG",
+        "corrected": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF"
+        ],
+        "coverage": "H7-COV-ADM",
+        "records": [
+          "H7-PA-A",
+          "H7-PA-B",
+          "H7-PA-C",
+          "H7-PA-D",
+          "H7-PA-E",
+          "H7-PA-F"
+        ],
+        "decision": "C2-2026-12-26"
+      },
+      {
+        "case": "H7-V03",
+        "logical": "tests/golden/H7-V03.logical.json",
+        "sha256": "44f5315b7a6e50aae7a9f0d800b7c94f6b6a06425473c7982af100822150487d",
+        "input_sha256": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+        "pointer": "/pipeline/1/positive_refs",
+        "original": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF",
+          "H7-EG"
+        ],
+        "extra": "H7-EG",
+        "corrected": [
+          "H7-EA",
+          "H7-EB",
+          "H7-EC",
+          "H7-ED",
+          "H7-EE",
+          "H7-EF"
+        ],
+        "coverage": "H7-COV-PRES",
+        "records": [
+          "H7-PP-A",
+          "H7-PP-B",
+          "H7-PP-C",
+          "H7-PP-D",
+          "H7-PP-E",
+          "H7-PP-F"
+        ],
+        "decision": "C2-2026-12-26"
+      }
+    ]
   }
 }
