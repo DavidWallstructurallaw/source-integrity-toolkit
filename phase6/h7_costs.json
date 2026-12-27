@@ -2125,5 +2125,2085 @@
       "w03-slots.py": "cc001848257b2bed9f5a4be2d6b418921def4083b5e2f9674715d1f2ee46ca19",
       "w03-compare.py": "69cea38d4baec22a57cba167cb17c5f047ad4542ab96ab27d69259643e7f6821"
     }
+  },
+  "W04": {
+    "unit": "P6-W04",
+    "reference": "234e1e78cd572ae74c5c04254f2a9d00b67fce45",
+    "implementation": "d4fb9008835376deffd44a6d30797484e9c5fdd4",
+    "scope": "One-task trial: M002, original ordinal 2. W04 and delivery are still open. Old W02 and W03 decisions above remain historical.",
+    "decision": "Retain the paid structural filter. Pause for a separate decision. No W05 advance, no capacity or policy change. No demonstrated solution for all 275/284 jobs plus reports; no impossibility proof.",
+    "change": "P05 only. Keep the full candidate scan; avoid remaining relation fields after an exact mismatch. Only possible disputes can emit support or reasons. Charge the decision and run current, scope and time again on every relevant candidate, with no shared eligibility.",
+    "evidence": "Run PYTHONPATH=src python -B tests/integration/test_h7_costs.py at candidate. Compare old W03 log, w04-measure.py on both products, w04-common.py and w04-anchors.py from the evidence archive. All timing is observed. The CLI has no internal counters.",
+    "interpretation": [
+      "Within the complete M002 origins._project only: completed named helper calls through all aliases. Units are the inclusive real ledger delta. Copies count references written to source_times tuples returned by _compare_times and _time_applicability only, not all copies, bytes or deep copies. Counters overlap. No sum or unit valuation of the counters is implied.",
+      "M002 helper pairs: inclusive call count and units in selected instrumented aliases, potentially overlapping. W03 job prefix truncated at quota. Compare savings only inside the complete identical projection.",
+      "Each isolated anchor has its own diagnostic port and fresh witness accounting (including first ledger acquisition). No combined invocation, no adding isolated costs, no retry. A local result commit is not finish_job; only natural runs demonstrate schedule progress. No output budgets consumed on originals; neither report size nor full runtime is known."
+    ],
+    "limits": {
+      "job": 1000000,
+      "shared": 10000000,
+      "reserved": 1024,
+      "deadline_ns": 60000000000
+    },
+    "next": "Subject to approval, first measure the shared per-job origin and finding work at the two remaining V02 stops, then estimate the whole-ledger gap before considering larger changes. Retain all conflict, coverage, unknown and unallocated-source distinctions.",
+    "rollback": "Revert the W04 product and matching test migrations together under their original units, preserve history and reverify the W03 safe stops.",
+    "cases": {
+      "H7-01": {
+        "input": "06d342e4d12457dd186c48d917ed023a30e24f66e4226dd1ebf769a6365c47f7",
+        "plan": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "jobs": 275,
+        "slots": 913,
+        "second_ordered_key": "bea803a116c6d41048b144aac8d30fc03f651970bf61dcac32c189b9cf8a944f",
+        "second_full_spec": "648b96a67553ce5219b95e638d24b7f91e0daf99ad8a8af89ff8a59b48a2edce",
+        "common_projection": {
+          "identical": true,
+          "saved": {
+            "_analysis_current": 343,
+            "_analysis_scope": 343,
+            "_analysis_temporal": 175,
+            "_compare_text": 22412,
+            "_compare_times": 525,
+            "_field": 6146,
+            "_time_applicability": 175,
+            "qualifications": 0,
+            "source_time_reference_slots": 1575,
+            "units": 322254
+          },
+          "sha256": "c098c3013cf4f091af2d31d1aec94c8020ef9d427aaedf814a4a485a5a2ebbf0",
+          "w03": {
+            "_analysis_current": 343,
+            "_analysis_scope": 376,
+            "_analysis_temporal": 182,
+            "_compare_text": 33780,
+            "_compare_times": 546,
+            "_field": 8647,
+            "_time_applicability": 182,
+            "qualifications": 7,
+            "source_time_reference_slots": 1638,
+            "units": 486893
+          },
+          "w04": {
+            "_analysis_current": 0,
+            "_analysis_scope": 33,
+            "_analysis_temporal": 7,
+            "_compare_text": 11368,
+            "_compare_times": 21,
+            "_field": 2501,
+            "_time_applicability": 7,
+            "qualifications": 7,
+            "source_time_reference_slots": 63,
+            "units": 164639
+          }
+        },
+        "conflicts": {
+          "completed_w03_prefix": 12,
+          "independent_equal": 17,
+          "max_independent_job_units": 55868,
+          "sha256": "1dc11992be1ea3fb55590c76b09830dbfd6ae832d65bbe2ad5b96bfb69576e24",
+          "w04_all": 17
+        },
+        "first_M002": {
+          "W03_rejected": [
+            [
+              5,
+              1000000,
+              4730083
+            ]
+          ],
+          "W04_finished": 724925,
+          "job_headroom": 275075,
+          "value_remaining_before_collection": 5805652,
+          "inclusive": {
+            "_origin_facts": [
+              1,
+              536886
+            ],
+            "_field": [
+              8352,
+              357228
+            ],
+            "_compare_text": [
+              46159,
+              230675
+            ],
+            "_string_lengths": [
+              8767,
+              165569
+            ],
+            "_project": [
+              1,
+              164639
+            ],
+            "_analysis_temporal": [
+              114,
+              128734
+            ],
+            "_origin_results": [
+              1,
+              108937
+            ],
+            "_qualify_conflicts": [
+              12,
+              100954
+            ],
+            "_coverage_for": [
+              9,
+              98655
+            ],
+            "_qualify_coverage": [
+              3,
+              94688
+            ],
+            "_charge_link": [
+              1630,
+              80951
+            ],
+            "_analysis_scope": [
+              255,
+              74655
+            ],
+            "_qualify_identity": [
+              1,
+              72940
+            ],
+            "_charge_input_ref": [
+              2908,
+              63428
+            ],
+            "_findings": [
+              1,
+              60372
+            ],
+            "_charge_scope": [
+              267,
+              55431
+            ],
+            "_indexed": [
+              19,
+              49552
+            ],
+            "_node_index": [
+              438,
+              43355
+            ],
+            "_charge_frozen": [
+              1729,
+              36107
+            ],
+            "_qualify_basis": [
+              14,
+              35638
+            ],
+            "_analysis_lookup": [
+              630,
+              33458
+            ],
+            "_record_view": [
+              666,
+              27600
+            ],
+            "_reachable": [
+              7,
+              26839
+            ],
+            "_graph_sort": [
+              84,
+              25448
+            ],
+            "_native_selector": [
+              666,
+              20767
+            ],
+            "_completion_check": [
+              3,
+              19373
+            ],
+            "_check_edge_eligibility": [
+              1,
+              16503
+            ],
+            "_analysis_start": [
+              45,
+              10296
+            ],
+            "_detach_findings": [
+              1,
+              10133
+            ],
+            "_analysis_current": [
+              158,
+              8854
+            ],
+            "_detach_witnesses": [
+              1,
+              7920
+            ],
+            "_analysis_contains": [
+              705,
+              6966
+            ],
+            "_inventory_facts": [
+              1,
+              6007
+            ],
+            "_scope_check": [
+              3,
+              5085
+            ],
+            "_origin_findings": [
+              1,
+              2754
+            ],
+            "_scope": [
+              4,
+              2624
+            ],
+            "_node_identity": [
+              9,
+              2133
+            ],
+            "_basis_sources": [
+              1,
+              2101
+            ],
+            "_analysis_subset": [
+              228,
+              1981
+            ],
+            "_commit_job": [
+              2,
+              666
+            ],
+            "_reason_sources": [
+              1,
+              448
+            ],
+            "_trace_witness": [
+              7,
+              414
+            ],
+            "_make_edge": [
+              7,
+              266
+            ]
+          }
+        },
+        "natural_M002_units": [
+          724925,
+          469522,
+          469534,
+          469528,
+          469540
+        ],
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 6840548088
+          },
+          "file": {
+            "completed": 14,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 15,
+              "units": 515038
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 7416270063,
+                "job_left": 484962,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 0,
+                "request": 1,
+                "stage": "job",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 3127843,
+              "capture": 5374,
+              "diagnostic_finalization": 0,
+              "dispatch": 330,
+              "entry": 0,
+              "job": 6148903,
+              "plan": 717550,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 7416270063,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1726,
+              "retained_witnesses": 221
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "public": {
+            "completed": 15,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 16,
+              "units": 496399
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 9535615164,
+                "job_left": 503601,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 1,
+                "request": 3,
+                "stage": "job",
+                "used": 9999999
+              }
+            ],
+            "remaining": 1,
+            "exclusive": {
+              "admission": 2603611,
+              "diagnostic_finalization": 0,
+              "dispatch": 358,
+              "entry": 1024,
+              "job": 6677456,
+              "plan": 717550,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 9535615164,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1938,
+              "retained_witnesses": 243
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "utf8": {
+            "completed": 14,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 15,
+              "units": 519388
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 5666642464,
+                "job_left": 480612,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 0,
+                "request": 1,
+                "stage": "job",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 3127843,
+              "dispatch": 330,
+              "entry": 1024,
+              "job": 6153253,
+              "plan": 717550
+            },
+            "elapsed_ns": 5666642464,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1726,
+              "retained_witnesses": 221
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          },
+          "value": {
+            "completed": 15,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 16,
+              "units": 496399
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 5807491122,
+                "job_left": 503601,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 1,
+                "request": 3,
+                "stage": "job",
+                "used": 9999999
+              }
+            ],
+            "remaining": 1,
+            "exclusive": {
+              "admission": 2603611,
+              "dispatch": 358,
+              "entry": 1024,
+              "job": 6677456,
+              "plan": 717550
+            },
+            "elapsed_ns": 5807491122,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1938,
+              "retained_witnesses": 243
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          }
+        },
+        "isolated": {
+          "finished": 31,
+          "job_stops": [],
+          "hhi": {
+            "execution_state": "completed",
+            "result_state": "available",
+            "value": {
+              "numerator": 26,
+              "denominator": 36
+            },
+            "reasons": []
+          },
+          "resolution": {
+            "execution_state": "completed",
+            "result_state": "available",
+            "value": {
+              "numerator": 6,
+              "denominator": 6
+            },
+            "reasons": []
+          }
+        }
+      },
+      "H7-V01": {
+        "input": "98f3b5b1d8e1214211adbdbdaa5cdcb71e5bb1b226fb26c2615648bcd49e5d09",
+        "plan": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "jobs": 275,
+        "slots": 913,
+        "second_ordered_key": "bea803a116c6d41048b144aac8d30fc03f651970bf61dcac32c189b9cf8a944f",
+        "second_full_spec": "648b96a67553ce5219b95e638d24b7f91e0daf99ad8a8af89ff8a59b48a2edce",
+        "common_projection": {
+          "identical": true,
+          "saved": {
+            "_analysis_current": 343,
+            "_analysis_scope": 343,
+            "_analysis_temporal": 175,
+            "_compare_text": 22412,
+            "_compare_times": 525,
+            "_field": 6146,
+            "_time_applicability": 175,
+            "qualifications": 0,
+            "source_time_reference_slots": 1575,
+            "units": 322254
+          },
+          "sha256": "afd5e1e77ce958ff1499e0d7a4f246b150c4250c611ae578d0a055df28637886",
+          "w03": {
+            "_analysis_current": 343,
+            "_analysis_scope": 376,
+            "_analysis_temporal": 182,
+            "_compare_text": 33770,
+            "_compare_times": 546,
+            "_field": 8647,
+            "_time_applicability": 182,
+            "qualifications": 7,
+            "source_time_reference_slots": 1638,
+            "units": 486698
+          },
+          "w04": {
+            "_analysis_current": 0,
+            "_analysis_scope": 33,
+            "_analysis_temporal": 7,
+            "_compare_text": 11358,
+            "_compare_times": 21,
+            "_field": 2501,
+            "_time_applicability": 7,
+            "qualifications": 7,
+            "source_time_reference_slots": 63,
+            "units": 164444
+          }
+        },
+        "conflicts": {
+          "completed_w03_prefix": 11,
+          "independent_equal": 16,
+          "max_independent_job_units": 55868,
+          "sha256": "53ec45f78f294a2354d033f529a3291b70a5d957bccafc0d2066a5bd56fa81da",
+          "w04_all": 16
+        },
+        "first_M002": {
+          "W03_rejected": [
+            [
+              1,
+              1000000,
+              4710749
+            ]
+          ],
+          "W04_finished": 663204,
+          "job_headroom": 336796,
+          "value_remaining_before_collection": 5886707,
+          "inclusive": {
+            "_origin_facts": [
+              1,
+              503093
+            ],
+            "_field": [
+              8037,
+              344142
+            ],
+            "_compare_text": [
+              42821,
+              213993
+            ],
+            "_project": [
+              1,
+              164444
+            ],
+            "_string_lengths": [
+              8365,
+              158327
+            ],
+            "_analysis_temporal": [
+              109,
+              122829
+            ],
+            "_coverage_for": [
+              7,
+              97811
+            ],
+            "_qualify_coverage": [
+              3,
+              94688
+            ],
+            "_qualify_conflicts": [
+              11,
+              94480
+            ],
+            "_origin_results": [
+              1,
+              83775
+            ],
+            "_analysis_scope": [
+              251,
+              73143
+            ],
+            "_qualify_identity": [
+              1,
+              72649
+            ],
+            "_charge_link": [
+              1210,
+              67550
+            ],
+            "_findings": [
+              1,
+              60287
+            ],
+            "_charge_input_ref": [
+              2208,
+              49456
+            ],
+            "_charge_scope": [
+              228,
+              47319
+            ],
+            "_indexed": [
+              16,
+              40358
+            ],
+            "_node_index": [
+              367,
+              36237
+            ],
+            "_charge_frozen": [
+              1517,
+              32477
+            ],
+            "_qualify_basis": [
+              12,
+              30659
+            ],
+            "_analysis_lookup": [
+              531,
+              28817
+            ],
+            "_record_view": [
+              664,
+              27600
+            ],
+            "_reachable": [
+              6,
+              22996
+            ],
+            "_graph_sort": [
+              73,
+              21754
+            ],
+            "_native_selector": [
+              664,
+              20717
+            ],
+            "_check_edge_eligibility": [
+              1,
+              14254
+            ],
+            "_completion_check": [
+              3,
+              13136
+            ],
+            "_detach_findings": [
+              1,
+              10070
+            ],
+            "_analysis_start": [
+              42,
+              9477
+            ],
+            "_analysis_current": [
+              158,
+              8854
+            ],
+            "_analysis_contains": [
+              676,
+              6552
+            ],
+            "_detach_witnesses": [
+              1,
+              5304
+            ],
+            "_scope_check": [
+              3,
+              5085
+            ],
+            "_inventory_facts": [
+              1,
+              5052
+            ],
+            "_origin_findings": [
+              1,
+              2669
+            ],
+            "_scope": [
+              4,
+              2420
+            ],
+            "_analysis_subset": [
+              222,
+              1939
+            ],
+            "_node_identity": [
+              7,
+              1659
+            ],
+            "_basis_sources": [
+              1,
+              1601
+            ],
+            "_commit_job": [
+              2,
+              664
+            ],
+            "_trace_witness": [
+              6,
+              356
+            ],
+            "_reason_sources": [
+              1,
+              327
+            ],
+            "_make_edge": [
+              7,
+              266
+            ]
+          }
+        },
+        "natural_M002_units": [
+          663204,
+          442497,
+          442509,
+          442503,
+          442515
+        ],
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 9120543393
+          },
+          "file": {
+            "completed": 15,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 16,
+              "units": 337381
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 8230970787,
+                "job_left": 662619,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 0,
+                "request": 1,
+                "stage": "job",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 3126735,
+              "capture": 5374,
+              "diagnostic_finalization": 0,
+              "dispatch": 357,
+              "entry": 0,
+              "job": 6155839,
+              "plan": 711695,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 8230970787,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1533,
+              "retained_witnesses": 215
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "public": {
+            "completed": 16,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M005",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 17,
+              "units": 359395
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 8434032329,
+                "job_left": 640605,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 1,
+                "request": 2,
+                "stage": "job",
+                "used": 9999999
+              }
+            ],
+            "remaining": 1,
+            "exclusive": {
+              "admission": 2602571,
+              "diagnostic_finalization": 0,
+              "dispatch": 385,
+              "entry": 1024,
+              "job": 6684324,
+              "plan": 711695,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 8434032329,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1673,
+              "retained_witnesses": 226
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "utf8": {
+            "completed": 15,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 16,
+              "units": 341725
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 5588128857,
+                "job_left": 658275,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 6,
+                "request": 13,
+                "stage": "job",
+                "used": 9999994
+              }
+            ],
+            "remaining": 6,
+            "exclusive": {
+              "admission": 3126735,
+              "dispatch": 357,
+              "entry": 1024,
+              "job": 6160183,
+              "plan": 711695
+            },
+            "elapsed_ns": 5588128857,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1533,
+              "retained_witnesses": 215
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          },
+          "value": {
+            "completed": 16,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M005",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 17,
+              "units": 359395
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 5943831308,
+                "job_left": 640605,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 1,
+                "request": 2,
+                "stage": "job",
+                "used": 9999999
+              }
+            ],
+            "remaining": 1,
+            "exclusive": {
+              "admission": 2602571,
+              "dispatch": 385,
+              "entry": 1024,
+              "job": 6684324,
+              "plan": 711695
+            },
+            "elapsed_ns": 5943831308,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1673,
+              "retained_witnesses": 226
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          }
+        },
+        "isolated": {
+          "finished": 31,
+          "job_stops": [],
+          "hhi": {
+            "execution_state": "completed",
+            "result_state": "available",
+            "value": {
+              "numerator": 25,
+              "denominator": 25
+            },
+            "reasons": []
+          },
+          "resolution": {
+            "execution_state": "completed",
+            "result_state": "available",
+            "value": {
+              "numerator": 5,
+              "denominator": 5
+            },
+            "reasons": []
+          }
+        }
+      },
+      "H7-V02": {
+        "input": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+        "plan": "9352def25e9a423058c6306e7d10acfae3f64aaeca98122856eaa35523ea0de4",
+        "jobs": 284,
+        "slots": 940,
+        "second_ordered_key": "bea803a116c6d41048b144aac8d30fc03f651970bf61dcac32c189b9cf8a944f",
+        "second_full_spec": "648b96a67553ce5219b95e638d24b7f91e0daf99ad8a8af89ff8a59b48a2edce",
+        "common_projection": {
+          "identical": true,
+          "saved": {
+            "_analysis_current": 408,
+            "_analysis_scope": 408,
+            "_analysis_temporal": 216,
+            "_compare_text": 27455,
+            "_compare_times": 648,
+            "_field": 7548,
+            "_time_applicability": 216,
+            "qualifications": 0,
+            "source_time_reference_slots": 1944,
+            "units": 395530
+          },
+          "sha256": "cd2056f4da3728214da9f8898022e385c3d43fb6da20d256e316820e2a1e6a12",
+          "w03": {
+            "_analysis_current": 408,
+            "_analysis_scope": 444,
+            "_analysis_temporal": 224,
+            "_compare_text": 40439,
+            "_compare_times": 672,
+            "_field": 10408,
+            "_time_applicability": 224,
+            "qualifications": 8,
+            "source_time_reference_slots": 2016,
+            "units": 580917
+          },
+          "w04": {
+            "_analysis_current": 0,
+            "_analysis_scope": 36,
+            "_analysis_temporal": 8,
+            "_compare_text": 12984,
+            "_compare_times": 24,
+            "_field": 2860,
+            "_time_applicability": 8,
+            "qualifications": 8,
+            "source_time_reference_slots": 72,
+            "units": 185387
+          }
+        },
+        "conflicts": {
+          "completed_w03_prefix": 11,
+          "independent_equal": 20,
+          "max_independent_job_units": 59641,
+          "sha256": "5aac231c4b3936a50e0e25728c439368c0e49af56e1107b8704a4666d8b8ead1",
+          "w04_all": 20
+        },
+        "first_M002": {
+          "W03_rejected": [
+            [
+              1,
+              1000000,
+              4938760
+            ]
+          ],
+          "W04_finished": 959781,
+          "job_headroom": 40219,
+          "value_remaining_before_collection": 5371289,
+          "inclusive": {
+            "_origin_facts": [
+              1,
+              678621
+            ],
+            "_field": [
+              10482,
+              448980
+            ],
+            "_compare_text": [
+              58227,
+              291007
+            ],
+            "_string_lengths": [
+              10974,
+              208532
+            ],
+            "_project": [
+              1,
+              185387
+            ],
+            "_coverage_for": [
+              10,
+              177908
+            ],
+            "_origin_results": [
+              1,
+              176038
+            ],
+            "_qualify_coverage": [
+              5,
+              170974
+            ],
+            "_analysis_temporal": [
+              139,
+              158259
+            ],
+            "_charge_link": [
+              2173,
+              151514
+            ],
+            "_qualify_conflicts": [
+              15,
+              128147
+            ],
+            "_charge_input_ref": [
+              4635,
+              125976
+            ],
+            "_charge_scope": [
+              423,
+              117273
+            ],
+            "_analysis_scope": [
+              346,
+              101827
+            ],
+            "_qualify_identity": [
+              1,
+              76454
+            ],
+            "_findings": [
+              1,
+              74269
+            ],
+            "_indexed": [
+              22,
+              65109
+            ],
+            "_node_index": [
+              539,
+              55070
+            ],
+            "_qualify_basis": [
+              18,
+              47062
+            ],
+            "_charge_frozen": [
+              2401,
+              46523
+            ],
+            "_analysis_lookup": [
+              764,
+              40836
+            ],
+            "_completion_check": [
+              3,
+              38456
+            ],
+            "_reachable": [
+              8,
+              35446
+            ],
+            "_graph_sort": [
+              97,
+              32247
+            ],
+            "_record_view": [
+              708,
+              30348
+            ],
+            "_native_selector": [
+              708,
+              21960
+            ],
+            "_detach_findings": [
+              1,
+              20494
+            ],
+            "_check_edge_eligibility": [
+              1,
+              18795
+            ],
+            "_analysis_current": [
+              237,
+              13284
+            ],
+            "_analysis_start": [
+              54,
+              11819
+            ],
+            "_analysis_contains": [
+              1002,
+              10980
+            ],
+            "_detach_witnesses": [
+              1,
+              9463
+            ],
+            "_inventory_facts": [
+              1,
+              7103
+            ],
+            "_scope_check": [
+              3,
+              6789
+            ],
+            "_scope": [
+              4,
+              3492
+            ],
+            "_basis_sources": [
+              1,
+              3029
+            ],
+            "_origin_findings": [
+              1,
+              2995
+            ],
+            "_analysis_subset": [
+              309,
+              2730
+            ],
+            "_node_identity": [
+              10,
+              2370
+            ],
+            "_reason_sources": [
+              1,
+              1324
+            ],
+            "_commit_job": [
+              2,
+              885
+            ],
+            "_trace_witness": [
+              8,
+              472
+            ],
+            "_make_edge": [
+              8,
+              308
+            ]
+          }
+        },
+        "natural_M002_units": [
+          959781,
+          592907,
+          592919,
+          592913,
+          592925
+        ],
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 6583004678
+          },
+          "file": {
+            "completed": 11,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 12,
+              "units": 1000000
+            },
+            "first_cause": "job",
+            "stops": [
+              {
+                "elapsed_ns": 4995766163,
+                "job_left": 0,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 369432,
+                "request": 1,
+                "stage": "job",
+                "used": 9630568
+              },
+              {
+                "elapsed_ns": 5264927653,
+                "job_left": null,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "finalization",
+                "remaining": 0,
+                "request": 1,
+                "stage": "analysis_assembly",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 3290454,
+              "analysis_assembly": 149297,
+              "capture": 5590,
+              "dispatch": 4964,
+              "entry": 0,
+              "finalization": 1,
+              "job": 5568599,
+              "nonresults": 215430,
+              "plan": 765665,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 5264927653,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1469,
+              "retained_witnesses": 176
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "public": {
+            "completed": 11,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 12,
+              "units": 1000000
+            },
+            "first_cause": "job",
+            "stops": [
+              {
+                "elapsed_ns": 7592068993,
+                "job_left": 0,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 925769,
+                "request": 1,
+                "stage": "job",
+                "used": 9074231
+              },
+              {
+                "elapsed_ns": 8230813557,
+                "job_left": null,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "finalization",
+                "remaining": 0,
+                "request": 1,
+                "stage": "analysis_assembly",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 2738683,
+              "analysis_assembly": 705634,
+              "dispatch": 4964,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 5568599,
+              "nonresults": 215430,
+              "plan": 765665,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 8230813557,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1469,
+              "retained_witnesses": 176
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "utf8": {
+            "completed": 11,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 12,
+              "units": 1000000
+            },
+            "first_cause": "job",
+            "stops": [
+              {
+                "elapsed_ns": 6654819773,
+                "job_left": 0,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 373998,
+                "request": 1,
+                "stage": "job",
+                "used": 9626002
+              },
+              {
+                "elapsed_ns": 7085032774,
+                "job_left": null,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "finalization",
+                "remaining": 0,
+                "request": 1,
+                "stage": "analysis_assembly",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 3290454,
+              "analysis_assembly": 153863,
+              "dispatch": 4964,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 5568599,
+              "nonresults": 215430,
+              "plan": 765665
+            },
+            "elapsed_ns": 7085032774,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1469,
+              "retained_witnesses": 176
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          },
+          "value": {
+            "completed": 11,
+            "first_refused": {
+              "cells": [
+                4,
+                0,
+                1
+              ],
+              "committed": true,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 12,
+              "units": 1000000
+            },
+            "first_cause": "job",
+            "stops": [
+              {
+                "elapsed_ns": 9398081001,
+                "job_left": 0,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 925769,
+                "request": 1,
+                "stage": "job",
+                "used": 9074231
+              },
+              {
+                "elapsed_ns": 10714859382,
+                "job_left": null,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "finalization",
+                "remaining": 0,
+                "request": 1,
+                "stage": "analysis_assembly",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 2738683,
+              "analysis_assembly": 705634,
+              "dispatch": 4964,
+              "entry": 1024,
+              "finalization": 1,
+              "job": 5568599,
+              "nonresults": 215430,
+              "plan": 765665
+            },
+            "elapsed_ns": 10714859382,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1469,
+              "retained_witnesses": 176
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          }
+        },
+        "isolated": {
+          "finished": 29,
+          "job_stops": [
+            12,
+            27
+          ],
+          "hhi": {
+            "execution_state": "completed",
+            "result_state": "unavailable",
+            "value": null,
+            "reasons": [
+              "unknown_endpoint",
+              "upstream_coverage_incomplete"
+            ]
+          },
+          "resolution": {
+            "execution_state": "completed",
+            "result_state": "available",
+            "value": {
+              "numerator": 6,
+              "denominator": 7
+            },
+            "reasons": [
+              "unknown_endpoint",
+              "upstream_coverage_incomplete"
+            ]
+          }
+        }
+      },
+      "H7-V03": {
+        "input": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+        "plan": "d20420061b7b763d37b8c4266ac5746ea26f4408829df28e237f6df6511293ce",
+        "jobs": 284,
+        "slots": 940,
+        "second_ordered_key": "bea803a116c6d41048b144aac8d30fc03f651970bf61dcac32c189b9cf8a944f",
+        "second_full_spec": "648b96a67553ce5219b95e638d24b7f91e0daf99ad8a8af89ff8a59b48a2edce",
+        "common_projection": {
+          "identical": true,
+          "saved": {
+            "_analysis_current": 459,
+            "_analysis_scope": 459,
+            "_analysis_temporal": 243,
+            "_compare_text": 31054,
+            "_compare_times": 729,
+            "_field": 8534,
+            "_time_applicability": 243,
+            "qualifications": 0,
+            "source_time_reference_slots": 2187,
+            "units": 446476
+          },
+          "sha256": "81523a2dbf71e5e854b4e839d23596914164e784d5619bf2026f39f4ae325d68",
+          "w03": {
+            "_analysis_current": 459,
+            "_analysis_scope": 496,
+            "_analysis_temporal": 252,
+            "_compare_text": 45070,
+            "_compare_times": 756,
+            "_field": 11610,
+            "_time_applicability": 252,
+            "qualifications": 9,
+            "source_time_reference_slots": 2268,
+            "units": 642645
+          },
+          "w04": {
+            "_analysis_current": 0,
+            "_analysis_scope": 37,
+            "_analysis_temporal": 9,
+            "_compare_text": 14016,
+            "_compare_times": 27,
+            "_field": 3076,
+            "_time_applicability": 9,
+            "qualifications": 9,
+            "source_time_reference_slots": 81,
+            "units": 196169
+          }
+        },
+        "conflicts": {
+          "completed_w03_prefix": 11,
+          "independent_equal": 19,
+          "max_independent_job_units": 59896,
+          "sha256": "04ecff9bca35992eaa0235fa026e8b2e07d06e69044f69004ae4ab697c28e86b",
+          "w04_all": 19
+        },
+        "first_M002": {
+          "W03_rejected": [
+            [
+              1,
+              1000000,
+              4895596
+            ]
+          ],
+          "W04_finished": 845826,
+          "job_headroom": 154174,
+          "value_remaining_before_collection": 5521558,
+          "inclusive": {
+            "_origin_facts": [
+              1,
+              635328
+            ],
+            "_field": [
+              9372,
+              400668
+            ],
+            "_compare_text": [
+              55044,
+              275060
+            ],
+            "_project": [
+              1,
+              196169
+            ],
+            "_string_lengths": [
+              9858,
+              185436
+            ],
+            "_analysis_temporal": [
+              126,
+              142906
+            ],
+            "_qualify_conflicts": [
+              14,
+              125584
+            ],
+            "_origin_results": [
+              1,
+              121686
+            ],
+            "_coverage_for": [
+              10,
+              105806
+            ],
+            "_qualify_coverage": [
+              3,
+              101402
+            ],
+            "_charge_link": [
+              2036,
+              85869
+            ],
+            "_analysis_scope": [
+              271,
+              79691
+            ],
+            "_qualify_identity": [
+              1,
+              76378
+            ],
+            "_indexed": [
+              22,
+              74008
+            ],
+            "_charge_input_ref": [
+              3392,
+              72848
+            ],
+            "_findings": [
+              1,
+              64854
+            ],
+            "_node_index": [
+              627,
+              63467
+            ],
+            "_charge_scope": [
+              273,
+              56679
+            ],
+            "_qualify_basis": [
+              16,
+              41813
+            ],
+            "_analysis_lookup": [
+              754,
+              39734
+            ],
+            "_reachable": [
+              8,
+              39317
+            ],
+            "_graph_sort": [
+              100,
+              39204
+            ],
+            "_charge_frozen": [
+              1773,
+              36789
+            ],
+            "_record_view": [
+              694,
+              28344
+            ],
+            "_native_selector": [
+              694,
+              21513
+            ],
+            "_check_edge_eligibility": [
+              1,
+              21435
+            ],
+            "_completion_check": [
+              3,
+              21020
+            ],
+            "_detach_findings": [
+              1,
+              13929
+            ],
+            "_analysis_start": [
+              49,
+              10468
+            ],
+            "_detach_witnesses": [
+              1,
+              9351
+            ],
+            "_analysis_current": [
+              166,
+              9302
+            ],
+            "_analysis_contains": [
+              772,
+              7680
+            ],
+            "_inventory_facts": [
+              1,
+              7047
+            ],
+            "_origin_findings": [
+              1,
+              6107
+            ],
+            "_scope_check": [
+              3,
+              5085
+            ],
+            "_scope": [
+              4,
+              2640
+            ],
+            "_basis_sources": [
+              1,
+              2397
+            ],
+            "_node_identity": [
+              10,
+              2370
+            ],
+            "_analysis_subset": [
+              244,
+              2093
+            ],
+            "_commit_job": [
+              2,
+              667
+            ],
+            "_trace_witness": [
+              8,
+              498
+            ],
+            "_reason_sources": [
+              1,
+              490
+            ],
+            "_make_edge": [
+              9,
+              342
+            ]
+          }
+        },
+        "natural_M002_units": [
+          845826,
+          517014,
+          517026,
+          517020,
+          517032
+        ],
+        "modes": {
+          "cli": {
+            "directory": false,
+            "exit": 3,
+            "internal_counts": null,
+            "stderr": "Audit interrupted.\n",
+            "stdout": "",
+            "wall_ns": 7449674110
+          },
+          "file": {
+            "completed": 13,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 14,
+              "units": 339170
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 8306954830,
+                "job_left": 660830,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 0,
+                "request": 1,
+                "stage": "job",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 3261987,
+              "capture": 5542,
+              "diagnostic_finalization": 0,
+              "dispatch": 303,
+              "entry": 0,
+              "job": 5978416,
+              "plan": 753752,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 8306954830,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1608,
+              "retained_witnesses": 206
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "public": {
+            "completed": 14,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 15,
+              "units": 279637
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 8061232243,
+                "job_left": 720363,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 0,
+                "request": 2,
+                "stage": "job",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 2715469,
+              "diagnostic_finalization": 0,
+              "dispatch": 331,
+              "entry": 1024,
+              "job": 6529424,
+              "plan": 753752,
+              "stopped_report": 0
+            },
+            "elapsed_ns": 8061232243,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1861,
+              "retained_witnesses": 232
+            },
+            "outcome": {
+              "publication": "not_published",
+              "reason": "resource_limit_reached",
+              "state": "interrupted"
+            }
+          },
+          "utf8": {
+            "completed": 13,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 14,
+              "units": 343688
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 7073049610,
+                "job_left": 656312,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 0,
+                "request": 1,
+                "stage": "job",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 3261987,
+              "dispatch": 303,
+              "entry": 1024,
+              "job": 5982934,
+              "plan": 753752
+            },
+            "elapsed_ns": 7073049610,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1608,
+              "retained_witnesses": 206
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          },
+          "value": {
+            "completed": 14,
+            "first_refused": {
+              "cells": [],
+              "committed": false,
+              "family": "SIT-M004",
+              "finished": false,
+              "operation": "claim_dimension",
+              "ordinal": 15,
+              "units": 279637
+            },
+            "first_cause": "global",
+            "stops": [
+              {
+                "elapsed_ns": 8477376250,
+                "job_left": 720363,
+                "limit": "WU9-L11",
+                "original_cause": true,
+                "phase": "analysis",
+                "remaining": 0,
+                "request": 2,
+                "stage": "job",
+                "used": 10000000
+              }
+            ],
+            "remaining": 0,
+            "exclusive": {
+              "admission": 2715469,
+              "dispatch": 331,
+              "entry": 1024,
+              "job": 6529424,
+              "plan": 753752
+            },
+            "elapsed_ns": 8477376250,
+            "witness": {
+              "reserved_members": 0,
+              "reserved_witnesses": 0,
+              "retained_members": 1861,
+              "retained_witnesses": 232
+            },
+            "outcome": {
+              "diagnostic": "_AnalyticalDiagnostic",
+              "state": "interrupted"
+            }
+          }
+        },
+        "isolated": {
+          "finished": 31,
+          "job_stops": [],
+          "hhi": {
+            "execution_state": "completed",
+            "result_state": "unavailable",
+            "value": null,
+            "reasons": [
+              "multi_origin_unallocated"
+            ]
+          },
+          "resolution": {
+            "execution_state": "completed",
+            "result_state": "available",
+            "value": {
+              "numerator": 7,
+              "denominator": 7
+            },
+            "reasons": [
+              "multi_origin_unallocated"
+            ]
+          }
+        }
+      }
+    },
+    "isolated_H7_01": {
+      "isolated/SIT-M002/first": {
+        "units": 724930,
+        "ordinal": 2,
+        "finished": true,
+        "first_cause": null,
+        "cells": [
+          3,
+          4,
+          3
+        ]
+      },
+      "isolated/SIT-M008/first": {
+        "units": 608591,
+        "ordinal": 32,
+        "finished": true,
+        "first_cause": null,
+        "cells": [
+          4,
+          5,
+          2
+        ]
+      },
+      "isolated/SIT-M014/canonical_assurance": {
+        "units": 977321,
+        "ordinal": 111,
+        "finished": true,
+        "first_cause": null,
+        "cells": [
+          3,
+          11,
+          3
+        ]
+      },
+      "isolated/SIT-M014/graph_witness": {
+        "units": 737918,
+        "ordinal": 240,
+        "finished": true,
+        "first_cause": null,
+        "cells": [
+          3,
+          11,
+          3
+        ]
+      },
+      "isolated/SIT-M014/tail_stage": {
+        "units": 1000000,
+        "ordinal": 267,
+        "finished": false,
+        "first_cause": "job",
+        "cells": []
+      },
+      "isolated/SIT-M014/native_context": {
+        "units": 599726,
+        "ordinal": 266,
+        "finished": true,
+        "first_cause": null,
+        "cells": [
+          3,
+          10,
+          3
+        ]
+      },
+      "isolated/SIT-M014/inquiry_context": {
+        "units": 118116,
+        "ordinal": 265,
+        "finished": true,
+        "first_cause": null,
+        "cells": [
+          3,
+          4,
+          2
+        ]
+      }
+    },
+    "small_control": {
+      "used": 3724608,
+      "bytes": {
+        "json": 219712,
+        "markdown": 302556
+      },
+      "same_outputs": true,
+      "cli_exit": 0
+    },
+    "raw_sha256": {
+      "w04-natural.log": "b246ab5158a45486a5033f9e77d6b22dbb1818466b2d30488e4a2afb39d737d4",
+      "w04-anchors.log": "e605b4e12d6cb8684d6fc2d66a1a050a5f3d998c1d87f3ef30c502e4c014ad2d",
+      "w04-common.log": "f066d491ca7bde78d4a8a5de45fcdf32220d14074c7837cb2ee59caf562a5191",
+      "w04-baseline.log": "4866db8deb84a3e78bb7436676d530576e4d2e43283774eed424a5c839566884",
+      "w04-optimized.log": "8d08b2f57ffaac3727961c1eb5b568e1f88b26b3442de8857cdcf15f91a9d8a8",
+      "w04-measure.py": "156b54c1213d6ae3b0a4d6e0d847a9c13416e32f591b21d02ab0984fc291ffb3",
+      "w04-common.py": "9956429e6823303294e3733d3b13c4d435ce9d41be37216ad77bd2ad579799ac",
+      "w04-anchors.py": "0207c89bdc42d6c86aab660c5fee2450475883b7c257fee25064217e7d7a316c",
+      "w04-model.py": "9fc3ef0d31d8af7679bab4db5214f9a8ca93e145d9ce38ea68f67d73e34796ca"
+    }
   }
 }

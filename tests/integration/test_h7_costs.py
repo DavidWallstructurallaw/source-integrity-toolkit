@@ -72,6 +72,7 @@ class _Meter:
         self.previous = 0
         self.costs = Counter()
         self.events = []
+        self.finished = []
         self.stops = []
 
     def switch(self, stage):
@@ -112,6 +113,11 @@ class _Meter:
 
     def install(self, stack, detailed=True):
         make = boundary._new_analysis_budget
+        finish = resources._AnalysisBudget.finish_job
+
+        def record_finish(owner, job):
+            finish(owner, job)
+            self.finished.append(job)
 
         def create():
             assert self.owner is None
@@ -120,6 +126,7 @@ class _Meter:
 
         stack.enter_context(patch.object(boundary, "_new_analysis_budget", create))
         if detailed:
+            stack.enter_context(patch.object(resources._AnalysisBudget, "finish_job", record_finish))
             for name in ("charge", "_finalization_charge"):
                 cls = resources._AnalysisBudget
                 stack.enter_context(patch.object(cls, name, self.charge(getattr(cls, name))))
@@ -147,7 +154,9 @@ class _Meter:
             # charged to the shared ledger already. Never add them a second time.
             receipt["jobs"] = [
                 {"ordinal": i, "family": spec.family, "operation": spec.operation_key[0],
-                 "units": job.used, "committed": job._committed is not None}
+                 "units": job.used, "committed": job._committed is not None,
+                 "finished": any(done is job for done in self.finished),
+                 "cells": [len(group) for group in (job._committed or ())]}
                 for spec, job in self.events
                 for i, scheduled in enumerate(self.plan.jobs, 1) if spec is scheduled]
             assert len(receipt["jobs"]) == len(self.events)
@@ -245,17 +254,34 @@ def _baseline(case):
     file_row, cli = _file_pair(raw)
     rows["file"] = file_row
     plan = rows["value"]["plan"]
+    stop = {"H7-01": (16, 15), "H7-V01": (17, 16), "H7-V02": (12, 12),
+            "H7-V03": (15, 14)}[case]
+    prefix = ["SIT-M001"] + ["SIT-M002"] * 5 + ["SIT-M003"] * 5 + ["SIT-M004"] * 5 + ["SIT-M005"]
     for entry, row in rows.items():
         assert row.pop("plan") == plan
-        assert row["accepted"] and row["first_cause"] == "job"
+        assert row["accepted"] and row["elapsed_ns"] <= 60_000_000_000
         assert row["outcome"]["state"] == "interrupted" and not any(row["bytes"].values())
-        assert [j["family"] for j in row["jobs"]] == ["SIT-M001", "SIT-M002"]
-        assert row["jobs"][0]["committed"] and not row["jobs"][1]["committed"]
-        first, last = row["stops"]
-        assert first["job_left"] == 0 < first["request"] <= first["remaining"]
-        assert first["stage"] == "job" and last["stage"] == "analysis_assembly"
-        assert first["original_cause"] and last["original_cause"]
-        assert last["request"] > last["remaining"] == row["remaining"]
+        end = stop[entry in ("utf8", "file")]
+        jobs = row["jobs"]
+        assert [j["family"] for j in jobs] == prefix[:end]
+        assert [j["ordinal"] for j in jobs] == list(range(1, end + 1))
+        assert all(0 < j["units"] <= 1_000_000 for j in jobs)
+        assert all(j["finished"] and j["committed"] for j in jobs[:-1])
+        assert all(j["cells"][0] == 3 for j in jobs[1:6])
+        assert not jobs[-1]["finished"]
+        assert jobs[-1]["cells"] == ([4, 0, 1] if case in ("H7-01", "H7-V02") else [])
+        first, *later = row["stops"]
+        assert first["stage"] == "job" and first["phase"] == "analysis"
+        assert first["job_left"] == 1_000_000 - jobs[-1]["units"]
+        assert all(s["original_cause"] and s["limit"] == "WU9-L11" for s in row["stops"])
+        if case == "H7-V02":
+            assert row["first_cause"] == "job" and first["job_left"] == 0 < first["request"] <= first["remaining"]
+            last, = later
+            assert last["stage"] == "analysis_assembly" and last["phase"] == "finalization"
+            assert last["request"] > last["remaining"] == row["remaining"]
+        else:
+            assert row["first_cause"] == "global" and not later
+            assert row["remaining"] == first["remaining"] < first["request"] <= first["job_left"]
         assert {"assembly", "disclosure", "json", "markdown", "write"} <= set(row["not_run"])
         if entry in ("value", "utf8"):
             assert row["outcome"]["diagnostic"] == "_AnalyticalDiagnostic"

@@ -521,6 +521,40 @@
         "w04-control-probe.log": "fe5b16914bc3c103685a692af46f7af0610429695cf1b596a8a993597b6827c2"
       },
       "next": "Retain stage 4. Finish the W04 measured comparison and run the complete candidate."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T02:36:27+00:00",
+      "commit": "13cb4ec0b11c511abbc2f94bbc9d436e41cc3cbc",
+      "tree": "25533e63952453cd5f22ad1973f5fa61de1a1e91",
+      "scope": "One-task feasibility checkpoint. W04 is incomplete. Reproduced via N01, W03 reference plus W04 section in D03, and independently recorded receipts.",
+      "checks": {
+        "product_modules": 48,
+        "natural_calls": 20,
+        "unchanged_plan_keys": 1118,
+        "natural_M002_finishes": 80,
+        "equal_projections": 4,
+        "equal_conflict_qualifications": 72,
+        "isolated_M001_M007_anchors": 124,
+        "isolated_finished": 122,
+        "isolated_hhi": [
+          "26/36",
+          "25/25",
+          "unknown_endpoint + upstream_coverage_incomplete",
+          "multi_origin_unallocated"
+        ],
+        "small_case": "Identical JSON and Markdown digests and successful real CLI",
+        "original_deliveries": 0
+      },
+      "failure": "V02 M004 and M007 acquisition still stop in isolated diagnosis. The natural M004/M005 prefix exhausts one or both ledgers; the separate H7-01 M014 tail sample still stops. The external reconciliation initially compared a full typed spec fingerprint to an ordered operation-key digest. Recorded both separately and verified every plan key against W03.",
+      "evidence": {
+        "h7_costs.json": "ba5cbc9635c3344dbaf1557f3225648af2d916fe0b8eb1280c057c596f4d20e8",
+        "w04-model.py": "9fc3ef0d31d8af7679bab4db5214f9a8ca93e145d9ce38ea68f67d73e34796ca",
+        "w04-natural.log": "b246ab5158a45486a5033f9e77d6b22dbb1818466b2d30488e4a2afb39d737d4",
+        "w04-common.log": "f066d491ca7bde78d4a8a5de45fcdf32220d14074c7837cb2ee59caf562a5191",
+        "w04-anchors.log": "e605b4e12d6cb8684d6fc2d66a1a050a5f3d998c1d87f3ef30c502e4c014ad2d"
+      },
+      "next": "Run the full local and four hosted profiles, retain their receipts separately. Pause before further optimization. No automatic W05, merge, release or resource change."
     }
   ]
 }
