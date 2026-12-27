@@ -478,12 +478,21 @@ def test_prior_plans_and_evidence_are_frozen_even_after_w10(repo, path):
         guard.current_history(repo, ANCHOR, restored)
 
 
+C3_SHA256 = {'analysis/human_review.py': '5f86417368b348e7c2f6cf355555e04c696275179713b4b76f1fa07488bb4d25',
+ 'api.py': '13f609ed2ef4a657e3aea31399633404b64ed93aa7c0627273225400fe1923ad',
+ 'cli.py': '7f95860cd26e34ed8dfbcefc1798a218795a38b3eac10729c57b115495414b50',
+ 'reporting/assemble.py': '45e1e20d805eb48e196efff4480a11a34764e2c118947edb0b4881a22d8d3ca9',
+ 'runtime/boundary.py': '33d87050d77753dc928847b6c3cf9a3c8534678d77c8bdbc0d5f1e750481106e',
+ 'runtime/resources.py': '4d31696329e5741980a8c5ca8c1f095a45810b0aa22cfe2cc36a0070f819d2b2'}
+
+
 def test_current_package_frozen_preparation_bytes_have_positive_and_negative_controls(current_stage):
     sources = module_sources()
     frozen = {path for path in SOURCE_SHA256
               if path not in ACTIVATION or current_stage < ACTIVATION[path]}
     assert set(sources) == set(SOURCE_SHA256)
-    assert {p: hashlib.sha256(sources[p]).hexdigest() for p in frozen} == {p: SOURCE_SHA256[p] for p in frozen}
+    expected = SOURCE_SHA256 | C3_SHA256 if current_stage >= 5 else SOURCE_SHA256
+    assert {p: hashlib.sha256(sources[p]).hexdigest() for p in frozen} == {p: expected[p] for p in frozen}
     # The anchor test still checks all 48 original hashes. Current bytes remain
     # pinned only until their independently transcribed activation boundary.
     assert guard.current_module_issues(sources, stage=current_stage) == []
@@ -1575,3 +1584,46 @@ def test_current_module_analysis_keeps_all_dependency_effect_and_syntax_diagnost
         ('src/source_integrity_toolkit', 'invalid_python'),
     }
     assert guard.current_module_issues(sources, stage=current_stage) == []
+
+
+def test_c3_requires_the_complete_pinned_transition_and_keeps_the_old_anchor():
+    assert set(C3_SHA256) == {
+        'runtime/resources.py', 'runtime/boundary.py', 'api.py', 'cli.py',
+        'analysis/human_review.py', 'reporting/assemble.py'}
+    assert {p: v[1] for p, v in guard._C3_PROFILE.items()} == C3_SHA256
+    src = module_sources()
+    before, after, blobs = {}, {}, {}
+    for name, (old, new) in guard._C3_PROFILE.items():
+        path = 'src/source_integrity_toolkit/' + name
+        if name != 'runtime/boundary.py':
+            assert old == SOURCE_SHA256[name]
+        assert old != new
+        if name not in ACTIVATION:
+            assert hashlib.sha256(src[name]).hexdigest() == new
+        elif hashlib.sha256(src[name]).hexdigest() != new:
+            # Recheck the original complete transition after later authorized edits.
+            commits = guard.current_history(ROOT, ANCHOR, git(ROOT, 'rev-parse', 'HEAD').decode().strip())
+            revision = next(row['commit'] for row in commits if all(
+                'src/source_integrity_toolkit/' + p in row['parent_changes'][0]['changed_paths'] for p in C3_SHA256))
+            src[name] = git(ROOT, 'show', revision + ':' + path)
+            assert hashlib.sha256(src[name]).hexdigest() == new
+        after[path] = ('100644', guard.git_blob(src[name]))
+        blobs[after[path][1]] = src[name]
+        assert not guard._c3_member(name, after[path], blobs.__getitem__, 4)
+        assert guard._c3_member(name, after[path], blobs.__getitem__, 5)
+        before[path] = ('100644', guard.git_blob(b'wrong predecessor'))
+        blobs[before[path][1]] = b'wrong predecessor'
+    for owner, previous in ((4, 5), (5, 4), (6, 5), (5, 6)):
+        with pytest.raises(ValueError, match='current_c3_transition_incomplete'):
+            guard._c3_transition(before, after, blobs.__getitem__, owner, previous)
+    with pytest.raises(ValueError, match='current_c3_bytes_changed'):
+        guard._c3_transition(before, after, blobs.__getitem__, 5, 5)
+    for name in guard._C3_PROFILE:
+        path = 'src/source_integrity_toolkit/' + name
+        partial = after | {path: before[path]}
+        with pytest.raises(ValueError, match='current_c3_transition_incomplete'):
+            guard._c3_transition(before, partial, blobs.__getitem__, 5, 5)
+        changed = src[name] + b'# changed\n'
+        oid = guard.git_blob(changed)
+        blobs[oid] = changed
+        assert not guard._c3_member(name, ('100644', oid), blobs.__getitem__, 5)

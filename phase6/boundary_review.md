@@ -295,3 +295,26 @@ over the corresponding peaks. Every other job keeps 1,000,000. Witness
 retention peaked at 6,844 and 80,941 members including assembly; keep
 20,000 and 100,000. These are prefix observations only. End-to-end
 limits require measurement through both verifiers and real publication.
+
+### Measured ceilings
+
+All four Linux file audits completed in the diagnostic profile, in 1,835
+to 1,984 seconds with 1,779,444,031 to 1,963,236,008 total units. Peak RSS
+was 810,368 KiB. The largest JSON was 38,491,207 bytes. At 67,422,242
+bytes the largest Markdown exceeded L14 by 313,378. All eight files were
+compared byte-for-byte with the delivered immutable reports. See
+`C3_full_measurement` in D03. While recording the summary the observer's
+V03 raw log was overwritten after digesting it. The original V03 output
+pair and verified figures remain; do not claim access to the lost trace
+or substitute a rerun for that original. A new four-case run uses fresh
+logs and the reviewed profile.
+
+For explicitly requested accepted audits, a common 2,400,000,000-unit
+ceiling (22% margin), 2,700-second deadline (36% for host speed
+variation) and 80 MiB Markdown limit (24%) replace only those defaults.
+The job loop and family sublimits above constrain accepted work before
+finalization. Do not relax JSON or L13. The single clock starts at entry.
+The deadline remains cooperative, not a service guarantee. A smaller
+machine may interrupt or exhaust OS memory earlier. Release and H7
+compliance are distinct gates; time-specific classification and route
+scope remain to be evaluated against the acceptance matrix.

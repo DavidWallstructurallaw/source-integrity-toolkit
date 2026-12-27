@@ -742,6 +742,14 @@
       "tree": "b5337010946326825af22604f42c07800a91f482",
       "check": "Sizing trial 4/4 exit 0, 8 byte-verified reports; 1118 jobs reconciled and W11-R14 decimal present. See D03 C3_full_measurement. V03 maximum 1963236008 units, 1983.519 seconds and 810368 KiB RSS. Markdown 67422242 breaks legacy cap by 313378 bytes.",
       "open": "Choose 2400000000 units, 2700 seconds, 80 MiB Markdown under explicit large audit only. Default still unchanged. Validate actual product after exact C3 transition on new head."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-27T05:26:53+00:00",
+      "commit": "54576c60fac94a2ca240ff10cb0b1a2be2d9b4b7",
+      "tree": "fb7dcd6d5fd50134ed9ea84b6ee5dc2fc2297e3e",
+      "check": "All 27 parent records validated; reviewed module inventory 48, no source/import errors. V01/V02 exact six-file C3 predecessor/successor pairs are fixed, with no authorization by candidate records. Controls and product tested together on next commit.",
+      "trace": "An observer path collision overwrote the raw V03 log after measurement validation. Its aggregate, historical original digest and both measured output files were retained. Fresh run has separate names. Prior head ec5c440: hosted 52058129231 passed 4/4. 898a1e4: hosted 52061341447 in progress."
     }
   ]
 }

@@ -40,7 +40,29 @@ Check the report states before interpreting results. A delivered report may desc
 
 The 16 report roots are read-only named attributes, nested objects are immutable mappings, and arrays are tuples. Both byte methods return the encodings completed during that same call; reading them performs no new analysis, encoding or I/O. The in-memory call does not write those bytes. Report fields can remain identifying, so successful delivery provides no anonymization or permission-to-publish guarantee.
 
-`options=None`, `options={}` and `options={"raw_file_digest": False}` are equivalent. No other option is supported for in-memory input. `True`, unknown keys, custom mappings, non-boolean values and caller callbacks raise `AuditUsageError` before the dossier is accessed. Input records cannot configure budgets, clocks or execution policy.
+`options=None`, `options={}` and `options={"raw_file_digest": False}` are equivalent. In memory, `raw_file_digest=True`, unknown keys, custom mappings, non-boolean values and callbacks raise `AuditUsageError` before input access.
+
+## Large offline audits
+
+For a controlled, longer run use `audit_bundle(dossier, options={"large_audit": True})`
+or the same flag in `audit_file` options. On supported Linux hosts:
+
+```sh
+sit audit /absolute/dossier.json --output /private/new-report --large-audit
+```
+
+The optional `--raw-file-digest` also works with this mode. Use a private
+output parent with space for both files. Allow at least 2 GiB of free
+memory for one run. The four original H7 sizing trials took about 31 to
+33 minutes each, with up to 792 MiB observed process RSS on this host.
+Time and memory depend on the input and host.
+
+Default calls keep the 60-second and 10-million-unit limits. Even in
+large mode those limits apply through admission and planning. After
+acceptance the same clock and ledger allow 45 minutes and 2.4 billion
+units in total, including a 260-million-unit analysis ceiling. JSON stays
+at 64 MiB; Markdown can reach 80 MiB. The dossier cannot select this
+profile. See the [limits and evidence](phase6/boundary_review.md#measured-ceilings).
 
 ## File audit on Linux
 
@@ -170,7 +192,7 @@ Phase 6 records each current candidate's actual collection and result. Its final
 
 Historical Phase 4 checkpoints are in [phase4/implementation_evidence.json](phase4/implementation_evidence.json); the scoped verification and toolchain review is in [phase4/ci_review.md](phase4/ci_review.md). [VERIFICATION_CONSOLIDATION_COMPLETION.md](VERIFICATION_CONSOLIDATION_COMPLETION.md) and the one-time [consolidation map](verification/consolidation_map.json) preserve their original checkpoint wording; later PR acceptance and merge records establish VC completion. These maps are review artifacts, never product input or an approval switch for current verification. Historical stage evidence remains in [PHASE_3_COMPLETION.md](PHASE_3_COMPLETION.md), [phase3/implementation_evidence.json](phase3/implementation_evidence.json) and their immutable Git history. The complete pre-retirement test implementation is available at `3ac5128e4744e2d3708400e3cb1875a9cd4ed0e1`; inspect any historical replay in an isolated checkout with its original tooling and label it as historical investigation. Earlier failed attempts and missing W01-W07 raw ZIPs and some W08 profile artifacts remain disclosed. Existing CI artifacts contain JSON/XML/log records, not the wheel/sdist archive bytes or original GitHub event payloads. W08 temporary-archive member corroboration and W14 exact archive records have different evidence scope; no whole-archive reproducibility claim is made. The different VC event digests between runner groups have no established byte-level explanation.
 
-Windows Server checks unsupported file calls and the portable API. Final acceptance and release are separate. The product's 60-second cooperative deadline and existing work quotas are unchanged; a safe resource interruption is not certification of unperformed analysis.
+Windows Server checks unsupported file calls and the portable API. Final acceptance and release are separate. The default 60-second cooperative deadline and work quotas are unchanged; a safe resource interruption is not certification of unperformed analysis.
 
 ## Specifications, security and rights
 

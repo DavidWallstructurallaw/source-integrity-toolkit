@@ -656,6 +656,50 @@ P6_LIVE = frozenset(p for p in EXPECTED_PATHS if not p.endswith("/__init__.py"))
 P6_DOCUMENTATION_PATHS = frozenset((P6_PATH_IDS["D05"], P6_PATH_IDS["D08"]))
 
 
+# Separately approved C3 fixed-profile transition. Old anchor and P6 tables
+# remain independent. Every listed predecessor and successor is byte-pinned.
+# Do not read authority from candidate artifacts, options or trailers alone.
+_C3_PROFILE = {'analysis/human_review.py': ('bcff22f09add6285a2bcd744ab1e77d1d878f2a92eb1effb738564fe3716a3aa',
+                              '5f86417368b348e7c2f6cf355555e04c696275179713b4b76f1fa07488bb4d25'),
+ 'api.py': ('89eb9dcc5681fc3c59ab62cd711c12918db22552ee538a6995272d93e4c48d9a',
+            '13f609ed2ef4a657e3aea31399633404b64ed93aa7c0627273225400fe1923ad'),
+ 'cli.py': ('f94e343dc3345f4a40f3445334b3b909c3993fd9c170b8b0c53a8292299acd10',
+            '7f95860cd26e34ed8dfbcefc1798a218795a38b3eac10729c57b115495414b50'),
+ 'reporting/assemble.py': ('766536534ad48c4fe3437d254d4ed7e67655ae08ef84115fccf2f700c1a3a759',
+                           '45e1e20d805eb48e196efff4480a11a34764e2c118947edb0b4881a22d8d3ca9'),
+ 'runtime/boundary.py': ('c6545de7937d57dafad014426d1bf24332dbba95316aa49ccafeac46f91a6612',
+                         '33d87050d77753dc928847b6c3cf9a3c8534678d77c8bdbc0d5f1e750481106e'),
+ 'runtime/resources.py': ('b7c7fb0d5fba6f13c106d038726b688486b4bf7519f6b7795b574386d5227d46',
+                          '4d31696329e5741980a8c5ca8c1f095a45810b0aa22cfe2cc36a0070f819d2b2')}
+
+
+def _c3_member(relative, row, read_blob, stage):
+    if stage < 5 or relative not in _C3_PROFILE:
+        return False
+    return hashlib.sha256(read_blob(row[1])).hexdigest() == _C3_PROFILE[relative][1]
+
+
+def _c3_transition(before, after, read_blob, owner, previous):
+    # Require a single atomic delta, never a collection of optional pins.
+    prefix = "src/" + PACKAGE + "/"
+    changed = [p for p in _C3_PROFILE if before[prefix + p] != after[prefix + p]]
+    if not changed:
+        return False
+    if not any(_c3_member(p, after[prefix + p], read_blob, 5) for p in changed):
+        for p in changed:
+            if p not in P6_ACTIVATION or previous < P6_ACTIVATION[p]:
+                require(not _c3_member(p, before[prefix + p], read_blob, 5),
+                        "current_frozen_file_changed")
+        return False
+    require(owner == previous == 5 and len(changed) == len(_C3_PROFILE),
+            "current_c3_transition_incomplete")
+    for p, pins in _C3_PROFILE.items():
+        path = prefix + p
+        actual = tuple(hashlib.sha256(read_blob(s[path][1])).hexdigest() for s in (before, after))
+        require(actual == pins, "current_c3_bytes_changed")
+    return True
+
+
 def current_active(stage):
     require(type(stage) is int and 1 <= stage <= 10, "current_invalid_stage")
     return P6_LIVE
@@ -983,10 +1027,21 @@ def _check_scope(baseline, actual, read_blob, stage, live_issues):
     require(set(actual) - set(baseline) <= P6_PATHS, "current_unlisted_path")
     require(not set(baseline) - set(actual), "current_forbidden_deletion")
     require(P6_PLAN in actual, "current_approved_plan_missing")
+    if stage >= 5:
+        pinned = [name for name in _C3_PROFILE if name not in P6_ACTIVATION
+                  or stage < P6_ACTIVATION[name]]
+        matched = [_c3_member(name, actual["src/" + PACKAGE + "/" + name], read_blob, stage)
+                   for name in pinned]
+        require(not any(matched) or all(matched), "current_c3_transition_incomplete")
     for path, row in actual.items():
         require(row[0] == (baseline[path][0] if path in baseline else "100644"), "current_file_mode_changed")
         if row != baseline.get(path):
             relative = path.removeprefix("src/" + PACKAGE + "/")
+            if _c3_member(relative, row, read_blob, stage):
+                raw = read_blob(row[1])
+                require(len(raw) <= 262144 and not live_issues(relative, raw.decode("utf-8"), stage),
+                        "current_product_boundary_failed")
+                continue
             if relative in P6_ACTIVATION:
                 require(stage >= P6_ACTIVATION[relative], "current_premature_activation")
             require(path in allowed, "current_frozen_file_changed" if path in baseline else "current_unit_path_not_allowed")
@@ -1044,7 +1099,11 @@ def current_history(root, base, head, authority=None):
             require(not set(before) - set(actual), "current_forbidden_deletion")
             changed = sorted(p for p in set(before) | set(actual) if before.get(p) != actual.get(p))
             inherited = []
+            transition = len(parents) == 1 and _c3_transition(
+                before, actual, known_blobs.__getitem__, owner, previous)
             for path in changed:
+                if transition and path.removeprefix("src/" + PACKAGE + "/") in _C3_PROFILE:
+                    continue
                 if any(actual.get(path) == snapshots[other].get(path) for other in parents if other != parent):
                     inherited.append(path)
                 else:
@@ -1252,7 +1311,10 @@ def _module_issues(sources, stage, analyze):
             issues.append((path, "oversize_module")); continue
         if path not in P6_ACTIVATION or stage < P6_ACTIVATION[path]:
             pin = P6_MODULE_PINS[path]
-            if git_blob(raw) != pin:
+            if stage >= 5 and path in _C3_PROFILE:
+                if hashlib.sha256(raw).hexdigest() != _C3_PROFILE[path][1]:
+                    issues.append((path, "accepted_blob_changed"))
+            elif git_blob(raw) != pin:
                 issues.append((path, "accepted_blob_changed"))
         try:
             source = raw.decode("utf-8")
