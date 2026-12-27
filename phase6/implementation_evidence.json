@@ -690,6 +690,15 @@
         "w04b-pair.log": "7b260f561abb4091a2e358de631bfe34727fb7331c5991513238e2802e508558"
       },
       "next": "Run full verification on this exact candidate and inspect local and hosted receipts. Pause for a decision on the aggregate cost path; no resource amendments, W05, merge or release."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T04:35:48+00:00",
+      "commit": "78c7d187210d89e4f6c792f39d986d5c04be7ea8",
+      "tree": "611719857c04c4cafbb26aa853a3d73a51d631a3",
+      "evidence": "Run 52049669720 passed all four profiles and the local gate on this W04 head. P6-W04-R2-evidence-78c7d18.zip SHA256 2d010991ead4a06070ed48969546caf643a7b161d98985aec0f9936089a72bbd. Under the old ceilings the four files still interrupt.",
+      "decision": "Owner approved option C, including the resource review and W05. See h7_costs.json C3_diagnostic_prefix; 1118/1118 expected keys, no late assembly evidence in this checkpoint.",
+      "next": "Measure the entire report pipeline before selecting product ceilings. Preserve refusal controls and no partial publication."
     }
   ]
 }

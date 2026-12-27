@@ -5318,5 +5318,521 @@
       "w04b-pair.log": "7b260f561abb4091a2e358de631bfe34727fb7331c5991513238e2802e508558",
       "w04b-model.py": "c3e713cbd3e1cf3be0a2899eec3b6f5ffd7961aea71a16f10181667d8aa675ee"
     }
+  },
+  "C3_diagnostic_prefix": {
+    "unit": "P6-W04",
+    "reference": "78c7d187210d89e4f6c792f39d986d5c04be7ea8",
+    "decision": "Owner approved C3 measurement, scoped resource revision with protections, and W05 on 2026-12-26 Pacific. No revised product limits in this checkpoint.",
+    "method": "Four concurrent independent Linux CPython 3.13.5 audit_file invocations on original manifest bytes; one serial scheduler, clock and ledger per process. Separate diagnostic copy only: work 4000000000, job 12000000, seconds 2400, witnesses 40000, members 400000, bytes per format 201326592, 2304 MiB process address limit. Experimental stops, not defaults.",
+    "verification": "Matched all 1118 ordered keys to W02, task deltas, family counts and completed states. Includes finish (+1), first job witness acquisition, collector and finalization entry. No assembly or delivery claim. Counts: results, findings and witnesses before merging, including 56 nested M010 occurrences per case. Time and RSS through this point only.",
+    "by_family_columns": [
+      "count",
+      "units",
+      "peak_job",
+      "peak_ordinal",
+      "above_old_job_limit"
+    ],
+    "probe_sha256": {
+      "measure.py": "6855f5c54e3b12a7221dd114c802307133b090fcc610fddb955814e7287aa7e1",
+      "check_jobs.py": "5a83bf1b11d9f555cc2c68a8ec787db1e662231274d9e69cee1197477fd57b92"
+    },
+    "cases": {
+      "H7-01": {
+        "plan": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "through_finalization_start_sha256": "e2855ada9ef2f661193849d80224f286f82cefde0a10bccb24812d7f84c745e3",
+        "jobs": 275,
+        "commits_before_coalescing": [
+          969,
+          2391,
+          811
+        ],
+        "through_finalization_start": 219845831,
+        "time_s": 123.697,
+        "peak_kib": 55072,
+        "analysis_witnesses_members": [
+          3229,
+          19200
+        ],
+        "by_family": {
+          "SIT-M001": [
+            1,
+            147213,
+            147213,
+            1,
+            0
+          ],
+          "SIT-M002": [
+            5,
+            2260689,
+            629241,
+            2,
+            0
+          ],
+          "SIT-M003": [
+            5,
+            970733,
+            442801,
+            7,
+            0
+          ],
+          "SIT-M004": [
+            5,
+            2589607,
+            647487,
+            12,
+            0
+          ],
+          "SIT-M005": [
+            5,
+            1916801,
+            556301,
+            17,
+            0
+          ],
+          "SIT-M006": [
+            5,
+            2006417,
+            455665,
+            22,
+            0
+          ],
+          "SIT-M007": [
+            5,
+            2803186,
+            638486,
+            27,
+            0
+          ],
+          "SIT-M008": [
+            55,
+            29605318,
+            827014,
+            75,
+            0
+          ],
+          "SIT-M009": [
+            2,
+            433391,
+            216727,
+            87,
+            0
+          ],
+          "SIT-M010": [
+            8,
+            3908720,
+            815770,
+            91,
+            0
+          ],
+          "SIT-M011": [
+            3,
+            1701275,
+            583933,
+            98,
+            0
+          ],
+          "SIT-M012": [
+            1,
+            303055,
+            303055,
+            100,
+            0
+          ],
+          "SIT-M013": [
+            10,
+            1468856,
+            192777,
+            101,
+            0
+          ],
+          "SIT-M014": [
+            164,
+            160055908,
+            1490490,
+            269,
+            70
+          ],
+          "SIT-M015": [
+            1,
+            5816698,
+            5816698,
+            275,
+            1
+          ]
+        }
+      },
+      "H7-V01": {
+        "plan": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "through_finalization_start_sha256": "79737831ab2baea23fed6a7a9dadc2c6b96968b0d1abda099fff73e827971f68",
+        "jobs": 275,
+        "commits_before_coalescing": [
+          969,
+          2387,
+          801
+        ],
+        "through_finalization_start": 218483185,
+        "time_s": 119.777,
+        "peak_kib": 55316,
+        "analysis_witnesses_members": [
+          3180,
+          18632
+        ],
+        "by_family": {
+          "SIT-M001": [
+            1,
+            134774,
+            134774,
+            1,
+            0
+          ],
+          "SIT-M002": [
+            5,
+            2090868,
+            567520,
+            2,
+            0
+          ],
+          "SIT-M003": [
+            5,
+            970651,
+            442719,
+            7,
+            0
+          ],
+          "SIT-M004": [
+            5,
+            2368605,
+            589465,
+            12,
+            0
+          ],
+          "SIT-M005": [
+            5,
+            1795545,
+            512265,
+            17,
+            0
+          ],
+          "SIT-M006": [
+            5,
+            1837924,
+            422100,
+            22,
+            0
+          ],
+          "SIT-M007": [
+            5,
+            2538165,
+            585425,
+            27,
+            0
+          ],
+          "SIT-M008": [
+            55,
+            29596708,
+            826850,
+            75,
+            0
+          ],
+          "SIT-M009": [
+            2,
+            433391,
+            216727,
+            87,
+            0
+          ],
+          "SIT-M010": [
+            8,
+            3908720,
+            815770,
+            91,
+            0
+          ],
+          "SIT-M011": [
+            3,
+            1700537,
+            583687,
+            98,
+            0
+          ],
+          "SIT-M012": [
+            1,
+            302266,
+            302266,
+            100,
+            0
+          ],
+          "SIT-M013": [
+            10,
+            1468856,
+            192777,
+            101,
+            0
+          ],
+          "SIT-M014": [
+            164,
+            159672498,
+            1490076,
+            269,
+            70
+          ],
+          "SIT-M015": [
+            1,
+            5812690,
+            5812690,
+            275,
+            1
+          ]
+        }
+      },
+      "H7-V02": {
+        "plan": "9352def25e9a423058c6306e7d10acfae3f64aaeca98122856eaa35523ea0de4",
+        "through_finalization_start_sha256": "cc4d1bff47e373baa14bf1c91f41e80f99095147d3b03745d072e7e004e2cd2d",
+        "jobs": 284,
+        "commits_before_coalescing": [
+          996,
+          2519,
+          848
+        ],
+        "through_finalization_start": 241876637,
+        "time_s": 150.035,
+        "peak_kib": 56100,
+        "analysis_witnesses_members": [
+          3420,
+          20988
+        ],
+        "by_family": {
+          "SIT-M001": [
+            1,
+            163533,
+            163533,
+            1,
+            0
+          ],
+          "SIT-M002": [
+            5,
+            2913932,
+            834628,
+            2,
+            0
+          ],
+          "SIT-M003": [
+            5,
+            994718,
+            456974,
+            7,
+            0
+          ],
+          "SIT-M004": [
+            5,
+            3399639,
+            905967,
+            12,
+            0
+          ],
+          "SIT-M005": [
+            5,
+            2422138,
+            719174,
+            17,
+            0
+          ],
+          "SIT-M006": [
+            5,
+            2707651,
+            670395,
+            22,
+            0
+          ],
+          "SIT-M007": [
+            5,
+            3735774,
+            884518,
+            27,
+            0
+          ],
+          "SIT-M008": [
+            55,
+            31295508,
+            847015,
+            75,
+            0
+          ],
+          "SIT-M009": [
+            2,
+            443093,
+            221555,
+            88,
+            0
+          ],
+          "SIT-M010": [
+            8,
+            3964116,
+            826232,
+            91,
+            0
+          ],
+          "SIT-M011": [
+            3,
+            1766012,
+            605988,
+            98,
+            0
+          ],
+          "SIT-M012": [
+            1,
+            307543,
+            307543,
+            100,
+            0
+          ],
+          "SIT-M013": [
+            10,
+            1500766,
+            196548,
+            101,
+            0
+          ],
+          "SIT-M014": [
+            173,
+            175910811,
+            1513261,
+            278,
+            147
+          ],
+          "SIT-M015": [
+            1,
+            6282206,
+            6282206,
+            284,
+            1
+          ]
+        }
+      },
+      "H7-V03": {
+        "plan": "d20420061b7b763d37b8c4266ac5746ea26f4408829df28e237f6df6511293ce",
+        "through_finalization_start_sha256": "df374492d58b43dbd9bbb407ec5f68dbd49895a5c83be8e6d1d6c745680b64ee",
+        "jobs": 284,
+        "commits_before_coalescing": [
+          996,
+          2491,
+          847
+        ],
+        "through_finalization_start": 239062619,
+        "time_s": 129.818,
+        "peak_kib": 56256,
+        "analysis_witnesses_members": [
+          3396,
+          20946
+        ],
+        "by_family": {
+          "SIT-M001": [
+            1,
+            162346,
+            162346,
+            1,
+            0
+          ],
+          "SIT-M002": [
+            5,
+            2563302,
+            743494,
+            2,
+            0
+          ],
+          "SIT-M003": [
+            5,
+            989427,
+            456455,
+            7,
+            0
+          ],
+          "SIT-M004": [
+            5,
+            2975649,
+            781789,
+            12,
+            0
+          ],
+          "SIT-M005": [
+            5,
+            2178211,
+            663919,
+            17,
+            0
+          ],
+          "SIT-M006": [
+            5,
+            2290159,
+            541123,
+            22,
+            0
+          ],
+          "SIT-M007": [
+            5,
+            3231847,
+            759467,
+            27,
+            0
+          ],
+          "SIT-M008": [
+            55,
+            30178830,
+            840800,
+            75,
+            0
+          ],
+          "SIT-M009": [
+            2,
+            440379,
+            220573,
+            87,
+            0
+          ],
+          "SIT-M010": [
+            8,
+            3953296,
+            824712,
+            91,
+            0
+          ],
+          "SIT-M011": [
+            3,
+            1736965,
+            596207,
+            98,
+            0
+          ],
+          "SIT-M012": [
+            1,
+            306593,
+            306593,
+            100,
+            0
+          ],
+          "SIT-M013": [
+            10,
+            1492664,
+            195869,
+            101,
+            0
+          ],
+          "SIT-M014": [
+            173,
+            176367362,
+            1519636,
+            278,
+            147
+          ],
+          "SIT-M015": [
+            1,
+            6166849,
+            6166849,
+            284,
+            1
+          ]
+        }
+      }
+    }
   }
 }
