@@ -403,3 +403,90 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
             if row.result_state == 'available':
                 checks = {check.check_id: check.state for check in row.check_refs}
                 assert checks['PC24'] == 'met'
+
+
+@pytest.mark.parametrize('phase', ('before_commit', 'after_commit', 'findings', 'last_job'))
+def test_p6_exact_stop_and_immutable_commit_boundary(monkeypatch, fixed_clock, phase):
+    """Interrupt a real owner, keeping only cells that already crossed the commit point."""
+    control = complete()
+    family = 'SIT-M015' if phase == 'last_job' else 'SIT-M013'
+    index, = [i for i, j in enumerate(control.jobs) if j.job.family == family]
+    assert control.jobs[-1].job.family == 'SIT-M015'
+    commit = boundary._commit_job
+    execute = boundary._execute_job
+    findings = boundary._finding_owner._findings
+    selection = boundary._provenance_selection
+    seen, stopped = [], []
+
+    def interrupt(port):
+        assert not stopped
+        owner = port._owner
+        before = (owner.used, port.used, port._committed)
+        with pytest.raises(resources._AnalysisAborted) as error:
+            port.charge(port._ceiling - port.used + 1)
+        assert (owner.used, port.used, port._committed) == before
+        assert owner._cause is error.value and owner._stop_kind == 'job'
+        stopped.append((owner, error.value, port._committed))
+        port.charge(1)
+        pytest.fail('stopped job resumed')
+
+    def call(prepared, spec, ledger, port):
+        seen.append((spec.family, spec.operation_key))
+        return execute(prepared, spec, ledger, port)
+
+    def publish(port, results, additions, witnesses):
+        current = results and results[0].ref.diagnostic_id == family
+        if current and phase == 'before_commit':
+            assert port._committed is None
+            interrupt(port)
+        commit(port, results, additions, witnesses)
+        if current and phase == 'after_commit':
+            assert port._committed[0] == results
+            interrupt(port)
+
+    def build(prepared, context, ledger, port, **kwargs):
+        profile, = kwargs['stage_profiles']
+        if phase == 'findings' and profile.results[0].ref.diagnostic_id == family:
+            assert port._committed[0] == profile.results and not port._committed[1]
+            interrupt(port)
+        return findings(prepared, context, ledger, port, **kwargs)
+
+    def provenance(prepared, context, port):
+        selected = selection(prepared, context, port)
+        if phase == 'last_job':
+            assert selected[0] and port._committed is None
+            interrupt(port)
+        return selected
+
+    monkeypatch.setattr(boundary, '_execute_job', call)
+    monkeypatch.setattr(boundary, '_commit_job', publish)
+    monkeypatch.setattr(boundary._finding_owner, '_findings', build)
+    monkeypatch.setattr(boundary, '_provenance_selection', provenance)
+    out = boundary._analyze_value(source())
+    assert (out.input_state, out.execution_state) == ('accepted', 'interrupted')
+    (owner, cause, committed), = stopped
+    assert owner._cause is cause and owner._stop_kind == 'job' and cause.limit_id == 'WU9-L11'
+    assert seen == [(j.job.family, j.job.operation_key) for j in control.jobs[:index + 1]]
+    assert [j.execution_state for j in out.jobs] == (
+        ['completed'] * index + ['interrupted'] + ['not_performed'] * (len(control.jobs) - index - 1))
+    assert all(j.job is spec for j, spec in zip(out.jobs, out.plan.jobs, strict=True))
+    assert not any(family in f.diagnostic_refs for f in out.findings)
+    assert bool(committed) == (phase in ('after_commit', 'findings'))
+    expected = {r.ref._key(): r for r in control.results}
+    assert len(out.results) == len(expected)
+    assert {r.ref._key() for r in out.results} == {ref._key() for job in out.jobs for ref in job.result_refs}
+    if committed:
+        assert all(any(r.ref is old.ref and r.value is old.value for r in out.results) for old in committed[0])
+    inspector = resources._new_analysis_budget()
+    for row in out.results:
+        before = row.ref.diagnostic_id < family
+        if before or row.ref.diagnostic_id == family and committed:
+            original = expected[row.ref._key()]
+            assert row.execution_state == 'completed' and row.result_state == original.result_state
+            assert report._semantic_key(row, inspector) == report._semantic_key(original, inspector)
+        else:
+            state = 'interrupted' if row.ref.diagnostic_id == family else 'not_performed'
+            assert row.execution_state == state and row.result_state == 'not_evaluated'
+            assert row.value is None and not row.witness_refs
+            assert 'resource_limit_reached' in {r.code for r in row.reason_refs}
+            assert not any(c.check_id == 'PC24' and c.state == 'met' for c in row.check_refs)
