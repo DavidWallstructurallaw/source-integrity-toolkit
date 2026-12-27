@@ -731,12 +731,8 @@ def _qualify_conflicts(prepared, record_ref, context, port):
         if candidate.collection != 'assertions' or candidate is root:
             continue
         obj = candidate.node.fields
-        current, status_uncertain = _analysis_current(prepared, candidate, port)
-        if not current or not _analysis_scope(candidate, context, port, subjects=False):
-            continue
-        timing = _analysis_temporal(candidate, context, port)
-        if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
-            continue
+        # Only a structural dispute can contribute reasons or support. Keep
+        # scanning every assertion, including conflicts after a matching pair.
         data = _field(obj, 'data', port)
         kind = _field(obj, 'assertion_kind', port)
         disputed = False
@@ -747,10 +743,18 @@ def _qualify_conflicts(prepared, record_ref, context, port):
                 port.charge(1)
                 if (left is None) != (right is None) or left is not None and _compare_text(left, right, port) != 0:
                     same = False
+                    break
             disputed = same and _field(root_data, 'polarity', port) != _field(data, 'polarity', port)
         elif kind == 'assessment' and _field(data, 'assessment_kind', port) == 'conflict':
             disputed = _analysis_contains(_field(data, 'subject_refs', port).items, root.identifier, port)
+        port.charge(1)
         if disputed:
+            current, status_uncertain = _analysis_current(prepared, candidate, port)
+            if not current or not _analysis_scope(candidate, context, port, subjects=False):
+                continue
+            timing = _analysis_temporal(candidate, context, port)
+            if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
+                continue
             port.charge(2)
             codes.append('premise_disputed')
             if status_uncertain:

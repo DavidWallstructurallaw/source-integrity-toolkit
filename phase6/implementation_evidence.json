@@ -414,6 +414,37 @@
         "phase6/h7_costs.json": "cd46c867114288b9b957e66c485a93282bf3cfa2c810f314189714d44aedba82"
       },
       "next": "Full local and four hosted profiles for this complete candidate. Evidence outside the tree. A separate decision is needed for any further trial."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T02:29:37+00:00",
+      "commit": "234e1e78cd572ae74c5c04254f2a9d00b67fce45",
+      "tree": "52732cdcae460d73c65ca9e9b01f1be6931a1263",
+      "scope": "Owner-approved bounded W04 trial after W03. Only P05: reject a relation on first unequal field, still scan every candidate; charge the structural decision and requalify every dispute in its own context. No changes to ledgers, schedule, graph, outputs or platform policy.",
+      "checks": {
+        "previous_candidate": "W03 local + 4 hosted profiles, 10973 tests and 574 subtests each, run 51983637421",
+        "direct": "767 passed in 64.25 s: analytical basis, graph views / traversal / cycles / witnesses / limits, origins",
+        "natural_value_first_M002_units": [
+          724925,
+          663204,
+          959781,
+          845826
+        ],
+        "first_refused_ordinals": [
+          16,
+          17,
+          12,
+          15
+        ]
+      },
+      "failure": "W03 all stop at job 2. W04 value runs still interrupt: global, global, job then global on finalization, global. Former natural stop assertions need migration at the owning units.",
+      "evidence": {
+        "w04-direct.xml": "474a0b380c2d20c7166f1e4228e46a854af55a09487ae57aa25fa4c74f71a0b7",
+        "w04-baseline.log": "4866db8deb84a3e78bb7436676d530576e4d2e43283774eed424a5c839566884",
+        "w04-optimized.log": "8d08b2f57ffaac3727961c1eb5b568e1f88b26b3442de8857cdcf15f91a9d8a8",
+        "w04-first.log": "44357cdd503f87e56a7d8e0795f2a260cd61620cd2510401d36c82fd310ebe58"
+      },
+      "next": "Check late counterevidence; bind value, bytes, public and file to their exact natural prefixes; retain forced refusals. No W05 or H7 delivery claim."
     }
   ]
 }
