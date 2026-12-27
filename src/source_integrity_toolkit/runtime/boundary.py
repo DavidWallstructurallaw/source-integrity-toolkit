@@ -352,8 +352,15 @@ def _plan_analysis(prepared, budget):
             # state of every source at the Inquiry cutoff. M014's actual stage
             # helpers must inherit the same basis as their M010 counterparts.
             budget.charge(11)
+            # A Claim-origin graph request supplies independently checked
+            # paths for immediate contribution traces. Their time scopes
+            # must agree; unrelated graph requests keep their own instant.
+            origin_path = False
+            if key[0] == 'graph_witness':
+                budget.charge(3)
+                origin_path = parameters[1] == 'claim_origin'
             if family in ('SIT-M002', 'SIT-M004', 'SIT-M005', 'SIT-M006', 'SIT-M007',
-                          'SIT-M008', 'SIT-M009', 'SIT-M010') or key[0] == 'tail_stage':
+                          'SIT-M008', 'SIT-M009', 'SIT-M010') or key[0] == 'tail_stage' or origin_path:
                 if context.requested_time is not None:
                     budget.charge(20 + len(context.claim_refs) + len(context.subject_refs)
                                   + len(context.relation_types) + len(context.operation_anchor))
