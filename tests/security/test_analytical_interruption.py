@@ -377,11 +377,11 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
     monkeypatch.setattr(boundary, '_execute_job', observe)
     monkeypatch.setattr(resources._AnalysisBudget, 'charge', observe_charge)
     out = boundary._analyze_value(value)
-    assert len(budgets) == 1 and budgets[0].used == 9_999_999
-    # PC03 now retains its complete absence search. In task 18 the
-    # next indivisible charge is three; the last unit stays unspent.
-    assert denied == [(budgets[0], 9_999_999, 1, 3, budgets[0]._cause)]
-    assert budgets[0].remaining == 1
+    # With per-operation snapshot cutoffs the 18th job reaches the
+    # exact global boundary. The first unpaid unit cannot be debited.
+    assert len(budgets) == 1 and budgets[0].used == 10_000_000
+    assert denied == [(budgets[0], 10_000_000, 0, 1, budgets[0]._cause)]
+    assert budgets[0].remaining == 0
     assert resources._JOB_WORK_LIMIT == 1_000_000 and resources._WORK_LIMIT == 10_000_000
     safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
     assert out.qualifications == ('WU9-L11',)
