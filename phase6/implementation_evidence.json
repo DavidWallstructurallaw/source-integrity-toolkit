@@ -768,6 +768,15 @@
       "check": "40 focused controls passed: real large CLI with raw digest, atomic file/API byte identity, C3 exact transition, positive and negative activation history. Non-Linux now requires the explicit execution_failed / not_published branch without a skip.",
       "scope": "All 48 source modules byte matched the running probes. 275/275/284/284 jobs have identical order, keys, operations, row counts and execution/result states to the second diagnostic. Recompute work including the new per-commit controls.",
       "open": "Full verification and four opt-in file deliveries still pending. Retain original eligibility, time scope and all publication protections."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T05:38:49+00:00",
+      "commit": "211bf71e80281c7423306a841ac8c7a9b297a89d",
+      "tree": "c1c0d24dad7a5efbacb5379c4ba39157c2efd4ab",
+      "check": "After 211bf71: 21/21 interruption controls passed in the targeted run. The same assertion failed on 898a1e4 hosted run 52061341447 (artifacts 17956563960, 17957311881, 17957596402) and local full 011 on 211bf71. Preserve failed runs; the old test assumed every unit was consumed.",
+      "repair": "Replayed the ordinary value path. The full P13 absence search moved the last paid operation. Exactly 9,999,999 used; request 3 with 1 left stopped globally before debit, pending job 18 uncommitted. Bind the first exception, unchanged 1M/10M caps, all 17 completed jobs, HHI 26/36 and no recovered report. Product unchanged.",
+      "open": "Original H7 value and UTF-8 controls and new full regressions to reconcile. W05 large-file work in progress."
     }
   ]
 }

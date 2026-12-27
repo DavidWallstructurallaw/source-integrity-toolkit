@@ -352,6 +352,15 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
     factory = boundary._new_analysis_budget
     execute = boundary._execute_job
     started, completed = [], []
+    charge = resources._AnalysisBudget.charge
+    denied = []
+
+    def observe_charge(owner, units):
+        try:
+            charge(owner, units)
+        except resources._AnalysisAborted as exc:
+            denied.append((owner, owner.used, owner.remaining, units, exc))
+            raise
 
     def observe(prepared, spec, ledger, port):
         started.append(spec.family)
@@ -366,8 +375,13 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
 
     monkeypatch.setattr(boundary, '_new_analysis_budget', tracked)
     monkeypatch.setattr(boundary, '_execute_job', observe)
+    monkeypatch.setattr(resources._AnalysisBudget, 'charge', observe_charge)
     out = boundary._analyze_value(value)
-    assert len(budgets) == 1 and budgets[0].used == 10_000_000
+    assert len(budgets) == 1 and budgets[0].used == 9_999_999
+    # PC03 now retains its complete absence search. In task 18 the
+    # next indivisible charge is three; the last unit stays unspent.
+    assert denied == [(budgets[0], 9_999_999, 1, 3, budgets[0]._cause)]
+    assert budgets[0].remaining == 1
     assert resources._JOB_WORK_LIMIT == 1_000_000 and resources._WORK_LIMIT == 10_000_000
     safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
     assert out.qualifications == ('WU9-L11',)
