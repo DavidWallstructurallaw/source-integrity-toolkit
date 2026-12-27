@@ -113,3 +113,88 @@ def test_reasons_safe_text_and_native_failed_event():
         links = {r["id"]: r["reason_refs"] for r in doc["results"]}
         assert all(rid in links[target] for rid, row in reasons.items()
                    for target in row["affected_result_refs"])
+
+
+def _p6_w08_file_pair(raw, entry, digest):
+    """A distinct protected root per operation. Never retry a failed invocation."""
+    import os
+    import subprocess
+    import sys
+
+    from source_integrity_toolkit import AuditReportSummary, AuditUsageError
+
+    assert entry in ("api", "cli") and type(digest) is bool
+    options = {"large_audit": True}
+    flags = ["--large-audit"]
+    if digest:
+        options["raw_file_digest"] = True
+        flags.append("--raw-file-digest")
+
+    def invoke(source, dest, extra=()):
+        return subprocess.run(
+            [sys.executable, "-B", "-S", "-m", "source_integrity_toolkit.cli", "audit",
+             str(source), "--output", str(dest), *flags, *extra],
+            env={**os.environ, "PYTHONPATH": str(files.ROOT / "src")}, capture_output=True,
+            cwd=files.ROOT, timeout=2800)
+
+    if sys.platform == "win32":
+        source, dest = r"C:\synthetic\source", r"C:\synthetic\new"
+        if entry == "api":
+            with pytest.raises(AuditAbort) as error:
+                audit_file(source, dest, options=options)
+            exc = error.value
+            assert (exc.reason_code, exc.processing_state, exc.publication_state) == (
+                "execution_failed", "not_completed", "not_published")
+            with pytest.raises(AuditUsageError):
+                audit_file(source, dest, options={**options, "large_audit": 1})
+        else:
+            proc = invoke(source, dest)
+            assert (proc.returncode, proc.stdout, proc.stderr) == (4, b"", b"Audit failed.\n")
+            bad = invoke(source, dest, ("--invalid",))
+            assert (bad.returncode, bad.stdout, bad.stderr) == (64, b"", b"Invalid audit invocation.\n")
+        return None
+
+    assert sys.platform == "linux"
+    with files.profiles._private_root({}) as held:
+        assert held is not None, "a local protected volume is mandatory"
+        with files._paths(held[0], raw) as (source, api, cli):
+            dest = api if entry == "api" else cli
+            assert not dest.exists() and source.read_bytes() == raw
+            if entry == "api":
+                summary = audit_file(str(source), str(dest), options=options)
+                assert type(summary) is AuditReportSummary
+                assert (summary.exit_code, summary.publication_state) == (0, "published")
+            else:
+                proc = invoke(source, dest)
+                assert (proc.returncode, proc.stdout, proc.stderr) == (0, b"Audit completed.\n", b"")
+            paths = (dest / "report.json", dest / "report.md")
+            assert set(held[0].iterdir()) == {source, dest}
+            assert not dest.is_symlink() and set(dest.iterdir()) == set(paths)
+            assert all(p.is_file() and not p.is_symlink() for p in paths)
+            pair = tuple(p.read_bytes() for p in paths)
+            if entry == "api":
+                assert pair == (summary.document.to_json_bytes(), summary.document.to_markdown_bytes())
+            return pair
+
+
+def test_p6_w08_digest_is_over_source_octets_and_cli_matches_api(monkeypatch):
+    import sys
+
+    monkeypatch.syspath_prepend(str(files.ROOT / "tests/integration"))
+    import test_file_equivalence as equivalence
+    raw = json.dumps(files.public._minimal_value(), separators=(",", ":")).encode() + b"  \r\n"
+    fingerprints = set()
+    for digest in (False, True):
+        api, cli = (_p6_w08_file_pair(raw, entry, digest) for entry in ("api", "cli"))
+        if sys.platform == "win32":
+            assert api is cli is None
+            continue
+        assert api == cli
+        doc = files.parity._decode(api[0])
+        files.parity._strict_equal(files.parity._parse_markdown(api[1], doc), doc)
+        fingerprints.add(equivalence._p6_w08_projection(doc, raw, "api", digest))
+        if digest:
+            with pytest.raises(AssertionError):
+                equivalence._p6_w08_projection(doc, raw.rstrip(), "cli", True)
+    if sys.platform == "linux":
+        assert len(fingerprints) == 1

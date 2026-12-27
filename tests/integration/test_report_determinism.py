@@ -67,3 +67,17 @@ def test_public_replay_ignores_entity_order_but_preserves_native_order():
     for report, expected in ((first, original), (second, changed)):
         assert (report.to_json_bytes(), report.to_markdown_bytes()) == expected
         assert public._assert_complete_formats(report)['run']['processing_state'] == 'completed'
+
+
+def _p6_w08_dossier(raw, variant):
+    """Only entity sets may move. Keep every nested ordered array intact."""
+    import json
+
+    assert variant in ("original", "repeat", "permuted")
+    source = json.loads(raw)
+    if variant == "permuted":
+        for name in ("records", "assertions", "evidence_references"):
+            assert len(source[name]) > 1
+            source[name].reverse()
+        assert source != json.loads(raw)
+    return source
