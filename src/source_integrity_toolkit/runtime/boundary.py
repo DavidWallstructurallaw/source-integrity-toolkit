@@ -604,8 +604,10 @@ def _plan_analysis(prepared, budget):
                             at = _field(_field(event.node.fields, 'data', budget), 'occurred_at', budget)
                             _charge_frozen(at, budget)
                             budget.charge(25 + len(claims) + len(anchor))
+                            basis = ('time_specific' if _field(at, 'state', budget) == 'known'
+                                     else 'snapshot_structural')
                             context = _QualificationContext(inquiry.identifier, claims, context.subject_refs,
-                                None, 'time_specific', _Node('TimeValue', at), context.coverage_kind,
+                                None, basis, _Node('TimeValue', at), context.coverage_kind,
                                 context.relation_types, context.graph_view, anchor)
                         add('SIT-M011', key if not index else key + (ref,), context)
         for case, unused in cases:
