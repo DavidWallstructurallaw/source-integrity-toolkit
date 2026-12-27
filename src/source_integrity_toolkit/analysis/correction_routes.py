@@ -247,7 +247,7 @@ def _correction_routes_facts(prepared, context, ledger, port):
     _require(context.graph_view == 'correction_routing'
         and context.coverage_kind == 'correction_routes'
         and context.relation_types == ('propagates_to',)
-        and len(context.subject_refs) == 2 and len(context.operation_anchor) in (1, 2))
+        and len(context.subject_refs) == 2 and len(context.operation_anchor) >= 1)
     action = context.operation_anchor[0]
     _require(type(action) is str and action in _ACTIONS)
     channel, target = (_analysis_lookup(prepared, identifier, port) for identifier in context.subject_refs)
@@ -268,13 +268,25 @@ def _correction_routes_facts(prepared, context, ledger, port):
         order = _compare_times(context.requested_time, cutoff, port).comparison
         event_time = ('met' if order in ('before', 'equal') else
                       'unmet' if order == 'after' else 'unknown')
+    elif len(context.operation_anchor) > 2:
+        # One structural question may cite multiple undated occurrences.
+        # No single timestamp or gap explanation can stand for them all.
+        _require(context.temporal_basis == 'snapshot_structural' and context.requested_time is None)
+        event_time = 'unknown'
     graph = _project(prepared, context, port)
     start, end = _o._node(graph, channel, port), _o._node(graph, target, port)
     declared, possible, problems = [], [], []
     local = _p._context(context, port, subjects=(), predicates=('propagates_to',),
                         coverage_kind='correction_routes', view='correction_routing')
     if event_time != 'met':
-        _problem(problems, 'time_applicability_unknown', event, port)
+        port.charge(len(context.operation_anchor) + 1)
+        for ref in context.operation_anchor[1:]:
+            source = _analysis_lookup(prepared, ref, port)
+            if len(context.operation_anchor) > 2:
+                data = _field(source.node.fields, 'data', port)
+                _require(source.kind == 'correction_event' and
+                    _field(_field(data, 'occurred_at', port), 'state', port) != 'known')
+            _problem(problems, 'time_applicability_unknown', source, port)
     for edge in graph.observations:
         source = edge.source_entity
         data = _field(source.node.fields, 'data', port)
@@ -588,8 +600,8 @@ def _correction_routes_results(facts, port):
     _require(type(facts) is _CorrectionFacts and facts.job_port is port)
     scope = _scope(facts, port)
     addresses = []
-    if len(facts.context.operation_anchor) == 2:
-        event = _analysis_lookup(facts.prepared, facts.context.operation_anchor[1], port)
+    for index in range(1, len(facts.context.operation_anchor)):
+        event = _analysis_lookup(facts.prepared, facts.context.operation_anchor[index], port)
         port.charge(1)
         addresses.append(_analysis_address(event, port, 'data.occurred_at'))
     for entity in facts.disclosures:
