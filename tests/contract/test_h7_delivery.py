@@ -1,4 +1,4 @@
-"""H7 contract controls. W02 checks logical expectations, not a completed delivery.
+"""H7 contract controls. W02 checks inputs; W07 checks the two complete encodings.
 
 Use only the original bytes and elementary case-specific calculations. No
 production planner, report, ledger, coverage index or previous run is an oracle.
@@ -241,3 +241,210 @@ def test_logical_control_rejects_one_change(case, path, replacement):
     target[path[-1]] = replacement
     with pytest.raises(AssertionError):
         _check(case, source, oracle)
+
+
+_PREFIX = dict(scopes="SCP", populations="POP", basis_index="BAS", capabilities="CAP",
+               checks="CHK", results="RES", findings="FND", reasons="RSN")
+
+
+def _references(doc, source):
+    """Walk all retained roots, including selected native records and compound members."""
+    native = {name: {item["id"]: item for item in source[name]} for name in
+              ("inquiries", "records", "assertions", "evidence_references")}
+    ids = set().union(*native.values())
+    targets = {}
+    for group, tag in _PREFIX.items():
+        keys = [row["id"] for row in doc[group]]
+        assert keys == [f"SIT-{tag}-{i:06}" for i in range(1, len(keys) + 1)]
+        targets.update(dict.fromkeys(keys, tag))
+
+    def visit(value, name=""):
+        if type(value) is list:
+            for child in value:
+                visit(child, name)
+        elif type(value) is dict:
+            if "identifier" in value:
+                assert set(value) == {"collection", "identifier", "selector"}
+                assert value["identifier"] in native[value["collection"]]
+                assert value["selector"] is None or (
+                    type(value["selector"]) is str and value["selector"])
+                return
+            for key, child in value.items():
+                visit(child, key)
+        elif type(value) is str:
+            if value.startswith("SIT-") and value[4:7] in _PREFIX.values():
+                tag = targets[value]
+                if name != "id":
+                    assert tag == ("RES" if name.endswith("result_refs") or name == "source"
+                                   else links[name])
+            elif name.endswith(("_ref", "_refs", "_ref_ids")) and not value.startswith("SIT-"):
+                assert value in ids
+        else:
+            assert value is None or type(value) in (int, bool)
+
+    links = dict(scope_ref="SCP", scope_refs="SCP", population_ref="POP", population_refs="POP",
+                 witness_refs="FND", basis_refs="BAS", check_refs="CHK", reason_refs="RSN")
+    visit(doc)
+
+
+def _ordered(doc, compact):
+    def ref(item):
+        if "case_ref" in item:
+            return ("pair", ref(item["case_ref"]), ref(item["before_ref"]))
+        return item["collection"], item["identifier"], item["selector"] or ""
+
+    def refs(items):
+        return tuple(sorted(map(ref, items)))
+
+    def ordered(name, key, *, tied=False):
+        # For these fixtures IDs already rank the target anchors. Break ties on
+        # the remaining canonical body; don't allow the row's own ID to order it.
+        keys = [key(x) for x in doc[name]]
+        if tied:
+            keys = [(k, compact({f: v for f, v in row.items() if f != "id"}))
+                    for k, row in zip(keys, doc[name])]
+        assert keys == sorted(keys), name
+        # Operation anchors may distinguish visually identical scopes.
+        if name != "scopes":
+            assert len(keys) == len(set(keys)), name
+
+    ordered("scopes", lambda x: (ref(x["inquiry_ref"]), refs(x["claim_refs"]), refs(x["target_refs"]),
+                                 x["dependency_dimension"] or "", x["graph_view"] or "", x["temporal_basis"]))
+    ordered("populations", lambda x: (x["scope_ref"], x["unit"], x["selection_rule"],
+                                      refs(x["member_refs"])), tied=True)
+    ordered("basis_index", lambda x: ref(x["source"]))
+    ordered("results", lambda x: (x["diagnostic_id"], x["field_key"], x["scope_ref"]))
+    ordered("reasons", lambda x: (x["code"], x["scope_ref"], refs(x["input_refs"]),
+                                  x["detail"], x["classification"]), tied=True)
+    ordered("findings", lambda x: (x["condition_code"], x["observation_kind"], x["scope_ref"],
+                                   refs(x["witness"]["input_refs"])), tied=True)
+    claims = [(c, x["id"]) for x in doc["results"] for c in x["check_refs"]]
+    owners = dict(claims)
+    assert len(owners) == len(claims) == len(doc["checks"])
+    ordered("checks", lambda x: (x["check_id"], owners[x["id"]]))
+
+
+def _closure(doc, source):
+    import test_public_report_obligations as obligations
+    import test_report_assembly as assembly
+
+    _references(doc, source)
+    obligations._check_links(doc, source)
+    assembly._assert_partitions(doc)
+    families = [f"SIT-M{i:03}" for i in range(1, 16)]
+    assert doc["run"]["completed_diagnostic_ids"] == doc["run"]["requested_diagnostic_ids"] == families
+    assert [c["diagnostic_id"] for c in doc["capabilities"]] == families
+    rows = {r["id"]: r for r in doc["results"]}
+    reasons = defaultdict(list)
+    for r in rows.values():
+        assert r["diagnostic_id"] in families
+        for reason in r["reason_refs"]:
+            reasons[reason].append(r["id"])
+    for reason in doc["reasons"]:
+        assert reason["affected_result_refs"] == reasons[reason["id"]]
+    for c in doc["capabilities"]:
+        selected = [r for r in rows.values() if r["diagnostic_id"] == c["diagnostic_id"]]
+        assert c["result_refs"] == [r["id"] for r in selected]
+        assert c["scope_refs"] == sorted({r["scope_ref"] for r in selected})
+        for k in ("check_refs", "reason_refs"):
+            assert c[k] == sorted({ref for r in selected for ref in r[k]})
+    assert [domain["level_index"] for domain in doc["observability_domains"]] == list(range(5))
+    for domain in doc["observability_domains"]:
+        for state in ("available", "unavailable", "not_evaluated"):
+            refs = domain[state + "_result_refs"]
+            assert refs == sorted(set(refs))
+            assert all(rows[ref]["result_state"] == state for ref in refs)
+
+
+def _selected(doc, source, oracle):
+    scopes = {r["id"]: r for r in doc["scopes"]}
+    reasons = {r["id"]: r["code"] for r in doc["reasons"]}
+    selected = {}
+    for key, expected in oracle["selected_field_expectations"].items():
+        family, field = key.split(".")
+        row, = (r for r in doc["results"] if r["diagnostic_id"] == family and r["field_key"] == field
+                and scopes[r["scope_ref"]]["dependency_dimension"] in ("acquisition", None))
+        assert all(row[k] == expected[k] for k in ("execution_state", "result_state"))
+        assert set(expected["required_reason_codes"]) <= {reasons[ref] for ref in row["reason_refs"]}
+        value = row["value"]
+        if field == "origin_boundary_disclosures":
+            native = {x["id"]: x for x in source["assertions"]}
+            for x in value["records"]:
+                _same(x["fields"]["native_record"], native[x["source"]["identifier"]])
+            value = [x["source"]["identifier"] for x in value["records"]]
+        if field == "inherited_only_completion_interval" and value:
+            value = {k: value[k] for k in ("interval_kind", "lower", "upper")}
+        _same(value, expected["value"])
+        selected[key] = row
+
+    hhi = selected["SIT-M005.single_origin_contribution_hhi"]
+    ref, = hhi["population_refs"]
+    population, = (p for p in doc["populations"] if p["id"] == ref)
+    seeds = oracle["populations"]["source_contributions"]
+    assert [m["identifier"] for m in population["member_refs"]] == seeds
+    counts, = (r for r in doc["results"] if r["field_key"] == "origin_incidence_counts"
+               and r["scope_ref"] == hhi["scope_ref"])
+    value = counts["value"]
+    assert counts["population_refs"] == [ref] and value["population_ref"] == ref
+    _same(value["total"], len(seeds))
+    _same([(b["origin_ref"]["identifier"], b["count"], [m["identifier"] for m in b["member_refs"]])
+           for b in value["origin_counts"]],
+          [(b["origin_ref"], b["count"], b["member_refs"]) for b in oracle["origin_incidences"]])
+    return {key: row["id"] for key, row in selected.items()}
+
+
+def _formats(raw, markdown, source):
+    import test_public_report_obligations as obligations
+    import test_report_parity as parity
+
+    public = obligations._module("tests/integration/test_public_audit.py")
+    doc = parity._decode(raw)
+    assert len(doc) == len(parity.ROOT_ORDER) == 16 and set(doc) == set(parity.ROOT_ORDER)
+    assert raw == public._compact(doc)
+    parity._strict_equal(parity._parse_markdown(markdown, doc), doc)
+    _closure(doc, source)
+    _ordered(doc, public._compact)
+    return doc
+
+
+def _w07_pair(case, raw, markdown):
+    """Offline check on both public encodings against independently pinned inputs."""
+    source, oracle = _originals(case)
+    _check(case, source, oracle)
+    doc = _formats(raw, markdown, source)
+    identity = doc["input_identity"]
+    assert identity["source_mode"] == "in_process" and identity["raw_file_digest"] is None
+    assert identity["qualifications"] == [
+        "In-process input has no raw file digest; no canonical object fingerprint is invented."]
+    for k in ("bundle_id", "snapshot_id"):
+        assert identity[k] == source[k]
+    selected = _selected(doc, source, oracle)
+    assert len(selected) == CASES[case]
+    if case == "H7-01":
+        assert b"Decimal display: 26/36 = 0.722222\n" in markdown
+    return {"roots": len(doc), "counts": {k: len(doc[k]) for k in _PREFIX}, "selected": selected}
+
+
+def test_delivery_pair_against_independent_reference():
+    import test_report_assembly as assembly
+    import test_report_parity as parity
+    from source_integrity_toolkit import audit_bundle
+
+    source = assembly._reference_dossier()
+    report = audit_bundle(source, options={"large_audit": True})
+    raw, markdown = report.to_json_bytes(), report.to_markdown_bytes()
+    assert raw == parity._reference_json() and markdown == parity._reference_markdown()
+    doc = _formats(raw, markdown, source)
+
+    # Break a valid reverse edge, transpose a pair with legitimate IDs, and
+    # damage only a Markdown fence without changing either output's size.
+    doc["reasons"][0]["affected_result_refs"].clear()
+    with pytest.raises(AssertionError):
+        _closure(doc, source)
+    doc = parity._decode(raw)
+    a, b = doc["results"][:2]
+    a["field_key"], b["field_key"] = b["field_key"], a["field_key"]
+    with pytest.raises(AssertionError):
+        _ordered(doc, lambda x: json.dumps(x, sort_keys=True))
+    with pytest.raises(AssertionError):
+        _formats(raw, markdown.replace(b"```json", b"``~json", 1), source)

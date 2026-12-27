@@ -4,6 +4,7 @@
 
 Use --preparation for an admission-only comparison including plan construction.
 Use --loop CASE {value,utf8} for a complete internal schedule on the offline ledger.
+Use --memory CASE for full opt-in public object delivery and independent verification.
 Use --large-audit CASE to observe one complete protected Linux file invocation.
 Use --scope-review CASE for the isolated temporal comparison, never for acceptance.
 
@@ -114,7 +115,7 @@ class _Meter:
                 raise
         return observe
 
-    def install(self, stack, detailed=True):
+    def install(self, stack, detailed=True, *, staged=False):
         make = boundary._new_analysis_budget
         finish = resources._AnalysisBudget.finish_job
 
@@ -128,11 +129,13 @@ class _Meter:
             return self.owner
 
         stack.enter_context(patch.object(boundary, "_new_analysis_budget", create))
-        if detailed:
+        if detailed or staged:
             stack.enter_context(patch.object(resources._AnalysisBudget, "finish_job", record_finish))
+        if detailed:
             for name in ("charge", "_finalization_charge"):
                 cls = resources._AnalysisBudget
                 stack.enter_context(patch.object(cls, name, self.charge(getattr(cls, name))))
+        if detailed or staged:
             for module, stages in STAGES.items():
                 for name, stage in stages.items():
                     stack.enter_context(patch.object(module, name, self.wrap(getattr(module, name), stage)))
@@ -977,6 +980,57 @@ def test_cutoff_limits_native_eligibility_without_erasing_records_or_authority_t
     assert seen == {"role_pair": 1, "externality": 2, "cohort": 2, "tail_stage": 2}
 
 
+def _w07_memory(source):
+    """One opt-in call; observe stage boundaries without wrapping per-unit charges."""
+    from source_integrity_toolkit.contracts import report as contract
+
+    meter = _Meter()
+    with ExitStack() as stack:
+        meter.install(stack, detailed=False, staged=True)
+        for module, names in (
+            (contract, {"_freeze_report_document": "freeze", "_validate_report_references": "references"}),
+            (assemble, {"_assemble_witnesses": "witnesses", "_reserve_report_witnesses": "reserve"}),
+            (assemble._Assembly, {"identities_for_rows": "identities"}),
+        ):
+            for name, stage in names.items():
+                stack.enter_context(patch.object(module, name, meter.wrap(getattr(module, name), stage)))
+        start = time.monotonic_ns()
+        report = audit_bundle(source, options={"large_audit": True})
+        wall = time.monotonic_ns() - start
+    receipt = meter.receipt()
+    owner = meter.owner
+    assert owner._large and not owner._emergency_taken and owner._cause is None
+    assert receipt["accepted"] and receipt["first_cause"] is None
+    assert report.run["processing_state"] == "completed"
+    assert 0 < receipt["elapsed_ns"] <= wall <= 2700 * 10**9
+    assert owner.remaining + owner.used == 2_400_000_000
+    assert all(receipt["exclusive"][stage] > 0 for stage in (
+        "assembly", "identities", "freeze", "references", "json", "markdown", "verify_json", "verify_markdown"))
+    assert [j["ordinal"] for j in receipt["jobs"]] == list(range(1, receipt["plan"]["jobs"] + 1))
+    assert all(j["finished"] and j["committed"] for j in receipt["jobs"])
+    end = owner.used, owner._last
+    raw, md = report.to_json_bytes(), report.to_markdown_bytes()
+    assert receipt["bytes"] == {"json": len(raw), "markdown": len(md)}
+    assert raw is report.to_json_bytes() and md is report.to_markdown_bytes()
+    assert end == (owner.used, owner._last)
+    assert raw == public._compact({k: public._plain(getattr(report, k)) for k in public.ROOT_MEMBERS})
+    return raw, md, dict(receipt, wall_ns=wall, json_sha256=_digest(raw), markdown_sha256=_digest(md))
+
+
+def _w07_delivery(case):
+    with patch.object(sys, "path", [str(ROOT / "tests/contract"), *sys.path]):
+        import test_h7_delivery as delivery
+
+        original = _source(case)
+        source = json.loads(original)
+        raw, md, receipt = _w07_memory(source)
+        assert public._compact(source) == public._compact(json.loads(original))
+        _w06_plan(case, receipt["plan"])
+        pair = delivery._w07_pair(case, raw, md)
+        assert pair["counts"]["results"] == receipt["plan"]["slots"]
+        return dict(receipt, checked=pair)
+
+
 def _run():
     assert sys.platform == "linux" and __debug__
     yield "calibration", _calibrate()
@@ -995,6 +1049,9 @@ def _run():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertion checks are required")
+    if len(sys.argv) == 3 and sys.argv[1] == "--memory" and sys.argv[2] in CASES:
+        print(json.dumps(_w07_delivery(sys.argv[2])), flush=True)
+        raise SystemExit(0)
     if (len(sys.argv) == 4 and sys.argv[1] == "--loop" and sys.argv[2] in CASES
             and sys.argv[3] in ("value", "utf8")):
         print(json.dumps(_w06_loop(*sys.argv[2:])), flush=True)
