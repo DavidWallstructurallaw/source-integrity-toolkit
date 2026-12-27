@@ -748,7 +748,11 @@ def test_cutoff_limits_native_eligibility_without_erasing_records_or_authority_t
     for spec in plan.jobs:
         kind, *args = spec.operation_key
         assert dict(spec.context.requested_time.fields.items) == cutoff
-        if kind in ("route", "case", "graph_witness", "canonical_assurance", "assessment"):
+        if kind == "graph_witness":
+            expected = "snapshot_structural" if spec.parameters[1] == "claim_origin" else "time_specific"
+            assert spec.context.temporal_basis == expected
+            seen[expected] += 1
+        if kind in ("route", "case", "canonical_assurance", "assessment"):
             assert spec.context.temporal_basis == "time_specific"
             seen["strict"] += 1
         if not (kind in ("cohort", "tail_stage") and args[0] in ("H7-COV-SEL", "H7-COV-USE")
@@ -778,6 +782,7 @@ def test_cutoff_limits_native_eligibility_without_erasing_records_or_authority_t
         else:
             assert rows["stage_occurrence_fraction"].value is None
     assert seen.pop("strict") > 0
+    assert seen.pop("snapshot_structural") == 7 and seen.pop("time_specific") == 18
     assert seen == {"role_pair": 1, "externality": 2, "cohort": 2, "tail_stage": 2}
 
 
