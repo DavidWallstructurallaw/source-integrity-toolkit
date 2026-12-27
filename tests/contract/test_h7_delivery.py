@@ -448,3 +448,405 @@ def test_delivery_pair_against_independent_reference():
         _ordered(doc, lambda x: json.dumps(x, sort_keys=True))
     with pytest.raises(AssertionError):
         _formats(raw, markdown.replace(b"```json", b"``~json", 1), source)
+
+
+def _one(rows):
+    row, = rows
+    return row
+
+
+def _ids(refs):
+    return [x["identifier"] for x in refs]
+
+
+def _stage(stage, part, pop, point, interval, reasons):
+    def status(row, key):
+        expected = stage[key]
+        for name in ("execution_state", "result_state"):
+            assert row[name] == expected[name]
+        assert set(expected["required_reason_codes"]) <= {reasons[r]["code"] for r in row["reason_refs"]}
+        if key == "stage_occurrence_fraction" or expected["value"] is None:
+            _same(row["value"], expected["value"])
+        else:
+            for name, value in expected["value"].items():
+                _same(row["value"][name], value)
+
+    cohort = stage["cohort_refs"]
+    assert _ids(pop["member_refs"]) == cohort
+    assert pop["membership_state"] == "enumerated_for_scope" and pop["unit"] == "pipeline_member"
+    assert part["result_state"] == "available"
+    assert part["population_refs"] == [pop["id"]] == point["population_refs"] == interval["population_refs"]
+    value = part["value"]
+    assert value["population_ref"] == pop["id"] and value["total"] == len(cohort) == 6
+    groups = [stage[key + "_refs"] for key in ("positive", "negative", "unknown")]
+    _same([(x["label"], x["count"], _ids(x["member_refs"])) for x in value["categories"]],
+          [(k, len(m), m) for k, m in zip("YFU", groups, strict=True)])
+    assert Counter(x for group in groups for x in group) == Counter(cohort)
+    status(point, "stage_occurrence_fraction")
+    status(interval, "stage_occurrence_completion_interval")
+    yes, _, unknown = map(len, groups)
+    if unknown:
+        assert point["value"] is None and interval["value"]["partition"] == value
+        _same(interval["value"]["lower"], _fraction(yes, len(cohort)))
+        _same(interval["value"]["upper"], _fraction(yes + unknown, len(cohort)))
+    else:
+        _same(point["value"], _fraction(yes, len(cohort)))
+        assert interval["value"] is None
+
+
+def _observations(doc, src, oracle):
+    case = oracle['case_id']
+    scopes = {x['id']: x for x in doc['scopes']}
+    populations = {x['id']: x for x in doc['populations']}
+    reasons = {x['id']: x for x in doc['reasons']}
+    checks = {x['id']: x for x in doc['checks']}
+
+    def rows(field):
+        return [r for r in doc['results'] if r['field_key'] == field]
+
+    def byid(field, key):
+        return _one([r for r in rows(field) if r['scope_ref'] == key])
+
+    def bytarget(field, target):
+        return _one([r for r in rows(field) if _ids(scopes[r['scope_ref']]['target_refs']) == [target]])
+
+    def codes(r):
+        return {reasons[k]['code'] for k in r['reason_refs']}
+
+    def fields(r, key):
+        assert r['result_state'] == 'available'
+        return _one([rec['fields'] for rec in r['value']['records'] if rec['source']['identifier'] == key])
+
+    def snapshot(t):
+        assert t['temporal_basis'] == 'snapshot_structural'
+        assert t['requested_time'] == src['inquiries'][0]['as_of']
+    for r in doc['results']:
+        if r['diagnostic_id'] in ('SIT-M002', 'SIT-M004', 'SIT-M005', 'SIT-M006', 'SIT-M007', 'SIT-M008', 'SIT-M009', 'SIT-M010'):
+            snapshot(scopes[r['scope_ref']])
+        if r['diagnostic_id'] in ('SIT-M003', 'SIT-M011', 'SIT-M012', 'SIT-M013', 'SIT-M015'):
+            assert scopes[r['scope_ref']]['temporal_basis'] == 'time_specific'
+    ev = oracle['evaluator_pair']
+    pairs = []
+    for item in rows('evaluator_overlap_disclosures'):
+        scope = scopes[item['scope_ref']]
+        if scope['dependency_dimension'] == 'model_ancestry' and scope['graph_view'] == ev['view'] and (_ids(scope['target_refs']) == [ev['evaluation_ref']]):
+            pair = fields(item, ev['evaluation_ref'])
+            if pair['roles'] == [ev['left_role'], ev['right_role']]:
+                pairs.append((item, pair))
+    item, pair = _one(pairs)
+    assert pair['roles_complete'] and _ids(pair['common_ancestor_refs']) == ev['shared_ancestor_refs']
+    assert pair['matching_family_labels'] == ev['matching_family_labels'] and _ids(pair['shared_object_refs']) == []
+    ancestor = byid('shared_recorded_ancestor_count', item['scope_ref'])
+    labels = byid('matching_family_label_count', item['scope_ref'])
+    for t in (ancestor, labels):
+        assert t['result_state'] == 'available' and t['value'] == ev[t['field_key']]
+    assert _ids(populations[_one(ancestor['population_refs'])]['member_refs']) == ev['shared_ancestor_refs']
+    assert fields(item, 'H7-COV-MODEL')['native_record']['data']['details']['state'] == 'partial'
+    for ext in oracle['externality']:
+        k = ext['assessment_ref']
+        row = bytarget('externality_assessment_disclosures', k)
+        field = fields(row, k)
+        assert field['native_record']['data']['details']['conclusion'] == ext['conclusion'] and field['qualified_externality'] == 'available'
+        assert _one([checks[i]['state'] for i in row['check_refs'] if checks[i]['check_id'] == 'PC10']) == 'met'
+    for n, stage in enumerate(oracle['pipeline']):
+        # W05 C2: only these four lists had a spurious seventh positive.
+        # The source and logical files themselves remain manifest-pinned.
+        if case in ('H7-V02', 'H7-V03') and n in (0, 1):
+            extra = {'H7-V02': 'H7-EU', 'H7-V03': 'H7-EG'}[case]
+            assert stage['positive_refs'] == stage['cohort_refs'] + [extra]
+            stage = dict(stage, positive_refs=stage['cohort_refs'])
+        target = stage['coverage_ref']
+        part = bytarget('stage_member_partition', target)
+        pop = populations[_one(part['population_refs'])]
+        point = byid('stage_occurrence_fraction', part['scope_ref'])
+        interval = byid('stage_occurrence_completion_interval', part['scope_ref'])
+        _stage(stage, part, pop, point, interval, reasons)
+    for e in oracle['eligible_transition_expectations']:
+        stage = _one([t for t in oracle['pipeline'] if e['to_stage_key'] == t['stage_key']])
+        for key in ('fraction', 'completion_interval'):
+            r = bytarget('cohort_transition_' + key, stage['coverage_ref'])
+            assert all((r[k] == e[key][k] for k in ('execution_state', 'result_state', 'value')))
+            assert set(e[key]['required_reason_codes']) <= codes(r)
+        records = bytarget('cohort_transition_disclosures', stage['coverage_ref'])['value']['records']
+        assert {x['source']['identifier'] for x in records} == {'H7-COV-ADM', stage['coverage_ref']}
+    excl = [r for r in doc['findings'] if r['condition_code'] == 'recorded_stage_exclusion']
+    assert len(excl) == 3, len(excl)
+
+
+def _tail(doc, src, oracle):
+    case = oracle['case_id']
+    refs = {r['id']: r for t in ['records', 'assertions'] for r in src[t]}
+    scopes = {s['id']: s for s in doc['scopes']}
+    results = {r['id']: r for r in doc['results']}
+    pops = {r['id']: r for r in doc['populations']}
+
+    def rows(name):
+        return [r for r in results.values() if r['field_key'] == name]
+
+    def records(name):
+        return [t for r in rows(name) if r['value'] for t in r['value']['records']]
+
+    def natives(name):
+        seen = Counter()
+        for x in records(name):
+            key = x['source']['identifier']
+            original = refs[key]
+            native = x['fields']['native_record']
+            assert native['id'] == key and native['data'] == original['data'], (case, name, key)
+            seen[key] += 1
+        return seen
+    assert Counter((r['diagnostic_id'] for r in results.values() if r['diagnostic_id'] in ('SIT-M008', 'SIT-M009', 'SIT-M010', 'SIT-M014'))) == {'SIT-M008': 220, 'SIT-M009': 4, 'SIT-M010': 56, 'SIT-M014': (164 if case in ('H7-01', 'H7-V01') else 173) * 3}
+    assert all((r['execution_state'] == 'completed' for r in results.values()))
+    ev = oracle['evaluator_pair']
+    an = rows('shared_recorded_ancestor_count')
+    assert len(an) == len(rows('matching_family_label_count')) == 55
+    assert any(([t['identifier'] for t in pops[r['population_refs'][0]]['member_refs']] == ev['shared_ancestor_refs'] and scopes[r['scope_ref']]['dependency_dimension'] == 'model_ancestry' for r in an))
+    assert natives('pipeline_stage_disclosures') == Counter({key: 2 for cohort in oracle['pipeline'] for key in cohort['record_refs']})
+    assert set(natives('externality_assessment_disclosures')) == {x['assessment_ref'] for x in oracle['externality']}
+    ext = natives('externality_stage_links')
+    assert sum(ext.values()) == 8 and set(ext) == {r['id'] for r in src['records'] if r['kind'] == 'pipeline_record' and r['data']['subject_ref'] in {x['subject_ref'] for x in oracle['externality']}}
+    assert set(natives('anomaly_context_disclosures')) == {oracle['context']['anomaly_ref']}
+    assert set(natives('contestation_disclosures')) == set(oracle['context']['stance_assertion_refs'])
+    links = records('tail_stage_result_links')
+    assert len(links) == len(set((x['source'] for x in links))) == 26
+    assert {x['source'] for x in links} == {r['id'] for r in results.values() if r['diagnostic_id'] == 'SIT-M010' and r['result_state'] == 'available'}
+    assert Counter((results[x['source']]['field_key'] for x in links)) == dict(pipeline_stage_disclosures=8, cohort_transition_disclosures=8, stage_member_partition=4, stage_occurrence_fraction=3, cohort_transition_fraction=2, stage_occurrence_completion_interval=1)
+    for link in links:
+        r = results[link['source']]
+        assert r['diagnostic_id'] == 'SIT-M010'
+        assert link['fields'] == {'source_result_state': r['result_state'], 'source_value_kind': r['value_kind']}
+
+
+def _corrections(doc, src, oracle):
+    native = {r['id']: r for t in ('records', 'assertions', 'evidence_references') for r in src[t]}
+    c = oracle['correction']
+    ch, grant = (c['channel_ref'], c['authority_ref'])
+    request, = c['case_refs']
+    changes = {native[r]['data']['details']['before_ref']: r for r in c['linked_change_refs']}
+    sc, findings, bases, reasons, checks = ({r['id']: r for r in doc[t]} for t in ('scopes', 'findings', 'basis_index', 'reasons', 'checks'))
+
+    def rows(name):
+        return [r for r in doc['results'] if r['field_key'] == name]
+
+    def disclosures(row):
+        assert row['result_state'] == 'available'
+        items = {r['source']['identifier']: r['fields'] for r in row['value']['records']}
+        assert len(items) == len(row['value']['records'])
+        return items
+
+    def control(row):
+        return {checks[k]['check_id']: checks[k]['state'] for k in row['check_refs']}
+
+    def codes(row):
+        return {reasons[k]['code'] for k in row['reason_refs']}
+
+    def scope(row):
+        return sc[row['scope_ref']]
+    paths = {}
+    targets = set(c['authorized_target_refs'])
+    assert set(c['declared_target_refs']) == targets == set(native[request]['data']['target_refs'])
+    assert targets <= set(src['inquiries'][0]['boundary']['system_refs'])
+    for item in rows('correction_route_disclosures'):
+        s = scope(item)
+        fields = disclosures(item)
+        target = fields[ch]['target_ref']['identifier']
+        assert target not in paths and set(_ids(s['target_refs'])) == {ch, target}
+        event = changes.get(target, request)
+        assert s['requested_time'] == native[event]['data']['occurred_at']
+        assert s['temporal_basis'] == 'time_specific' and s['graph_view'] == 'correction_routing'
+        for ref in (ch, grant, target):
+            assert fields[ref]['native_record']['id'] == ref
+        declared = fields[ch]['native_record']['data']
+        auth = fields[grant]['native_record']
+        assert declared == {**{k: v for k, v in native[ch]['data'].items() if k != 'contact_locator'}, 'target_refs': sorted(targets)}
+        assert auth['scope'] == native[grant]['scope'] and auth['lifecycle_state'] == 'active'
+        assert auth['data']['details'] == dict(native[grant]['data']['details'], target_refs=sorted(targets))
+        assert fields[ch]['action_type'] == c['action_type']
+        assert fields[ch]['authorized_route_recorded'] and fields[ch]['declared_route_recorded']
+        assert fields[grant]['grant_matches_tuple'] and fields[grant]['grant_qualification_state'] == 'met'
+        links = []
+        for name in ('declared_correction_route_witnesses', 'applicable_authorized_route_witnesses'):
+            row = _one([r for r in rows(name) if r['scope_ref'] == s['id']])
+            assert row['execution_state'] == 'completed' and row['result_state'] == 'available'
+            refs = {(bases[k]['source']['identifier'], bases[k]['source']['selector']) for k in row['basis_refs']}
+            assert {(event, 'data.occurred_at'), (grant, None), (ch, None), ('H7-SUP-GRANT', None)} <= refs
+            flags = control(row)
+            assert all((flags[flag] == 'met' for flag in ('PC04', 'PC05', 'PC09', 'PC10', 'PC19', 'PC20', 'PC24')))
+            link = _one(row['value']['witness_refs'])
+            witness = findings[link]
+            assert witness['scope_ref'] == s['id'] and witness['diagnostic_refs'] == ['SIT-M011']
+            paths_found = [component for component in witness['witness']['components'] if component['kind'] == 'path']
+            route = _one(paths_found)
+            edge = _one(route['edges'])
+            assert edge['eligible'] and edge['source']['ref']['identifier'] == ch and (edge['target']['ref']['identifier'] == target)
+            assert edge['source_ref']['selector'] == 'data.target_refs'
+            links.append(link)
+        paths[target] = [event, s['requested_time']['value'], s['id'], links]
+    assert len(paths) == 4 and set(paths) == targets
+    cases = disclosures(_one(rows('correction_case_disclosures')))
+    hand = _one(c['handling_refs'])
+    assert {request, hand, *c['linked_change_refs']} <= set(cases)
+    for ref in [request, hand, *c['linked_change_refs']]:
+        record = cases[ref]['native_record']
+        data = native[ref]['data']
+        assert record['id'] == ref and record['data'] == dict(data, target_refs=sorted(data['target_refs']))
+    assert cases[hand]['native_record']['data']['details']['outcome'] == c['native_handling_outcome']
+    effects = disclosures(_one(rows('correction_target_change_disclosures')))
+    assert set(effects) == targets and (not disclosures(_one(rows('reported_capacity_disclosures'))))
+    for target in effects:
+        entry = _one(effects[target]['case_rows'])
+        assert entry['declared'] and entry['case_ref']['identifier'] == request
+        expected = [changes[target]] if target in changes else []
+        assert _ids(entry['change_event_refs']) == _ids(entry['qualified_change_event_refs']) == expected
+        if expected:
+            assert cases[expected[0]]['documentary_state'] == 'met'
+            assert entry['documentary_state'] == 'met' and entry['requested_effect_state'] == 'available'
+        else:
+            assert target == c['undocumented_target_effect']['target_ref']
+            assert entry['requested_effect_state'] == 'unavailable' and 'change_evidence_missing' in entry['reason_codes']
+    review = oracle['human_review']
+    key = review['evaluation_ref']
+    checked = {}
+    for name in ('corrective_independence_disclosures', 'human_contribution_disclosures'):
+        relevant = [r for r in rows(name) if _ids(scope(r)['target_refs']) == [key]]
+        assert Counter((scope(r)['dependency_dimension'] for r in relevant)) == Counter(src['inquiries'][0]['dependency_dimensions'])
+        for r in relevant:
+            assert r['result_state'] == 'available'
+            base_label = 'Original supplied record fields and attribution are retained. Recorded contribution is a source description, not semantic authentication, independent human judgment or institutional execution.'
+            scan_label = 'Examined assessment only; this scan does not establish applicability or qualification for the selected review scope.'
+            source_label = 'Actual owner selection/source reference slot; this record does not establish an applicable review or independent process.'
+            roles = [b['object_ref'] for b in native[key]['data']['role_bindings']]
+            primary = sorted([key, *roles, review['support_ref']])
+            expected = [(base_label, 'evidence_references' if ref == review['support_ref'] else 'records', ref, None) for ref in primary]
+            if name == 'corrective_independence_disclosures':
+                expected.append((scan_label, 'assertions', 'H7-IND12', None))
+                expected.append((source_label, 'inquiries', src['inquiries'][0]['id'], 'target_object_refs'))
+                expected.extend(((source_label, 'records', ref, None) for ref in [key, *roles]))
+            items = r['value']['records']
+            assert len(set(expected)) == len(expected) == len(items)
+            rec = {}
+            for item, (label, collection, ref, selector) in zip(items, expected, strict=True):
+                assert item['source'] == dict(collection=collection, identifier=ref, selector=selector)
+                assert item['qualifications'] == [label]
+                fields = item['fields']
+                assert fields['native_record']['id'] == ref
+                if label == base_label:
+                    assert ref not in rec
+                    rec[ref] = fields
+                else:
+                    assert set(fields) == {'native_record'}
+                    if ref in rec:
+                        assert fields['native_record'] == rec[ref]['native_record']
+            assert sorted(rec) == primary
+            assert rec[key]['documentary_state'] == rec[key]['identity_state'] == 'met'
+            assert rec[key]['contribution_status'] == 'recorded_human_contribution'
+            assert {key, review['reviewer_ref'], review['support_ref']} <= set(rec)
+            if name == 'corrective_independence_disclosures':
+                assert set(review['corrective_independence']['required_reason_codes']) <= codes(r)
+            else:
+                assert rec[key]['contribution_status'] == 'recorded_human_contribution'
+                assert rec[key]['documentary_state'] == rec[key]['identity_state'] == 'met'
+        checked[name] = len(relevant)
+    counts = {}
+    for name, label, key in [('declared_basis_inventory', 'documented_record', 'relation_refs'), ('reference_availability_inventory', 'supplied', 'reference_refs')]:
+        row = _one(rows(name))
+        category = _one([c for c in row['value']['categories'] if c['label'] == label])
+        assert category['count'] == len(category['member_refs'])
+        assert set(oracle['basis_inventory_scope'][key]) <= set(_ids(category['member_refs']))
+        assert control(row)['PC03'] == 'met' and control(row)['PC24'] == 'met'
+        counts[label] = [len(oracle['basis_inventory_scope'][key]), category['count']]
+    assert doc['run']['completed_diagnostic_ids'] == ['SIT-M%03d' % n for n in range(1, 16)]
+    return dict(paths=paths, changes=changes, missing=c['undocumented_target_effect']['target_ref'], human=checked, inventory=counts)
+
+
+def _required_facts(doc, oracle, selected):
+    envelope = oracle["future_completed_envelope"]
+    assert doc["report_kind"] == envelope["report_kind"]
+    assert doc["run"]["processing_state"] == envelope["processing_state"]
+    assert doc["input_validation"]["state"] == envelope["input_validation_state"]
+    assert doc["run"]["completed_diagnostic_ids"] == envelope["capability_family_ids"]
+    findings = defaultdict(list)
+    for row in doc["findings"]:
+        findings[row["condition_code"]].append(row)
+    for condition in oracle["required_narrow_finding_conditions"]:
+        kind = ("positive_witness" if condition.endswith("_witness") else
+                "qualification_gap" if condition == "downstream_change_undocumented"
+                else "attributed_observation")
+        assert findings[condition]
+        assert all(row["observation_kind"] == kind and row["interpretation_limit"].strip()
+                   for row in findings[condition])
+    correction = oracle["correction"]
+    missing = _one(findings["downstream_change_undocumented"])
+    assert set(_ids(missing["witness"]["input_refs"])) == {
+        *correction["case_refs"], correction["undocumented_target_effect"]["target_ref"]}
+    assert len(findings["linked_change_disclosure"]) == len(correction["linked_change_refs"])
+    assert len(findings["case_handling_disclosure"]) == len(correction["handling_refs"])
+
+    rows = {row["id"]: row for row in doc["results"]}
+    hhi = rows[selected["SIT-M005.single_origin_contribution_hhi"]]
+    counts = _one([r for r in rows.values() if r["field_key"] == "origin_incidence_counts"
+                   and r["scope_ref"] == hhi["scope_ref"]])["value"]
+    _same([(m["member_ref"]["identifier"], _ids(m["origin_refs"])) for m in counts["memberships"]],
+          [(r["seed_ref"], r["qualified_origin_refs"]) for r in oracle["origin_rows"]])
+    paths = set()
+    for finding in doc["findings"]:
+        for part in finding["witness"]["components"]:
+            if "kind" not in part:
+                assert part["member_count"] == len(part["members"]) + len(part.get("source_refs", []))
+                continue
+            if part["kind"] != "path" or not part["edges"]:
+                continue
+            chain = [part["nodes"][0]["ref"]["identifier"]]
+            for edge in part["edges"]:
+                assert edge["source"]["ref"]["identifier"] == chain[-1]
+                chain.extend((edge["source_ref"]["identifier"], edge["target"]["ref"]["identifier"]))
+            paths.add(tuple(chain))
+    for row in oracle["origin_rows"]:
+        if "finite_witness" in row:
+            assert tuple(row["finite_witness"]) in paths
+    for pair in oracle["evaluator_pair"]["paired_witnesses"]:
+        assert all(tuple(path) in paths for path in pair)
+
+    comparison = oracle["comparison"]
+    scopes = {s["id"]: s for s in doc["scopes"]}
+    for name in ("qualified_process_set_member_count", "qualified_origin_set_member_count"):
+        by_dimension = {scopes[r["scope_ref"]]["dependency_dimension"]: r
+                        for r in rows.values() if r["field_key"] == name}
+        assert set(by_dimension) == {comparison["dimension"], *comparison["unexamined_dimensions"]}
+        for dimension in comparison["unexamined_dimensions"]:
+            assert by_dimension[dimension]["result_state"] == "unavailable"
+        _same(by_dimension[comparison["dimension"]]["value"], len(comparison["subject_refs"]))
+
+    # Positive limits are part of the public meaning. A witness or an
+    # attributed observation may never silently become an absolute conclusion.
+    assert len({r["field_key"] for r in rows.values()}) == 57
+    assert doc["release_limits"] == [
+        "Offline analysis of caller-supplied records only.",
+        "Source identity, authenticity and external events are not independently authenticated.",
+        "No live monitoring or active content-level poisoning, injection or authorship detection was performed.",
+        "No universal truth, integrity, independence or safety score is produced.",
+        "No automatic intervention, source contact or changes to the audited system are performed.",
+        "Scope-specific evidence gaps and qualifications remain as recorded; missing records do not establish outside-world absence."]
+    public_claims = [r["field_key"] for r in rows.values()]
+    public_claims.extend(r["statement"] for r in doc["findings"])
+    for forbidden in oracle["prohibited_conclusions"]:
+        assert all(forbidden.casefold() not in text.casefold() for text in public_claims)
+
+
+def _w08_review(doc, source, oracle, markdown):
+    import test_report_contract as schema
+
+    selected = _selected(doc, source, oracle)
+    case = oracle["case_id"]
+    assert len(selected) == CASES[case]
+    if case == "H7-01":
+        assert b"Decimal display: 26/36 = 0.722222\n" in markdown
+    _required_facts(doc, oracle, selected)
+    _observations(doc, source, oracle)
+    _tail(doc, source, oracle)
+    events = _corrections(doc, source, oracle)
+    rule = schema.report_schema()
+    assert schema.schema_accepts(doc, rule, rule)
+    return {"roots": len(doc), "counts": {k: len(doc[k]) for k in _PREFIX},
+            "selected": selected, "changes": events["changes"], "missing": events["missing"],
+            "decimals": markdown.count(b"\nDecimal display: ")}

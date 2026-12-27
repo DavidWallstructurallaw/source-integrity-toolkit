@@ -1599,8 +1599,231 @@ class DriverEvidenceTests(unittest.TestCase):
         self.assertTrue(phase_guard.current_junit(xml, [node], 0)["identities_match"])
 
 
+# Offline H7 receipts are separate from pytest and never change the ordinary
+# workflow's scope, timeout, or passing status. No evidence file selects a task.
+H7_CASES = ("H7-01", "H7-V01", "H7-V02", "H7-V03")
+H7_MODES = ("memory", "api", "cli", "api-digest", "cli-digest")
+H7_REPLAYS = ("repeat", "permuted")
+H7_MATRIX = {(os_name, minor) for os_name in ("ubuntu-24.04", "windows-2025")
+             for minor in ("3.11", "3.13")}
+
+
+def h7_tasks():
+    return [(case, task) for case in H7_CASES for task in H7_MODES] + [
+        (H7_CASES[0], variant) for variant in H7_REPLAYS]
+
+
+def h7_binding(hosted):
+    import platform
+
+    require(__debug__ and platform.python_implementation() == "CPython" and sys.maxsize == 2**63 - 1,
+            "h7_runtime")
+    require(sys.platform in ("linux", "win32"), "h7_platform")
+    binding = current_binding(local=not hosted)
+    require(binding["activation_stage"] >= 8, "h7_stage")
+    if hosted:
+        require(binding["event"] == "pull_request" and binding["base"] == phase_guard.P6_ACCEPTED_HEAD,
+                "h7_hosted_event")
+        phase_guard.current_checkout(ROOT, binding["head"])
+    tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
+    return dict(binding, tree=tree, system=sys.platform, implementation=platform.python_implementation(),
+                minor=f"{sys.version_info.major}.{sys.version_info.minor}")
+
+
+def h7_seed(task):
+    return {"repeat": "802", "permuted": "803"}.get(task, "801")
+
+
+def h7_invoke(case, task, directory, *, hosted=False):
+    """One new Python process per cell. Nothing here can resume a partial audit."""
+    require((case, task) in h7_tasks(), "h7_invalid_cell")
+    directory = directory.resolve()
+    require(not directory.is_relative_to(ROOT), "h7_external_directory")
+    directory.mkdir(parents=True, exist_ok=False)
+    binding = h7_binding(hosted)
+    seed = h7_seed(task)
+    request = dict(binding=binding, case=case, task=task, seed=seed)
+    save(directory / "request.json", request)
+    cmd = [sys.executable, "-B", str(ROOT / "tests/integration/test_h7_costs.py"),
+           "--public-cell", case, task, str(directory)]
+    env = dict(os.environ, PYTHONHASHSEED=seed, PYTHONDONTWRITEBYTECODE="1",
+               PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+    # The CLI child uses -S and the checked-out src only.
+    env["PYTHONPATH"] = os.pathsep.join(str(p) for p in (
+        ROOT / "src", ROOT / "tests/contract", ROOT / "tests/integration"))
+    started = time.monotonic()
+    with (directory / "stdout.log").open("xb") as out, (directory / "stderr.log").open("xb") as err:
+        done = subprocess.run(cmd, cwd=ROOT, env=env, stdout=out, stderr=err, timeout=2990)
+    elapsed = time.monotonic() - started
+    save(directory / "exit.json", {"returncode": done.returncode, "elapsed_s": elapsed})
+    require(done.returncode == 0, "h7_invocation_failed")
+    require(binding == h7_binding(hosted), "h7_changed_checkout")
+    observed = json.loads((directory / "stdout.log").read_bytes(), object_pairs_hook=unique)
+    require(observed["case"] == case and observed["task"] == task and observed["seed"] == seed,
+            "h7_cell_mismatch")
+    require(observed["python"] == sys.version and observed["system"] == sys.platform,
+            "h7_wrong_child")
+    save(directory / "receipt.json", {**request, "observed": observed, "elapsed_s": elapsed})
+
+
+def h7_review(directory, binding):
+    """Reject partial, duplicate, mixed-origin and cross-format inconsistencies."""
+    rows, normalized, exact = {}, {}, {}
+    for path in sorted(directory.iterdir()):
+        require(path.is_dir() and not path.is_symlink(), "h7_invalid_directory")
+
+        def read(name):
+            target = path / name
+            require(target.is_file() and not target.is_symlink(), "h7_missing_record")
+            return json.loads(target.read_bytes(), object_pairs_hook=unique)
+
+        receipt = read("receipt.json")
+        case, task = receipt["case"], receipt["task"]
+        key = case, task
+        require(key in h7_tasks() and key not in rows and path.name == case + "." + task,
+                "h7_duplicate_or_unexpected_cell")
+        expected = dict(binding=binding, case=case, task=task, seed=h7_seed(task))
+        require(read("request.json") == expected and all(receipt[k] == v for k, v in expected.items()),
+                "h7_wrong_candidate")
+        exit_status = read("exit.json")
+        require(exit_status["returncode"] == 0 and exit_status["elapsed_s"] == receipt["elapsed_s"]
+                and 0 < receipt["elapsed_s"] < 2990, "h7_bad_exit")
+        require((path / "stderr.log").read_bytes() == b"", "h7_child_stderr")
+        row = read("stdout.log")
+        require(receipt["observed"] == row and row["case"] == case and row["task"] == task
+                and row["seed"] == expected["seed"] and row["system"] == binding["system"]
+                and row["python"] == binding["python"] and row["invocation_ns"] > 0, "h7_wrong_observation")
+        original = (ROOT / "tests/fixtures/hero" / (case + ".bundle.json")).read_bytes()
+        require(row["input_sha256"] == hashlib.sha256(original).hexdigest(), "h7_wrong_input")
+        rows[key] = row
+        entry = task.split("-")[0] if task not in H7_REPLAYS else "memory"
+        names = {"request.json", "stdout.log", "stderr.log", "exit.json", "receipt.json"}
+        if binding["system"] == "win32" and entry != "memory":
+            require(row["state"] == "unsupported" and row["publication"] == "not_published"
+                    and row["refusal"] == (["execution_failed", "not_completed", "AuditUsageError"]
+                                           if entry == "api" else [4, 64]), "h7_wrong_refusal")
+        else:
+            names.update(("report.json.gz", "report.md.gz"))
+            require(row["state"] == "completed" and
+                    row["publication"] == ("memory" if entry == "memory" else "published"),
+                    "h7_incomplete_delivery")
+            h7_recheck(path, case, entry, task.endswith("-digest"), original, row)
+            same = row["semantic"], row["reviewed"]
+            require(normalized.setdefault(case, same) == same, "h7_semantic_drift")
+            mode = (case, entry == "memory", task.endswith("-digest"))
+            require(exact.setdefault(mode, row["pair"]) == row["pair"], "h7_byte_drift")
+        require({x.name for x in path.iterdir()} == names and not any(x.is_symlink() for x in path.iterdir()),
+                "h7_extra_or_linked_file")
+    require(set(rows) == set(h7_tasks()), "h7_missing_cell")
+    return {"binding": binding, "reviewed_cells": len(rows), "semantic": normalized,
+            "pairs": {case + "." + task: row["pair"] for (case, task), row in rows.items()
+                      if row["state"] == "completed"}}
+
+
+def h7_recheck(path, case, entry, digest, original, row):
+    """Reparse archived bytes; a success flag or output digest cannot satisfy this gate."""
+    import gzip
+
+    def read(name, limit):
+        file = path / name
+        require(file.is_file() and not file.is_symlink(), "h7_missing_pair")
+        with gzip.open(file, "rb") as stream:
+            data = stream.read(limit + 1)
+        require(0 < len(data) <= limit, "h7_output_bounds")
+        return data
+
+    raw = read("report.json.gz", 67_108_864)
+    md = read("report.md.gz", 83_886_080)
+    require(row["pair"] == [[hashlib.sha256(b).hexdigest(), len(b)] for b in (raw, md)], "h7_bad_digest")
+    with mock.patch.object(sys, "path", [str(ROOT / p) for p in (
+            "tests/contract", "tests/integration", "src")] + sys.path):
+        import test_file_equivalence as equivalence
+        import test_h7_delivery as delivery
+
+        source, oracle = delivery._originals(case)
+        delivery._check(case, source, oracle)
+        doc = delivery._formats(raw, md, source)
+        require(row["semantic"] == equivalence._p6_w08_projection(doc, original, entry, digest),
+                "h7_bad_projection")
+        require(row["reviewed"] == delivery._w08_review(doc, source, oracle, md), "h7_logical_mismatch")
+
+
+class H7EvidenceTests(unittest.TestCase):
+    def test_review_rejects_wrong_candidate_partial_or_invalid_receipts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            binding = {"system": "linux", "head": "a" * 40, "python": sys.version}
+            with self.assertRaisesRegex(ValueError, "h7_missing_cell"):
+                h7_review(path, binding)
+            cell = path / "H7-01.memory"
+            cell.mkdir()
+            request = dict(binding=binding, case="H7-01", task="memory", seed="801")
+            save(cell / "request.json", request)
+            save(cell / "receipt.json", request)
+            for wrong in ({"head": "b" * 40}, {"system": "win32"}):
+                with self.assertRaisesRegex(ValueError, "h7_wrong_candidate"):
+                    h7_review(path, {**binding, **wrong})
+            save(cell / "request.json", dict(request, seed="802"))
+            with self.assertRaisesRegex(ValueError, "h7_wrong_candidate"):
+                h7_review(path, binding)
+            save(cell / "request.json", request)
+            with self.assertRaisesRegex(ValueError, "h7_missing_record"):
+                h7_review(path, binding)
+            save(cell / "exit.json", {"returncode": 3})
+            with self.assertRaisesRegex(ValueError, "h7_bad_exit"):
+                h7_review(path, binding)
+            cell.rename(path / "H7-01.memory.duplicate")
+            with self.assertRaisesRegex(ValueError, "h7_duplicate_or_unexpected_cell"):
+                h7_review(path, binding)
+
+    def test_unsupported_cannot_satisfy_memory_or_linux(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            for system, task in (("linux", "api"), ("win32", "memory")):
+                binding = {"system": system, "python": sys.version}
+                cell = path / ("H7-01." + task)
+                cell.mkdir()
+                request = dict(binding=binding, case="H7-01", task=task, seed="801")
+                raw = (ROOT / "tests/fixtures/hero/H7-01.bundle.json").read_bytes()
+                observed = dict(case="H7-01", task=task, seed="801", python=sys.version, system=system,
+                                invocation_ns=1000, state="unsupported", publication="not_published",
+                                input_sha256=hashlib.sha256(raw).hexdigest())
+                save(cell / "request.json", request)
+                save(cell / "receipt.json", dict(request, observed=observed, elapsed_s=1))
+                save(cell / "exit.json", {"elapsed_s": 1, "returncode": 0})
+                save(cell / "stdout.log", observed)
+                (cell / "stderr.log").touch()
+                with self.assertRaisesRegex(ValueError, "h7_incomplete_delivery"):
+                    h7_review(path, binding)
+                for record in cell.iterdir():
+                    record.unlink()
+                cell.rmdir()
+
+
+def h7_entry():
+    parser = argparse.ArgumentParser(description="Offline H7 verification, separate from the regular suite")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--h7-cell", nargs=2, metavar=("CASE", "TASK"))
+    group.add_argument("--h7-review", action="store_true")
+    parser.add_argument("--hosted", action="store_true")
+    parser.add_argument("--evidence-dir", type=Path, required=True)
+    args = parser.parse_args()
+    destination = args.evidence_dir.resolve()
+    require(not destination.is_relative_to(ROOT), "h7_external_directory")
+    if args.h7_cell:
+        case, task = args.h7_cell
+        h7_invoke(case, task, destination / (case + "." + task), hosted=args.hosted)
+    else:
+        binding = h7_binding(args.hosted)
+        result = h7_review(destination, binding)
+        require(binding == h7_binding(args.hosted), "h7_changed_checkout")
+        print(json.dumps(result, sort_keys=True))
+
+
 if __name__ == "__main__":
-    if "--ci-stage" in sys.argv or "--local" in sys.argv:
+    if sys.argv[1:2] in (["--h7-cell"], ["--h7-review"]):
+        h7_entry()
+    elif "--ci-stage" in sys.argv or "--local" in sys.argv:
         parser = argparse.ArgumentParser(description="Current verification entry and evidence driver")
         mode = parser.add_mutually_exclusive_group(required=True)
         mode.add_argument("--ci-stage", choices=("preflight", "prepare", "test", "evidence"))

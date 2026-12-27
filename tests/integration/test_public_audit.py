@@ -741,3 +741,20 @@ def test_p6_job_and_finalization_refusals_keep_first_cause(monkeypatch, record_t
     record_testsuite_property('P6-forced-work', json.dumps({
         'controlled': True, 'first_job_used': 1_000_000, 'first_total': used,
         'final_total': total, 'first_cause_preserved': True}))
+
+
+def _p6_w08_public_memory(source):
+    """Opt-in completion is mandatory for the separately scheduled H7 calls."""
+    before = copy.deepcopy(source)
+    report = audit_bundle(source, options={"large_audit": True})
+    assert report.run["processing_state"] == "completed"
+    assert report.input_validation["state"] == "accepted"
+    assert _compact(source) == _compact(before)
+    raw = report.to_json_bytes()
+    markdown = report.to_markdown_bytes()
+    assert raw is report.to_json_bytes() and markdown is report.to_markdown_bytes()
+    assert raw == _compact({name: _plain(getattr(report, name)) for name in ROOT_MEMBERS})
+    with pytest.raises(TypeError):
+        report.run["processing_state"] = "interrupted"
+    assert report.run["processing_state"] == "completed"
+    return raw, markdown

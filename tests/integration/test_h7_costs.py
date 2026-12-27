@@ -1031,6 +1031,50 @@ def _w07_delivery(case):
         return dict(receipt, checked=pair)
 
 
+def _public_cell(case, task, directory):
+    """One process, one real operation. Save both complete encodings before checking."""
+    import gzip
+    import os
+    import test_file_equivalence as equivalence
+    import test_h7_delivery as delivery
+    import test_realization_profile as profile
+    import test_report_determinism as determinism
+
+    assert case in CASES and sys.platform in ("win32", "linux")
+    assert task in ("memory", "api", "cli", "api-digest", "cli-digest", "repeat", "permuted")
+    variant = task if task in ("repeat", "permuted") else "original"
+    entry = task.split("-")[0] if variant == "original" else "memory"
+    digest = task.endswith("-digest")
+    original = _source(case)
+    source, oracle = delivery._originals(case)
+    delivery._check(case, source, oracle)
+    assert json.loads(original) == source
+    info = dict(case=case, task=task, seed=os.environ["PYTHONHASHSEED"], python=sys.version,
+                system=sys.platform, input_sha256=_digest(original))
+    start = time.monotonic_ns()
+    if entry == "memory":
+        value = determinism._p6_w08_dossier(original, variant)
+        pair = public._p6_w08_public_memory(value)
+    else:
+        pair = profile._p6_w08_file_pair(original, entry, digest)
+    info["invocation_ns"] = time.monotonic_ns() - start
+    if pair is None:
+        assert sys.platform == "win32" and entry != "memory"
+        return dict(info, state="unsupported", publication="not_published",
+                    refusal=["execution_failed", "not_completed", "AuditUsageError"]
+                    if entry == "api" else [4, 64])
+    raw, markdown = pair
+    for name, data in zip(("report.json", "report.md"), pair, strict=True):
+        with gzip.GzipFile(filename=str(directory / (name + ".gz")), mode="xb",
+                           compresslevel=2, mtime=0) as f:
+            f.write(data)
+    doc = delivery._formats(raw, markdown, source)
+    projected = equivalence._p6_w08_projection(doc, original, entry, digest)
+    reviewed = delivery._w08_review(doc, source, oracle, markdown)
+    return dict(info, state="completed", publication="memory" if entry == "memory" else "published",
+                pair=[[_digest(b), len(b)] for b in pair], semantic=projected, reviewed=reviewed)
+
+
 def _run():
     assert sys.platform == "linux" and __debug__
     yield "calibration", _calibrate()
@@ -1049,6 +1093,9 @@ def _run():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertion checks are required")
+    if len(sys.argv) == 5 and sys.argv[1] == "--public-cell":
+        print(json.dumps(_public_cell(sys.argv[2], sys.argv[3], Path(sys.argv[4]))), flush=True)
+        raise SystemExit(0)
     if len(sys.argv) == 3 and sys.argv[1] == "--memory" and sys.argv[2] in CASES:
         print(json.dumps(_w07_delivery(sys.argv[2])), flush=True)
         raise SystemExit(0)
