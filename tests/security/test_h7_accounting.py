@@ -429,3 +429,135 @@ def test_large_profile_still_refuses_extra_bytes_and_witness_members(kind):
     with pytest.raises(_AnalysisAborted) as stopped:
         port.reserve_report_witness(0, 1)
     assert stopped.value.limit_id == "WU9-L13"
+
+
+def _case_channel():
+    spec = importlib.util.spec_from_file_location(
+        "w06_route_inputs", Path(__file__).resolve().parents[1] / "unit/test_correction_routes.py")
+    route = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(route)
+    source = route.small()
+    pool = route.h.cases.pool()
+    for name, time in (("submission", "12:10:00"), ("change", "13:00:00")):
+        row = route.h.cases.by_id(pool, name)
+        row["data"]["occurred_at"] = route.known("2026-01-10T" + time + "Z")
+        source["records"].append(route.supplied(row))
+    source["inquiries"][0]["as_of"] = route.known("2026-01-10T14:00:00Z")
+    return source, route
+
+
+def _routes(source):
+    owner = _offline()
+    prepared = boundary._admit(source, supplied_utf8=False, budget=owner)
+    plan = boundary._plan_analysis(prepared, owner)
+    owner.record_input_acceptance()
+    executed = {}
+    for spec in plan.jobs:
+        if spec.operation_key[0] != "route":
+            continue
+        assert spec.operation_key not in executed
+        port = owner.start_job(spec.family)
+        boundary._execute_job(prepared, spec, owner.witnesses, port)
+        owner.finish_job(port)
+        declared, authorized, disclosure = port._committed[0]
+        assert all(row.execution_state == "completed" for row in (declared, authorized, disclosure))
+        assert declared.ref.scope is authorized.ref.scope is disclosure.ref.scope
+        executed[spec.operation_key] = (declared, authorized)
+    return executed
+
+
+@pytest.mark.parametrize("policy", ("expired", "later", "omitted"))
+def test_window_controls_at_change_request_and_unbound_inquiry(policy):
+    source, route = _case_channel()
+    grant = route.h.cases.by_id(source, "grant")["data"]["details"]
+    if policy == "expired":
+        grant["valid_window"]["end"] = route.known("2026-01-10T12:59:59Z")
+    elif policy == "later":
+        grant["valid_window"]["start"] = route.known("2026-01-10T13:00:01Z")
+    else:
+        grant["target_refs"] = ["claim2"]
+    for event, clock, allows in (("change", "13:00:00", False), ("submission", "12:10:00", policy == "expired"),
+                                  (None, "14:00:00", policy == "later")):
+        (declared, authorized), = _routes(source).values()
+        assert declared.result_state == "available" and len(declared.value.witness_refs) == 1
+        scope = authorized.ref.scope
+        assert scope.operation_anchor == (("amend", event) if event else ("amend",))
+        assert dict(scope.requested_time.fields.items) == route.known("2026-01-10T" + clock + "Z")
+        if allows:
+            assert authorized.result_state == "available" and len(authorized.value.witness_refs) == 1
+        else:
+            assert authorized.result_state == "unavailable" and authorized.value is None
+            assert "authority_inapplicable" in {r.code for r in authorized.reason_refs}
+        source["records"] = [r for r in source["records"] if r["id"] != event]
+
+
+@pytest.mark.parametrize("mode", ("unknown", "date", "future"))
+def test_event_precision_and_cutoff_never_borrow_inquiry_authority(mode):
+    source, route = _case_channel()
+    at = {"unknown": route.h.cases.unknown(), "date": _date("2026-01-10"),
+          "future": route.known("2026-01-10T14:00:00.001Z")}[mode]
+    route.h.cases.by_id(source, "change")["data"]["occurred_at"] = at
+    (declared, authorized), = _routes(source).values()
+    assert dict(declared.ref.scope.requested_time.fields.items) == at
+    assert declared.ref.scope.operation_anchor == ("amend", "change")
+    assert authorized.value is None and authorized.result_state == "unavailable"
+    assert "time_applicability_unknown" in {reason.code for reason in authorized.reason_refs}
+    assert not any(check.check_id == "PC10" and check.state == "met" for check in authorized.check_refs)
+
+
+def test_only_a_bound_case_extends_the_route_within_its_system_and_channel():
+    source, route = _case_channel()
+    lookup = route.h.cases.by_id
+    inquiry = source["inquiries"][0]
+    channel = lookup(source, "channel")["data"]
+    request = lookup(source, "submission")["data"]
+    channel["target_refs"] += ["model", "model2"]
+    request["target_refs"].append("model")
+    inquiry["boundary"]["system_refs"] = ["model", "model2"]
+    route.channel(source, "other", ("model",))
+    primary = ("route", "channel", "claim", "amend")
+    extension = ("route", "channel", "model", "amend")
+    routes = _routes(source)
+    assert set(routes) == {primary, extension}
+    assert routes[extension][0].ref.scope.operation_anchor == ("amend", "submission")
+    assert routes[extension][1].value is None
+    inquiry["boundary"]["system_refs"].remove("model")
+    assert set(_routes(source)) == {primary}
+    inquiry["boundary"]["system_refs"].append("model")
+    channel["declared_action_types"].append("withdraw")
+    assert set(_routes(source)) == {primary, ("route", "channel", "claim", "withdraw")}
+    channel["declared_action_types"] = ["amend"]
+    source["records"] = [r for r in source["records"] if r["id"] != "change"]
+    request["target_refs"] = ["model"]
+    routes = _routes(source)
+    assert set(routes) == {primary} and routes[primary][0].ref.scope.operation_anchor == ("amend",)
+
+
+def test_equal_and_distinct_occurrences_have_separate_results_and_stable_keys():
+    source, route = _case_channel()
+    lookup = route.h.cases.by_id
+    for identifier, at in (("repeat", "13:00:00"), ("earlier", "12:30:00")):
+        change = copy.deepcopy(lookup(source, "change"))
+        change["id"] = identifier
+        change["data"]["occurred_at"] = route.known("2026-01-10T" + at + "Z")
+        source["records"].append(change)
+    lookup(source, "grant")["data"]["details"]["valid_window"]["end"] = route.known("2026-01-10T12:59:59Z")
+    primary = ("route", "channel", "claim", "amend")
+    for unused in range(2):
+        owner = _offline()
+        prepared = boundary._admit(source, supplied_utf8=False, budget=owner)
+        plan = boundary._plan_analysis(prepared, owner)
+        owner.record_input_acceptance()
+        outcome, port = boundary._complete_analysis(prepared, plan, owner)
+        assert outcome.execution_state == "completed" and owner._cause is None
+        jobs = [job.job for job in outcome.jobs if job.job.family == "SIT-M011"]
+        assert [job.operation_key for job in jobs] == [primary, primary + ("earlier",), primary + ("repeat",)]
+        rows = [r for r in outcome.results if r.ref.field_key == "applicable_authorized_route_witnesses"]
+        assert len(rows) == 3 and len({row.ref._key() for row in rows}) == 3
+        for row in rows:
+            action, event = row.ref.scope.operation_anchor
+            assert action == "amend"
+            assert (event, "data.occurred_at") in {(b.source.identifier, b.source.selector) for b in row.basis_refs}
+            assert dict(row.ref.scope.requested_time.fields.items) == lookup(source, event)["data"]["occurred_at"]
+            assert (row.result_state == "available") == (event == "earlier")
+        source["records"].reverse()
