@@ -377,11 +377,11 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
     monkeypatch.setattr(boundary, '_execute_job', observe)
     monkeypatch.setattr(resources._AnalysisBudget, 'charge', observe_charge)
     out = boundary._analyze_value(value)
-    # With per-operation snapshot cutoffs the 18th job reaches the
-    # exact global boundary. The next two-unit operation is refused in full.
-    assert len(budgets) == 1 and budgets[0].used == 10_000_000
-    assert denied == [(budgets[0], 10_000_000, 0, 2, budgets[0]._cause)]
-    assert budgets[0].remaining == 0
+    # After event-bound planning the 18th job has two units left.
+    # The next three-unit operation is refused without a partial debit.
+    assert len(budgets) == 1 and budgets[0].used == 9_999_998
+    assert denied == [(budgets[0], 9_999_998, 2, 3, budgets[0]._cause)]
+    assert budgets[0].remaining == 2
     assert resources._JOB_WORK_LIMIT == 1_000_000 and resources._WORK_LIMIT == 10_000_000
     safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
     assert out.qualifications == ('WU9-L11',)
