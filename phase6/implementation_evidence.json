@@ -699,6 +699,15 @@
       "evidence": "Run 52049669720 passed all four profiles and the local gate on this W04 head. P6-W04-R2-evidence-78c7d18.zip SHA256 2d010991ead4a06070ed48969546caf643a7b161d98985aec0f9936089a72bbd. Under the old ceilings the four files still interrupt.",
       "decision": "Owner approved option C, including the resource review and W05. See h7_costs.json C3_diagnostic_prefix; 1118/1118 expected keys, no late assembly evidence in this checkpoint.",
       "next": "Measure the entire report pipeline before selecting product ceilings. Preserve refusal controls and no partial publication."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T04:47:37+00:00",
+      "commit": "ec5c440013f94bf14133156e52454b383fa380d6",
+      "tree": "4826416ba91e1fe7c17891431bc75b1ce12ad2a0",
+      "check": "205 passed: context preservation, cohorts, lineage, graph witnesses, findings, H7 accounting. Reconciled 1118 diagnostic jobs against W02 order and C3 run 1; D03 W05_context_diagnostic.",
+      "scope": "Owner approved C3 measurement, bounded resource adjustment and W05. Product change here is P17 only, no capacity change. Empty sets avoid indexing; admitted identities and native order are retained per job. One inquiry-context regression per case, net M014 savings 26208971 to 29621999.",
+      "open": "Diagnostic only: after preserving missing PC03/PC11 search inputs off-tree, graph proof assembly rejects a view. Locate and verify full downstream resource needs before setting any new ceiling. Prior head run 52058129231 pending."
     }
   ]
 }
