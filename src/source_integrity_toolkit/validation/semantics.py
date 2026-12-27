@@ -782,8 +782,14 @@ def _qualify_identity(prepared, subject_refs, context, port):
             codes.append('identity_unresolved')
             supports.append(_analysis_address(entity, port))
     for entity in prepared.entities:
+        # Only an explicit identity relation can add support here. A match
+        # still belongs to this inquiry, scope and time, in either direction.
+        port.charge(2)
+        if entity.collection != 'assertions' or _field(entity.node.fields, 'assertion_kind', port) != 'relation':
+            continue
+        data = _field(entity.node.fields, 'data', port)
         port.charge(1)
-        if entity.collection != 'assertions':
+        if _field(data, 'predicate', port) != 'same_identity_as':
             continue
         current, status_uncertain = _analysis_current(prepared, entity, port)
         if not current:
@@ -793,18 +799,15 @@ def _qualify_identity(prepared, subject_refs, context, port):
         timing = _analysis_temporal(entity, context, port)
         if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
             continue
-        data = _field(entity.node.fields, 'data', port)
-        if (_field(entity.node.fields, 'assertion_kind', port) == 'relation' and
-                _field(data, 'predicate', port) == 'same_identity_as'):
-            for name in ('from_ref', 'to_ref'):
-                if _is_member(subjects, _field(data, name, port), port):
-                    codes.append('identity_unresolved')
-                    if status_uncertain:
-                        codes.append('documentary_basis_incomplete')
-                    if timing is not None and timing.state != 'met':
-                        codes.extend(timing.reason_codes)
-                    supports.append(_analysis_address(entity, port))
-                    break
+        for name in ('from_ref', 'to_ref'):
+            if _is_member(subjects, _field(data, name, port), port):
+                codes.append('identity_unresolved')
+                if status_uncertain:
+                    codes.append('documentary_basis_incomplete')
+                if timing is not None and timing.state != 'met':
+                    codes.extend(timing.reason_codes)
+                supports.append(_analysis_address(entity, port))
+                break
     source = _analysis_lookup(prepared, subjects[0][0] if subjects else context.inquiry_ref, port)
     reasons = _analysis_codes(codes, port)
     port.charge(14)
@@ -862,19 +865,25 @@ def _qualify_coverage(prepared, coverage_refs, context, port):
             port.charge(1)
             if candidate.collection != 'assertions' or _field(candidate.node.fields, 'assertion_kind', port) != 'relation':
                 continue
+            # Every member, including any unresolved target, was checked
+            # above. Only affirmed edges leaving the declared area can now
+            # add a gap. Qualify each such edge in this context.
+            relation = _field(candidate.node.fields, 'data', port)
+            port.charge(1)
+            if (_field(relation, 'polarity', port) != 'affirmed' or
+                    not _analysis_contains(members, _field(relation, 'from_ref', port), port)):
+                continue
+            target = _field(relation, 'to_ref', port)
+            port.charge(1)
+            if _analysis_contains(members, target, port):
+                continue
             current, uncertain = _analysis_current(prepared, candidate, port)
             if not current or not _analysis_scope(candidate, context, port, subjects=False):
                 continue
             timing = _analysis_temporal(candidate, context, port)
             if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
                 continue
-            relation = _field(candidate.node.fields, 'data', port)
-            if (_field(relation, 'polarity', port) == 'affirmed' and
-                    _analysis_contains(members, _field(relation, 'from_ref', port), port)):
-                target = _field(relation, 'to_ref', port)
-                if (not _analysis_contains(members, target, port) or
-                        _analysis_lookup(prepared, target, port).kind == 'unresolved_reference'):
-                    incomplete = True
+            incomplete = True
         if incomplete:
             codes.append('upstream_coverage_incomplete')
         reasons = _analysis_codes(codes, port)

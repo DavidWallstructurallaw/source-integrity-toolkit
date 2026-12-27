@@ -162,9 +162,9 @@ def _conflict_case(with_tail):
     return source
 
 
-def _conflict_context():
+def _timed_context(**scope):
     requested = _Node("TimeValue", _Object(tuple(sorted(_date("2025-01-01").items()))))
-    return basis.context(temporal_basis="time_specific", requested_time=requested)
+    return basis.context(temporal_basis="time_specific", requested_time=requested, **scope)
 
 
 @pytest.mark.parametrize("with_tail", (False, True))
@@ -177,7 +177,7 @@ def test_conflicts_retain_only_applicable_late_sources_in_either_order(with_tail
         assert type(snapshot) is _PreparedBundle
         owner, job = basis.analysis_context()
         start = owner.used
-        result = semantics._qualify_conflicts(snapshot, "A", _conflict_context(), job)
+        result = semantics._qualify_conflicts(snapshot, "A", _timed_context(), job)
         assert result.state == ("unmet" if with_tail else "met")
         assert result.reason_codes == (("premise_disputed", "time_applicability_unknown") if with_tail else ())
         assert tuple(ref.record_id for ref in result.support_refs) == expected
@@ -187,7 +187,7 @@ def test_conflicts_retain_only_applicable_late_sources_in_either_order(with_tail
 
 def test_late_conflict_requires_full_payment_and_cannot_resume_after_shortfall():
     snapshot = basis.prepared(_conflict_case(True))
-    context = _conflict_context()
+    context = _timed_context()
     owner, job = basis.analysis_context()
     complete = semantics._qualify_conflicts(snapshot, "A", context, job)
     cost = job.used
@@ -209,3 +209,78 @@ def test_late_conflict_requires_full_payment_and_cannot_resume_after_shortfall()
         with pytest.raises(_AnalysisAborted) as retry:
             semantics._qualify_conflicts(snapshot, "A", context, job)
         assert retry.value is stopped.value and (owner.used, job.used) == spent
+
+
+def test_identity_rechecks_target_only_alias_and_withdrawal_basis_per_claim():
+    source = basis.dossier()
+    source["inquiries"][0]["target_claim_refs"].append("claim2")
+    missing = copy.deepcopy(basis.named(source, "support"))
+    missing.update(id="missing", reference_kind="external_locator", availability="withheld",
+                   excerpt=None, locator="https://fictional.invalid/status")
+    source["evidence_references"].append(missing)
+    for name, claim, ref in (("early", "claim", "support"), ("zz-alias", "claim2", "missing")):
+        alias = basis.cases.relation("same_identity_as")
+        alias.update(id=name, lifecycle_state="withdrawn", lifecycle_basis_ref_ids=[ref])
+        alias["scope"]["claim_refs"] = [claim]
+        source["assertions"].append(alias)
+    snapshot = basis.prepared(source)
+    owner, job = basis.analysis_context()
+    # Only the alias target is queried. A withdrawal with no inspectable
+    # basis cannot erase it, even in a view asking about other predicates.
+    for claim in ("claim", "claim2", "claim"):
+        context = basis.context(claim_refs=(claim,), subject_refs=("artifact2",))
+        start = owner.used
+        result = semantics._qualify_identity(snapshot, context.subject_refs, context, job)
+        assert owner.used > start and result.context is context and result.source.record_id == "artifact2"
+        if claim == "claim2":
+            assert result.state == "unmet"
+            assert result.reason_codes == ("identity_unresolved", "documentary_basis_incomplete")
+            assert tuple(r.record_id for r in result.support_refs) == ("zz-alias",)
+        else:
+            assert (result.state, result.reason_codes, result.support_refs) == ("met", (), ())
+
+
+def test_coverage_rechecks_late_outgoing_branch_from_an_unqueried_member_per_claim():
+    source = basis.coverage_dossier()
+    source["inquiries"][0]["target_claim_refs"].append("claim2")
+    scope = basis.named(source, "coverage")["scope"]
+    scope.update(claim_refs=["claim", "claim2"], effective_window={
+        "start": _date("2024-01-01"), "end": _date("2026-01-01")})
+    third = copy.deepcopy(basis.named(source, "origin2"))
+    third["id"] = third["data"]["event_key"] = "origin3"
+    source["records"].append(third)
+    for name in ("incoming", "denied", "expired", "withdrawn", "zz-outgoing"):
+        edge = copy.deepcopy(basis.named(source, "A"))
+        edge["id"] = name
+        edge["data"].update(from_ref="origin2", to_ref="origin3")
+        edge["scope"]["effective_window"] = copy.deepcopy(scope["effective_window"])
+        source["assertions"].append(edge)
+    basis.named(source, "incoming")["data"].update(from_ref="origin3", to_ref="origin2")
+    basis.named(source, "denied")["data"]["polarity"] = "denied"
+    basis.named(source, "expired")["scope"]["effective_window"]["end"] = _date("2024-12-31")
+    basis.named(source, "withdrawn").update(lifecycle_state="withdrawn", lifecycle_basis_ref_ids=["support"])
+    basis.named(source, "zz-outgoing")["scope"]["claim_refs"] = ["claim2"]
+    snapshot = basis.prepared(source)
+    owner, job = basis.analysis_context()
+    for claim in ("claim2", "claim", "claim2"):
+        context = _timed_context(claim_refs=(claim,), subject_refs=("origin",))
+        start = owner.used
+        result, = semantics._qualify_coverage(snapshot, ("coverage",), context, job)
+        assert owner.used > start and result.context is context
+        assert result.coverage is basis.source_entity(snapshot, "coverage")
+        assert basis.source_ids(result.support_refs) == {"support"}
+        assert result.state == ("unmet" if claim == "claim2" else "met")
+        assert result.reason_codes == (("upstream_coverage_incomplete",) if claim == "claim2" else ())
+
+
+def test_enumerating_an_unresolved_edge_target_does_not_close_coverage():
+    source = basis.coverage_dossier()
+    basis.named(source, "unresolved")["data"]["expected_kinds"] = ["origin_event"]
+    coverage = basis.named(source, "coverage")["data"]
+    coverage["subject_refs"] = ["origin"]
+    for target in ("unresolved", "origin2"):
+        basis.named(source, "A")["data"]["to_ref"] = target
+        coverage["details"]["member_refs"] = ["origin", target]
+        result, _, _ = basis.coverage_check(source, subject_refs=("origin",))
+        assert result.state == ("unmet" if target == "unresolved" else "met")
+        assert result.reason_codes == (("upstream_coverage_incomplete",) if target == "unresolved" else ())

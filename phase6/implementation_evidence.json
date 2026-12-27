@@ -555,6 +555,36 @@
         "w04-anchors.log": "e605b4e12d6cb8684d6fc2d66a1a050a5f3d998c1d87f3ef30c502e4c014ad2d"
       },
       "next": "Run the full local and four hosted profiles, retain their receipts separately. Pause before further optimization. No automatic W05, merge, release or resource change."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T03:13:28+00:00",
+      "commit": "620a56f8d68ccda3c2c241494321857dbd4a4e49",
+      "tree": "a73a71129c7ace451ee88bc3051290e1c8f09942",
+      "scope": "Second bounded W04 trial authorized after 620a56f (run 52045365591: five profiles including local, 10976 tests and 574 subtests each). Only P05 production code. Retain both identity endpoints, qualify matching candidates afresh, keep the full membership pass including unresolved records. Check current/scope/time for outward affirmed edges, with explicit charges. No cross-job state.",
+      "checks": {
+        "V02_origin_facts_before_after": [
+          678621,
+          553468
+        ],
+        "V02_isolated_completed": {
+          "M004": 905972,
+          "M007": 884523
+        },
+        "equivalence": "40 independent M004/M007 operations; all 78 pre-existing atomic commits equal across all fields. 108 qualification outputs agree with same-context reference replay.",
+        "security": "12 passed in 2.51 s including three new regressions: scope changes, late outgoing counterexample, unresolved in-area target.",
+        "acquisition_and_other_dimensions": "124/124 independent M001 through M007 jobs finished, measured peak 905972, no increases. Natural paths verified separately."
+      },
+      "failure": "On 620a56f, V02 slots 12 and 27 retained partial work at 1000000 each. Both finish independently now. Natural schedules still hit global limits before H7 delivery. Prior natural stop assertions require exact migration.",
+      "evidence": {
+        "w04b-before.log": "6ba511f11bf1cc19f42bc7f0d40e05188ce3567e5768a26a0d5526b8bdcb3290",
+        "w04b-final.log": "0e95e379a032a90f856ffdf2d29a0bf3360df6fd7c56c7aeadb6394565c6c1a2",
+        "w04b-accounting.xml": "9bc0b1023368a1f3cdd7f0076c55a9654a30a7007c48f575c55526bf5d952553",
+        "w04b-anchors.log": "aba2fe8101424b522f85f5e073dd03315138425b7c6110984e32e10eb7cca76b",
+        "w04b-diff.log": "0d743204c21070af6340feb0ade9cb8d04042db721a44bfc1a1335ed44ff48f9",
+        "w04b-diff.py": "952b7120c51fdb41714a5109cab2c7958b6712e8bc6ae451141121302df6c996"
+      },
+      "next": "Bind the natural schedules to the newly observed completions, preserve forced limits, measure cumulative cost and run full verification. No advance to W05."
     }
   ]
 }
