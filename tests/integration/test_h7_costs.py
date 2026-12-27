@@ -405,6 +405,26 @@ def _isolated(case, family, kind):
             "sites": {Path(p).name + ":" + f: n for (p, f), n in sites.most_common()}}
 
 
+def test_missing_comparison_keeps_all_examined_addresses_without_qualifying_members():
+    owner = resources._new_analysis_budget()
+    prepared = boundary._admit(_source("H7-01"), supplied_utf8=True, budget=owner)
+    plan = boundary._plan_analysis(prepared, owner)
+    owner.record_input_acceptance()
+    spec = next(j for j in plan.jobs if j.family == "SIT-M003" and j.parameters == (None,))
+    job = owner.start_job()
+    boundary._execute_job(prepared, spec, owner.witnesses, job)
+    owner.finish_job(job)
+    results, unused, witnesses = job._committed
+    assert witnesses and len(results) == 4
+    for result in results:
+        check, = [c for c in result.check_refs if c.check_id == "PC03"]
+        assert check.state == "unknown"
+        assert {("H7-IND12", None), ("H7-IND12", "data.details.dimension")} <= {
+            (ref.identifier, ref.selector) for ref in check.input_refs}
+        if result.ref.field_key.endswith("_count"):
+            assert result.result_state == "unavailable" and result.value is None
+
+
 def _w05_results(outcome, case):
     """Read actual, detached results after the schedule. Never supply or modify a job."""
     from source_integrity_toolkit.contracts.report import _semantic_key

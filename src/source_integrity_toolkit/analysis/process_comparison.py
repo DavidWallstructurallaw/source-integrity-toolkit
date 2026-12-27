@@ -952,7 +952,15 @@ def _checks(facts, ref, field, port):
     checks.append(_r._PrerequisiteCheck('PC01', ref, 'met', (), (),
         'The component received the complete admitted immutable snapshot.'))
     inventory = facts.inventory.pc03
-    specifications = [_check('PC03', inventory.state, inventory.input_refs, facts.inventory.reason_codes, port)]
+    # The absence search retains whole examined assertions as well as
+    # the exact fields inspected. They are PC03 inputs, never selected
+    # comparison members or evidence of a qualified comparison.
+    inputs = inventory.input_refs
+    if facts.assessment is None:
+        scanned = facts.inventory.examined_assessments
+        port.charge(len(inputs) + 2 * len(scanned) + 2)
+        inputs += tuple(_analysis_address(entity, port) for entity in scanned)
+    specifications = [_check('PC03', inventory.state, inputs, facts.inventory.reason_codes, port)]
     sources, states = [], []
     for provider in facts.providers:
         port.charge(len(provider.input_refs) + 1)

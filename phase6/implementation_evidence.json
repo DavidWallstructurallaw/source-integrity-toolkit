@@ -716,6 +716,15 @@
       "tree": "430279af007184596359c1bc2d7f1a752bbd4583",
       "check": "Ran _w05_results on all four diagnostic analytical outcomes, 934 jobs, 96 native stage entries, 96 stage result links and 16 ordered ancestry paths. See W05_result_reconciliation.",
       "open": "C3 continuous measurement in progress. Keep the native/snapshot vs requested-time distinction and the W02 schedule in review; no delivery or acceptance claim."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T04:58:50+00:00",
+      "commit": "a9e990cc162237e35b6676ab3fbd100aa437b1e9",
+      "tree": "6adfd62835d4ff70c407c372981de51f53be58fa",
+      "check": "H7 missing-assessment reproducer and cost probe: 2 passed. Original PC03 selector refs remain; whole examined input is now also retained. All three counts stay unavailable. Original route and field order preserved.",
+      "scope": "P13 prerequisite repair from W05 diagnostics. Four no-assessment jobs per case, 3600 extra work units per case, included in W05_context_diagnostic. No change to time, plan, counts, denominator or assessment qualification.",
+      "open": "PC11 and routing proof assembly repairs under test in C3 lab. No increase to product budgets yet."
     }
   ]
 }
