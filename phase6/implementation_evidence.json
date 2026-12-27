@@ -725,6 +725,15 @@
       "check": "H7 missing-assessment reproducer and cost probe: 2 passed. Original PC03 selector refs remain; whole examined input is now also retained. All three counts stay unavailable. Original route and field order preserved.",
       "scope": "P13 prerequisite repair from W05 diagnostics. Four no-assessment jobs per case, 3600 extra work units per case, included in W05_context_diagnostic. No change to time, plan, counts, denominator or assessment qualification.",
       "open": "PC11 and routing proof assembly repairs under test in C3 lab. No increase to product budgets yet."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-27T05:08:15+00:00",
+      "commit": "f8cb8bec09b17c03897f803b2732b707a012a74d",
+      "tree": "2b6783604af89180b1f5ba12a6eb556af8d95991",
+      "review": "Bounded C3 pre-encoding review. Third continuous diagnostic passed witness accounting and shape on all 4 cases. Totals, platform acceptance and publication not yet established.",
+      "verification": "Draft profile: 13 isolated small checks passed with diagnostic ceilings. First review/assembly compatibility pass: 211 passed, 3 failures due to one extra empty-scan reference. Narrowed PC11 and reran all 3 plus 3 related checks: 6 passed. No change to reference bytes.",
+      "status": "No operational profile change here. Continue actual file and encoding measurements. Scope and rollback in D02."
     }
   ]
 }

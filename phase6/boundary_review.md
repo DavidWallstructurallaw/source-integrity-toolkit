@@ -215,3 +215,83 @@ there is still no defensible route after the restricted test, stop and
 present the results for a separate decision. Keep the existing safe stop
 and all four unmet delivery obligations. Any resource or semantic change
 requires separate review under the approved plan.
+
+## C3 resource decision and W05 diagnostic scope
+
+On 2026-12-26 (America/Los_Angeles) the owner separately approved option C
+in the project conversation: measure complete audits first, adjust limits
+proportionately, keep the safeguards and continue W05. The approved P6
+plan bytes, W02 schedules and original guards remain the reference for
+the standard profile. This record supplies no authority to a checkout.
+No approval of Phase 6, merge, packaging or release is implied.
+
+### Measurement, security and rollback
+
+* The first two bounded development measurements used private source copies,
+  a real monotonic clock, real local protected files, an unchanged single
+  serial ledger per invocation, 4,000,000,000 total units, 12,000,000 per
+  job, 2,400 seconds, 40,000/400,000 witness/member caps and 192 MiB per
+  format. Each process also had 2,304 MiB address space and a CPU limit.
+  These diagnostic allowances are not production or acceptance settings.
+  The isolated finalization reproducer is not an end-to-end measurement.
+* PC03 and PC11 must account for the complete, actual absence search,
+  including the reviewed assertions, without selecting them as qualified
+  comparison members. The PC03 repair is P13, W04. The first attempted
+  PC11 correction added an unwanted target selector to the no-subject,
+  no-candidate case: 3 failed, 211 passed across comparison, review,
+  assembly and the original public interruption. Requiring an actual
+  subject or assessment scan restored the independent Phase 4 expectation
+  (6 focused tests passed, including the 3 failures). Do not refresh
+  expected bytes. Keep the assessment state, selector and native source
+  distinct from a grant, evidence of independence or a qualified basis.
+* A completed correction route can have no gap Finding. Keep an eligible
+  supplied channel path as an attributed observation at its own exact
+  scope using only associated M011 basis, never a citation, derivation,
+  threat assignment or proof of authority. Only the original, separately
+  linked authorization Result can establish that stronger claim. Preserve
+  denial/absence controls. Narrow finding matches by scope anchor first;
+  always compare full bodies, preserve order and check all payloads.
+* Preserve the existing profile on every default call. Large offline work
+  is opt-in only from the trusted invocation. No numeric settings, input
+  extensions, callbacks, environment variables, automatic retries or
+  per-job restarts. Admission and planning retain the original clock and
+  ceilings; only accepted inputs are eligible. Extra execution time
+  increases denial-of-service exposure if a host grants it indiscriminately.
+  Never forward a dossier's options into the invocation. Use one local
+  invocation per available resource allocation, in a private directory.
+  RAM measurements are observations, not an OS memory guarantee.
+* Keep L01 through L10, witness counts, exact 256-byte accounting, one
+  1,024-unit reserve, first cause, cooperative cancellation, refusal to
+  overwrite, atomic pair, postcommit truth and no network access. Stop
+  before extending a retained collection beyond its limit. Existing tools
+  can continue to use the default invocation, without any data migration.
+  A reviewed revert of the whole C3 change restores the earlier safe interruption.
+  No field, schema, denominator, task count, platform, package or build
+  configuration is added. The known time-specific qualification and
+  target-scope issues in D03 still need independent acceptance evidence.
+
+### Limited implementation inventory
+
+For W05 the C3 delta is confined to exact predecessors and successors in
+`src/source_integrity_toolkit/`: `runtime/resources.py` (bounded ledger),
+`runtime/boundary.py` (trusted job binding, retained volume and profile
+selection), `api.py` and `cli.py` (exact bool flag and command switch).
+Measurement also identified two prerequisites in the existing P21
+`analysis/human_review.py` and P23 `reporting/assemble.py`. Only the scan,
+route and matching changes above are in scope early. No general early
+activation of W06 or W07. V01 and V02 must check the entire pinned
+transition against its actual parent, reject partial/transplanted and
+edited variants, and still run dependency and source-effect checks.
+D06 documents invocation and boundaries. N01/N03 and D03/D05 cover
+measurements, small controls, failures, regressions and lineage.
+
+The observed pre-encoding maxima are 284 jobs, 996 pre-coalescing Results,
+2,519 Findings and 848 detached witness records, 212,830,772 units
+entering finalization, 1,353,995 units for a context task and 6,282,206
+for a provenance task including finish. A 352-job, 5,376-cell guard
+bounds the retained inventory; 260 million units through the job loop
+and 1,650,000/7,600,000 per M014/M015 leave roughly 20 to 24 percent
+over the corresponding peaks. Every other job keeps 1,000,000. Witness
+retention peaked at 6,844 and 80,941 members including assembly; keep
+20,000 and 100,000. These are prefix observations only. End-to-end
+limits require measurement through both verifiers and real publication.
