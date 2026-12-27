@@ -308,7 +308,7 @@ def _plan_analysis(prepared, budget):
         dimensions = _ordered_text(_field(inquiry.node.fields, 'dependency_dimensions', budget).items, budget)
         object_ids = _field(inquiry.node.fields, 'target_object_refs', budget).items
         records, assertions, coverages, externalities, comparisons, stages, anomalies, stances = [], [], [], [], [], [], [], []
-        inquiry_members = claims + object_ids + _field(inquiry.node.fields, 'seed_artifact_refs', budget).items + _field(inquiry.node.fields, 'seed_evidence_refs', budget).items
+        inquiry_members = relevant = claims + object_ids + _field(inquiry.node.fields, 'seed_artifact_refs', budget).items + _field(inquiry.node.fields, 'seed_evidence_refs', budget).items
         for entity in prepared.entities:
             budget.charge(1)
             if entity.kind == 'anomaly' and _analysis_contains(_field(_field(entity.node.fields, 'data', budget), 'inquiry_refs', budget).items, inquiry.identifier, budget):
@@ -505,6 +505,49 @@ def _plan_analysis(prepared, budget):
                     members.append(_field(_field(source.node.fields, 'data', budget), 'subject_ref', budget))
             budget.charge(len(members) + 4)
             stage_specs.append((None, anchor, claims, tuple(members)))
+        # Only submissions tied to a direct question can bind a route.
+        # Preserve case selection and the original pre-anomaly membership.
+        cases, changes = [], []
+        for event in records:
+            budget.charge(1)
+            if event.kind != 'correction_event':
+                continue
+            data = _field(event.node.fields, 'data', budget)
+            kind = _field(data, 'event_kind', budget)
+            if kind == 'submission' and any(_analysis_contains(relevant, target, budget)
+                    for target in _field(data, 'target_refs', budget).items):
+                budget.charge(2)
+                cases.append((event, data))
+            elif kind == 'change':
+                budget.charge(2)
+                changes.append((event, data))
+
+        def route_events(channel_id, target, action, unambiguous):
+            # Never infer a requested action from a free-text summary.
+            matches = []
+            for case, request in cases:
+                submitted = _field(request, 'channel_ref', budget)
+                if (submitted is None or _compare_text(submitted, channel_id, budget)
+                        or not _analysis_contains(_field(request, 'target_refs', budget).items, target, budget)):
+                    continue
+                start = len(matches)
+                for change, data in changes:
+                    owner = _field(data, 'channel_ref', budget)
+                    if (owner is None or _compare_text(owner, channel_id, budget)
+                            or _compare_text(_field(data, 'case_ref', budget), case.identifier, budget)):
+                        continue
+                    detail = _field(data, 'details', budget)
+                    if (not _compare_text(_field(detail, 'before_ref', budget), target, budget)
+                            and not _compare_text(_field(detail, 'action_type', budget), action, budget)
+                            and _analysis_contains(_field(data, 'target_refs', budget).items, target, budget)):
+                        budget.charge(1)
+                        matches.append(change.identifier)
+                budget.charge(2)
+                if unambiguous and len(matches) == start:
+                    matches.append(case.identifier)
+            return _ordered_text(matches, budget)
+
+        systems = _field(_field(inquiry.node.fields, 'boundary', budget), 'system_refs', budget).items
         # Native channel target/action tuples and structurally reachable supplied
         # propagation records define a finite request set. No dossier all-pairs.
         for channel in records:
@@ -536,24 +579,39 @@ def _plan_analysis(prepared, budget):
                             targets.append(destination)
                             frontier.append(destination)
                 for identifier in _ordered_text(tuple(targets), budget):
-                    if not _analysis_contains(inquiry_members, identifier, budget):
+                    original = _analysis_contains(inquiry_members, identifier, budget)
+                    if not original and not _analysis_contains(systems, identifier, budget):
+                        continue
+                    events = route_events(channel.identifier, identifier, action, len(actions) == 1)
+                    if not original and not events:
                         continue
                     target = _analysis_lookup(prepared, identifier, budget)
                     if target.kind not in _route_owner._TARGETS and target.collection != 'assertions':
                         continue
-                    add('SIT-M011', ('route', channel.identifier, identifier, action),
-                        _plan_context(inquiry, claims, budget, subjects=(channel.identifier, identifier),
-                            view='correction_routing', coverage='correction_routes', predicates=('propagates_to',), anchor=(action,)))
-        # Cases are selected by an actual Inquiry Claim/object/seed binding.
-        relevant = claims + object_ids + _field(inquiry.node.fields, 'seed_artifact_refs', budget).items + _field(inquiry.node.fields, 'seed_evidence_refs', budget).items
-        for case in records:
-            if case.kind != 'correction_event':
-                continue
-            data = _field(case.node.fields, 'data', budget)
-            if (_field(data, 'event_kind', budget) == 'submission' and
-                    any(_analysis_contains(relevant, target, budget) for target in _field(data, 'target_refs', budget).items)):
-                add('SIT-M012', ('case', case.identifier), _plan_context(inquiry, claims, budget,
-                    subjects=(case.identifier,), view='correction_outcomes'))
+                    # A deterministic first occurrence retains the original
+                    # operation key. Every occurrence has its own source anchor.
+                    for index, ref in enumerate(events or (None,)):
+                        budget.charge(16)
+                        key = ('route', channel.identifier, identifier, action)
+                        anchor = (action,) if ref is None else (action, ref)
+                        context = _plan_context(inquiry, claims, budget, subjects=(channel.identifier, identifier),
+                            view='correction_routing', coverage='correction_routes',
+                            predicates=('propagates_to',), anchor=anchor)
+                        if ref is not None:
+                            # Retain the exact occurrence, including unknown
+                            # precision. Never supply the cutoff in its place.
+                            event = _analysis_lookup(prepared, ref, budget)
+                            at = _field(_field(event.node.fields, 'data', budget), 'occurred_at', budget)
+                            _charge_frozen(at, budget)
+                            budget.charge(25 + len(claims) + len(anchor))
+                            context = _QualificationContext(inquiry.identifier, claims, context.subject_refs,
+                                None, 'time_specific', _Node('TimeValue', at), context.coverage_kind,
+                                context.relation_types, context.graph_view, anchor)
+                        add('SIT-M011', key if not index else key + (ref,), context)
+        for case, unused in cases:
+            budget.charge(1)
+            add('SIT-M012', ('case', case.identifier), _plan_context(inquiry, claims, budget,
+                subjects=(case.identifier,), view='correction_outcomes'))
         for selected_claim in claims:
             add('SIT-M014', ('native_context', selected_claim), _plan_context(inquiry, (selected_claim,), budget,
                 view='stance_contestation', anchor=('native_context', selected_claim)), ())
