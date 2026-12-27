@@ -260,8 +260,10 @@ def _correction_routes_facts(prepared, context, ledger, port):
         event = _analysis_lookup(prepared, context.operation_anchor[1], port)
         data = _field(event.node.fields, 'data', port)
         port.charge(10)
-        _require(event.kind == 'correction_event' and context.temporal_basis == 'time_specific'
+        _require(event.kind == 'correction_event' and context.requested_time is not None
             and _field(data, 'occurred_at', port) is context.requested_time.fields)
+        if context.temporal_basis == 'snapshot_structural':
+            _require(_field(context.requested_time.fields, 'state', port) != 'known')
         cutoff = _Node('TimeValue', _field(inquiry.node.fields, 'as_of', port))
         order = _compare_times(context.requested_time, cutoff, port).comparison
         event_time = ('met' if order in ('before', 'equal') else
