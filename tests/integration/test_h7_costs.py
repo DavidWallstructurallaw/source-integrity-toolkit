@@ -3,6 +3,8 @@
 """Test-only cost observations. Run directly with PYTHONPATH=src for JSON.
 
 Use --preparation for an admission-only comparison including plan construction.
+Use --large-audit CASE to observe one complete protected Linux file invocation.
+Use --scope-review CASE for the isolated temporal comparison, never for acceptance.
 
 Normal pytest runs exercise the meter on a separate complete case. The existing
 hero tests still exercise each real invocation. Direct execution additionally
@@ -105,7 +107,7 @@ class _Meter:
                 self.stops.append({
                     "stage": self.stage, "phase": owner._phase, "limit": exc.limit_id,
                     "request": args[-1], "used": owner.used, "remaining": owner.remaining,
-                    "job_left": None if job is None else resources._JOB_WORK_LIMIT - job.used,
+                    "job_left": None if job is None else job._ceiling - job.used,
                     "original_cause": exc is owner._cause, "elapsed_ns": owner._last - owner._start,
                 })
                 raise
@@ -655,6 +657,52 @@ def _w05_schedule(case):
             return receipt
 
 
+def _scope_review(case):
+    """Compare three selected jobs with the same inputs under an isolated snapshot.
+
+    No preceding jobs, coalescing, delivery or historical reconstruction. Return
+    observations only: a changed recommendation requires separate review.
+    """
+    from dataclasses import replace
+
+    raw = _source(case)
+    for mode in ("planned", "snapshot"):
+        owner = boundary._new_analysis_budget()
+        owner.request_large_audit()
+        prepared = boundary._admit(raw, supplied_utf8=True, budget=owner)
+        plan = boundary._plan_analysis(prepared, owner)
+        owner.record_input_acceptance()
+        seen = []
+        for n, spec in enumerate(plan.jobs, 1):
+            op = spec.operation_key
+            if not (op == ("role_pair", "H7-EVAL", "generator", "judge",
+                           "model_ancestry", "model_evaluation") or
+                    op[0] in ("cohort", "tail_stage") and op[1] == "H7-COV-USE"):
+                continue
+            seen.append(op[0])
+            if mode == "snapshot":
+                ctx = replace(spec.context, temporal_basis="snapshot_structural", requested_time=None)
+                spec = replace(spec, context=ctx)
+            port = owner.start_job(spec.family)
+            boundary._execute_job(prepared, spec, owner.witnesses, port)
+            owner.finish_job(port)
+            rows = {r.ref.field_key: r for r in port._committed[0]}
+            row = dict(case=case, mode=mode, n=n, kind=op[0], units=port.used,
+                       basis=spec.context.temporal_basis)
+            if op[0] == "role_pair":
+                counts = [rows[k] for k in ("shared_recorded_ancestor_count", "matching_family_label_count")]
+                row.update(counts=[r.value.value if r.value is not None else None for r in counts],
+                           reasons=[r.code for r in counts[0].reason_refs],
+                           ancestors=[r.identifier for r in counts[0].population_refs[0].member_refs])
+            else:
+                interval = rows["stage_occurrence_completion_interval"].value
+                row.update(interval=[[f.numerator, f.denominator] for f in (interval.lower, interval.upper)],
+                           members={t.label: [r.identifier for r in t.member_refs]
+                                    for t in interval.partition.categories})
+            yield row
+        assert seen == ["role_pair", "cohort", "tail_stage"]
+
+
 def _run():
     assert sys.platform == "linux" and __debug__
     yield "calibration", _calibrate()
@@ -673,6 +721,10 @@ def _run():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertion checks are required")
+    if len(sys.argv) == 3 and sys.argv[1] == "--scope-review" and sys.argv[2] in CASES:
+        for row in _scope_review(sys.argv[2]):
+            print(json.dumps(row), flush=True)
+        raise SystemExit(0)
     if len(sys.argv) == 3 and sys.argv[1] == "--large-audit" and sys.argv[2] in CASES:
         print(json.dumps(_w05_schedule(sys.argv[2])), flush=True)
         raise SystemExit(0)

@@ -7460,5 +7460,87 @@
         "log_sha256": "56cd251d5a828600b65901479c0ac000efe1d29bca0acde64ede01fa1cafa0cb"
       }
     }
+  },
+  "W05_scope_review": {
+    "status": "Open C2 scope review. No change in product decisions or fixtures. Do not promote these diagnostics to delivered results.",
+    "reproduce": "PYTHONPATH=src python -B tests/integration/test_h7_costs.py --scope-review H7-01 (also H7-V01, H7-V02, H7-V03). Original UTF-8, separate accepted ledgers per basis. Only 3 selected jobs per case and basis, no predecessors, finalization, file or CLI delivery. Snapshot replay replaces only temporal_basis and requested_time. No clock, rate or cap change.",
+    "observed": "All four: runtime/boundary._plan_context selects time_specific from known as_of. The ordered M008 generator/judge model paths still reach H7-MBASE and H7-TRAINING. graph/projections._record_time cannot qualify Evaluation records at the requested time. Both counts null (time_applicability_unknown); partial history retained. Snapshot gives 2 strict ancestors and 1 exact label. In M010 and M014 influence helper, the 14:00:00Z query cannot classify 11:40:00Z observations: 6 unknown and [0/6,6/6]. Snapshot Y=EA/EB/ED, F=EC/EF, U=EE; [3/6,4/6].",
+    "review": "CLAIMS_EVIDENCE_AND_LINEAGE_SPEC 24.1 specifies snapshot structural for origin/contribution and evaluator even with as_of. Check Definitions 20, 22, 25, 26 and the H7 pipeline oracle. Review per-operation snapshot versus instant selection under GOVERNANCE_AND_HANDOFF 3, Phase 6 section 6; keep strict instant controls for historical questions and action-specific times for routes. No fixture-specific routing, as_of deletion, or weakening of historical qualification. Rerun the four complete profiles after any change. Other actions and comparisons remain to be qualified.",
+    "sha256": "2edf69e28c2753f9eb93bb898b8ddd4080ed5caf4809f39f6eb17440a93c7ec7",
+    "columns": [
+      "ordinal",
+      "planned_units_with_finish",
+      "snapshot_units_with_finish"
+    ],
+    "cases": {
+      "H7-01": {
+        "role_pair": [
+          55,
+          803330,
+          689840
+        ],
+        "cohort": [
+          92,
+          582483,
+          371587
+        ],
+        "tail_stage": [
+          270,
+          1064177,
+          733886
+        ]
+      },
+      "H7-V01": {
+        "role_pair": [
+          55,
+          803166,
+          689676
+        ],
+        "cohort": [
+          92,
+          582483,
+          371587
+        ],
+        "tail_stage": [
+          270,
+          1064081,
+          733790
+        ]
+      },
+      "H7-V02": {
+        "role_pair": [
+          55,
+          822829,
+          709339
+        ],
+        "cohort": [
+          92,
+          588500,
+          377724
+        ],
+        "tail_stage": [
+          279,
+          1074988,
+          744961
+        ]
+      },
+      "H7-V03": {
+        "role_pair": [
+          55,
+          816648,
+          703158
+        ],
+        "cohort": [
+          92,
+          587319,
+          376623
+        ],
+        "tail_stage": [
+          279,
+          1078469,
+          748618
+        ]
+      }
+    }
   }
 }

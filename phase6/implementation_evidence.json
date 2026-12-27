@@ -777,6 +777,15 @@
       "check": "After 211bf71: 21/21 interruption controls passed in the targeted run. The same assertion failed on 898a1e4 hosted run 52061341447 (artifacts 17956563960, 17957311881, 17957596402) and local full 011 on 211bf71. Preserve failed runs; the old test assumed every unit was consumed.",
       "repair": "Replayed the ordinary value path. The full P13 absence search moved the last paid operation. Exactly 9,999,999 used; request 3 with 1 left stopped globally before debit, pending job 18 uncommitted. Bind the first exception, unchanged 1M/10M caps, all 17 completed jobs, HHI 26/36 and no recovered report. Product unchanged.",
       "open": "Original H7 value and UTF-8 controls and new full regressions to reconcile. W05 large-file work in progress."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:41:29+00:00",
+      "commit": "ed880464fb2caec7b962be5c39a5a487c76fd157",
+      "tree": "de153ef22939e80b4c010adb81f050573d819d0c",
+      "check": "29 passed (interruption and 4 original cases x 2 paths). Independent and checked-in scope probes produced the same 24 observations including actual per-job units with finish. Correct a test-only remaining-work readout to use the selected family ceiling.",
+      "scope": "D03 W05_scope_review: 2 upstream members retained yet counts null; all 6 influence subjects unresolved at a different instant. Isolated snapshot yields 2 and 1, and [3/6,4/6]. See lineage spec 24.1, Definitions 20,25,26. Keep both controls. The owner approved resources, not changing a public judgement.",
+      "open": "C2 evaluation required on scope selection; preserve explicit time checks on historical questions. Do not claim H7 acceptance. Recheck the default-mode interruption on fresh complete suites."
     }
   ]
 }
