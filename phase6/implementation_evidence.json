@@ -836,6 +836,16 @@
       "failure": "Local candidate 4f72782 changed a frozen helper signature; history guard rejected it before push. Four exploratory file calls cancelled; no success credited. Rebuilt from cfd60b7 within the permitted W03 planner body. Candidate changed first refused request; pinned measured debit, balance and stop without changing any limit.",
       "evidence": "phase6/h7_costs.json W06_event_schedule; w6file/<case>.log, w6file-rejected/, w6loops/. Independent controls in test_h7_accounting and test_analytical_interruption.",
       "next": "Reconcile eight internal loops, paired files, regression and hosted receipts before W06 closure."
+    },
+    {
+      "unit": "P6-W06",
+      "observed_utc": "2026-12-27T10:23:55+00:00",
+      "commit": "45719f5ebfc1232d773310284c990b4f3ef72c88",
+      "tree": "221f2388df5bff56677dd45177c269d39b073024",
+      "check": "W06_undated_followup: 14 targeted passes including the two unchanged all-family tests and nine public field regressions, then 10 temporal, scope and exact default debit controls. No changes to the public assertions. All 1122 jobs measured on the revised tree at unchanged per-job charges.",
+      "failure": "Supersedes candidate 49dcd32, hosted run 52091295912 attempt 1. Missing event times suppressed a structural path; repeated undated changes multiplied one public query. First failing receipt: Windows Server 2025 Python 3.13, 2 integration plus 9 public field cases. Earlier local full suite and replays stopped after reproduction; their partial logs are diagnostic only.",
+      "evidence": "D03 W06_undated_followup; w6-failures.json; w6-fix-11.log; w6-fix-control.log; w6file, w6loops and prior candidate traces archived separately.",
+      "next": "Require the repaired candidate's eight full internal schedules, four complete paired file calls, local suite and four hosted receipts. Keep the default invocation and every C3 ceiling unchanged."
     }
   ]
 }

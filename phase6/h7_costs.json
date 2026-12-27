@@ -9166,5 +9166,108 @@
     },
     "measurement": "Linux file audit on original bytes, normal opt-in accounting through begin_finalization inclusive. No claims about assembly or output. Committed columns: results including M010 helpers, findings, detached witness records. All prior keys preserved in order; no differences in their states or counts. Equality of charged job units outside M011 checked per key.",
     "controls": "Nine temporal/omission comparisons plus unknown, partial precision, future, channel, action, unbound submission, boundary and separate occurrence keys including ties. Default H7-01 value refused 3 with 2 left in job 18; all 17 prior jobs complete."
+  },
+  "W06_undated_followup": {
+    "checkpoint": "45719f5ebfc1232d773310284c990b4f3ef72c88",
+    "source_tree": "2fe7b253184fb1c39e924bd2f95166497f13be99",
+    "case_order": [
+      "H7-01",
+      "H7-V01",
+      "H7-V02",
+      "H7-V03"
+    ],
+    "cases": {
+      "H7-01": {
+        "plan_sha256": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "jobs": 276,
+        "planned_slots": 916,
+        "helper_results": 56,
+        "committed": [
+          972,
+          2343,
+          813
+        ],
+        "unchanged_key_order_and_states": 275,
+        "initial_work": 3860511,
+        "through_finalization_entry": 190189818,
+        "previous_entry": 189617723,
+        "routes": {
+          "H7-A": 561137,
+          "H7-D": 586343,
+          "H7-E": 560915,
+          "H7-R1-V1": 561192
+        },
+        "last_job": 5816700
+      },
+      "H7-V01": {
+        "plan_sha256": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "jobs": 276,
+        "planned_slots": 916,
+        "helper_results": 56,
+        "committed": [
+          972,
+          2339,
+          803
+        ],
+        "unchanged_key_order_and_states": 275,
+        "initial_work": 3853544,
+        "through_finalization_entry": 188947703,
+        "previous_entry": 188375854,
+        "routes": {
+          "H7-A": 560891,
+          "H7-D": 586097,
+          "H7-E": 560669,
+          "H7-R1-V1": 560946
+        },
+        "last_job": 5812692
+      },
+      "H7-V02": {
+        "plan_sha256": "692c5fcd0a8f2d2939c2c465a6546f81ff50b4e761256ef9401980d4ef7008d4",
+        "jobs": 285,
+        "planned_slots": 943,
+        "helper_results": 56,
+        "committed": [
+          999,
+          2471,
+          850
+        ],
+        "unchanged_key_order_and_states": 284,
+        "initial_work": 4072225,
+        "through_finalization_entry": 209463935,
+        "previous_entry": 208870077,
+        "routes": {
+          "H7-A": 582414,
+          "H7-D": 608414,
+          "H7-E": 582304,
+          "H7-R1-V1": 582309
+        },
+        "last_job": 6282208
+      },
+      "H7-V03": {
+        "plan_sha256": "b69ca5c1fa83031fc3e1073e61d632710380ae5a8795b8d2354e303119e74634",
+        "jobs": 285,
+        "planned_slots": 943,
+        "helper_results": 56,
+        "committed": [
+          999,
+          2443,
+          849
+        ],
+        "unchanged_key_order_and_states": 284,
+        "initial_work": 4032029,
+        "through_finalization_entry": 206112514,
+        "previous_entry": 205527860,
+        "routes": {
+          "H7-A": 572845,
+          "H7-D": 598617,
+          "H7-E": 572623,
+          "H7-R1-V1": 572900
+        },
+        "last_job": 6166851
+      }
+    },
+    "measurement": "Same original-byte file procedure. All 1122 operation keys, job fees, temporal bases, field states and commit counts identical to W06_event_schedule. Planning adds 140 units per case for classifying the known native times. Through finalization entry only; paired replay, reference closure and independent verification are later gates.",
+    "rejection": "After classifying occurrences the default H7-01 value invocation completes 17 jobs, spends exactly 10000000 and denies the next two-unit request in job 18. No partial debit, reset, extra reserve or continuation.",
+    "controls": "Unknown occurrence keeps its event ID and structural declaration. All undated sources share one structural question with no assigned instant. Known occurrences remain separately keyed, including equal times. No authority from a missing occurrence. Existing multi-event outcome inventory and all prior negative assertions retained."
   }
 }
