@@ -586,5 +586,45 @@
       "scope": "Historical direct wheel, sdist and rebuilt wheel checks. File publication of the installation control does not establish delivery of H7."
     },
     "gap": "W09: repeat candidate verification, installation, build inventories and platform-specific entry checks. Historical runs do not substitute for candidate results."
+  },
+  "w08_batches": {
+    "entry": "tests/scaffold/test_ci_contract.py --h7-cell CASE TASK --evidence-dir DIR",
+    "review": "tests/scaffold/test_ci_contract.py --h7-review --evidence-dir DIR",
+    "source": "tests/integration/test_h7_costs.py::_public_cell",
+    "logic": "tests/contract/test_h7_delivery.py::_w08_review",
+    "per_matrix": [
+      "H7-01.memory",
+      "H7-01.api",
+      "H7-01.cli",
+      "H7-01.api-digest",
+      "H7-01.cli-digest",
+      "H7-V01.memory",
+      "H7-V01.api",
+      "H7-V01.cli",
+      "H7-V01.api-digest",
+      "H7-V01.cli-digest",
+      "H7-V02.memory",
+      "H7-V02.api",
+      "H7-V02.cli",
+      "H7-V02.api-digest",
+      "H7-V02.cli-digest",
+      "H7-V03.memory",
+      "H7-V03.api",
+      "H7-V03.cli",
+      "H7-V03.api-digest",
+      "H7-V03.cli-digest",
+      "H7-01.repeat",
+      "H7-01.permuted"
+    ],
+    "receipt": "DIR/CASE.TASK/{request.json,exit.json,stdout.log,stderr.log,receipt.json}; successful delivery also requires report.json.gz and report.md.gz",
+    "limits": "Regular CI and each optional invocation keep their original guards. The large batches are mandatory for W08; this index grants no credit.",
+    "matrix": [
+      "ubuntu-24.04",
+      "windows-2025"
+    ],
+    "minors": [
+      "3.11",
+      "3.13"
+    ]
   }
 }

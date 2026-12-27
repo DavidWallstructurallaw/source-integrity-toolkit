@@ -64,6 +64,43 @@ units in total, including a 260-million-unit analysis ceiling. JSON stays
 at 64 MiB; Markdown can reach 80 MiB. The dossier cannot select this
 profile. See the [limits and evidence](phase6/boundary_review.md#measured-ceilings).
 
+### Reading a full H7 example
+
+From a clean source checkout, with the development environment active and `src` on `PYTHONPATH`:
+
+```python
+import json
+from pathlib import Path
+from source_integrity_toolkit import audit_bundle
+
+raw = Path("tests/fixtures/hero/H7-01.bundle.json").read_bytes()
+report = audit_bundle(json.loads(raw), options={"large_audit": True})
+data = json.loads(report.to_json_bytes())
+markdown = report.to_markdown_bytes().decode("utf-8")
+scopes = {s["id"]: s for s in data["scopes"]}
+reasons = {r["id"]: r["code"] for r in data["reasons"]}
+for row in data["results"]:
+    if (row["diagnostic_id"] == "SIT-M005"
+            and scopes[row["scope_ref"]]["dependency_dimension"] == "acquisition"):
+        print(row["result_state"], row["value"], [reasons[k] for k in row["reason_refs"]])
+```
+
+For H7-01, five of six contributions lead to one recorded origin and one
+to the other. The concentration is (5² + 1²) / 6² = 26/36. JSON preserves
+both integers; search Markdown for `Decimal display: 26/36 = 0.722222`.
+H7-V01 has 25/25. In H7-V02 the upstream record is incomplete
+(`unknown_endpoint`, `upstream_coverage_incomplete`); in H7-V03 a
+contribution reaches two origins without an allocation
+(`multi_origin_unallocated`). Both give `unavailable` with a null value
+for this metric even when the audit completed. Never substitute zero.
+
+On supported Linux, use a fresh destination for each call. See the private
+directory requirements below. After exit 0, read `report.json` and
+`report.md` in that destination. With `--raw-file-digest`, the value at
+`input_identity.raw_file_digest.value` covers every original byte,
+including trailing whitespace. This identifies bytes without verifying
+authenticity.
+
 ## File audit on Linux
 
 Use absolute string paths. Put the input in a trusted directory and keep it
@@ -175,6 +212,27 @@ This local command requires no `SIT_PHASE_UNIT` or fabricated GitHub event. It r
 Dependency installation is a developer operation and may access the package index. The installed product has zero third-party runtime dependencies. Package construction, clean offline installation, all 48 installed module hashes, private preparation and analytical witnesses, actual public memory reports, Linux file delivery and unsupported-platform refusals are tested. The product never imports developer guards, catalogs or tests. Six former historical wrappers now contain their current assertions directly; normal test collection does not fetch or execute historical Git blobs. Some developer boundary tests intentionally use real temporary Git repositories. Building and using the installed package does not require that history.
 
 Bare `pytest` retains its older scaffold-only configuration. Use the current entry above for complete local verification. Existing targeted pytest invocations are useful diagnostics and must be reported with their actual selected scope.
+
+### Separate H7 verification batches
+
+Use the same clean commit and interpreter for all cells in one external
+directory. Each command below creates a new subdirectory exclusively:
+
+```sh
+python -B tests/scaffold/test_ci_contract.py --h7-cell H7-01 memory --evidence-dir ../h7-local
+python -B tests/scaffold/test_ci_contract.py --h7-cell H7-01 api-digest --evidence-dir ../h7-local
+```
+
+Run each of `memory`, `api`, `cli`, `api-digest`, `cli-digest` once per
+H7-01, H7-V01, H7-V02 and H7-V03. Add `repeat` and `permuted` for
+H7-01 to exercise fresh processes, distinct hash seeds and entity order.
+Then run `python -B tests/scaffold/test_ci_contract.py --h7-review --evidence-dir ../h7-local`.
+The review requires all 22 cells, independently parses both saved encodings
+and checks same-mode byte stability. Windows Server must refuse file calls.
+Keep failed attempts outside the next fresh set. These developer-only checks
+use the fixed offline profile; they do not replace current verification.
+A local receipt cannot establish either hosted operating system or Python
+version. The existing CI workflow runs the regular suite only.
 
 ## CI and evidence
 

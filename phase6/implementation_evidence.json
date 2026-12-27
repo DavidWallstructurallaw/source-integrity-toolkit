@@ -876,6 +876,16 @@
       "failure": "W07 serial projection 43014.58 s per Linux interpreter before repeats. Current workflow and its guard are read-only in W08. No new matrix results yet.",
       "evidence": "W07 archive b98722f3d07c63df17aaa6f6325d436d307f1cb367e871aeab181e8b7824edea; run 52150820458. C3 opt-in only. Ordinary refusals retained separately.",
       "next": "Implement an exact-commit batch runner and strict reconciliation, then verify locally. A missing hosted combination blocks W08. Resolve scheduling separately without editing the frozen workflow."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-27T22:17:28+00:00",
+      "commit": "58171d0cb6a35780e39cf6dec8a29448eb8fbbe6",
+      "tree": "65e73e04ab5e4f8261807c7c4cbec7d66ea19626",
+      "check": "Batch driver, per-entry checks and independent review: 16 focused tests passed. Exercised both file paths with and without a digest and preserved initial refusals; replayed logical checks on all four prior pairs.",
+      "failure": "An isolated import and then a test-helper naming boundary rejected the early local draft. Preserved locally. Fixed the test path and used the approved Phase 6 test namespace. All committed parent edges checked. Hosted split matrix still required.",
+      "evidence": "T02/03/10/11, N01/02, V03. D04 W08 batch index. Historical inputs and reports are controls only. The four W05 errata apply exclusively to admission and preservation positive lists.",
+      "next": "Run the pinned candidate. No mixed commits or unstated retries. Preserve complete CI separately and withhold W08 until four hosted matrix reviews pass."
     }
   ]
 }
