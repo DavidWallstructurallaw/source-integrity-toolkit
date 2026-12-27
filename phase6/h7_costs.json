@@ -9016,5 +9016,53 @@
         "est_total_prior_delivery": 1955816713
       }
     }
+  },
+  "W06_C2_decision": {
+    "id": "C2-W06-2026-12-27",
+    "owner_decision": "Approved 2026-12-27 Pacific. Correct M011 under Lineage §24.1. Preserve the signed plan and prior measurements.",
+    "review_sha256": "59dc9afe8bd588bfacadc66db645ebe435ebbe122b15d31504f968d110bedc55",
+    "base": "812856f4e5e18bb5c2294fbd18c77b23366b0b14",
+    "prior_evidence_sha256": "1e02813506fd33cf67f75622b11028d1993af053c1a76f31de6ad440f530c28f",
+    "scope": "W03 planner: preserve existing targets; only extend within explicit inquiry system bounds for a linked submission, same channel and supplied action, with a structurally reachable target. Bind the matching change time or otherwise the request time. No guessed time or authority. Preserve separate event identities. W06 verify grants, scope, conflicts, outcomes, review and atomicity. No limits, fixtures or platform changes.",
+    "isolated_only": {
+      "H7-01": {
+        "original_jobs": 275,
+        "slots": 913,
+        "candidate_jobs": 276,
+        "candidate_slots": 916,
+        "new_key": "75ee5b1561b14497ec0c3f047de82832af8bc7399d22b38ebe5853f56e0db638",
+        "units": 558843,
+        "isolated_difference": 558838
+      },
+      "H7-V01": {
+        "original_jobs": 275,
+        "slots": 913,
+        "candidate_jobs": 276,
+        "candidate_slots": 916,
+        "new_key": "75ee5b1561b14497ec0c3f047de82832af8bc7399d22b38ebe5853f56e0db638",
+        "units": 558597,
+        "isolated_difference": 558592
+      },
+      "H7-V02": {
+        "original_jobs": 284,
+        "slots": 940,
+        "candidate_jobs": 285,
+        "candidate_slots": 943,
+        "new_key": "75ee5b1561b14497ec0c3f047de82832af8bc7399d22b38ebe5853f56e0db638",
+        "units": 579944,
+        "isolated_difference": 579939
+      },
+      "H7-V03": {
+        "original_jobs": 284,
+        "slots": 940,
+        "candidate_jobs": 285,
+        "candidate_slots": 943,
+        "new_key": "75ee5b1561b14497ec0c3f047de82832af8bc7399d22b38ebe5853f56e0db638",
+        "units": 570551,
+        "isolated_difference": 570546
+      }
+    },
+    "controls": "44 baseline checks plus nine controls: expiry before change, start after change, target omitted. No planning or delivery cost included.",
+    "rollback": "Revert the event-bound route change and its linked expectations; retain W05 time repair, previous keys, guards and the frozen inputs."
   }
 }

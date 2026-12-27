@@ -816,6 +816,16 @@
       "measure": "Highest loop entry 208870077/260000000. Max ordinary job 898611; M014 944633; M015 6282209. No quota or first-cause override. Forecast from the prior post-dispatch costs, not delivery evidence.",
       "regression": "Retain three earlier witness binding failures without publication and the earlier frozen PC10 mismatch. Compare all eight real assessments across the no-assessment fix. Product module and history guards passed.",
       "open": "Reconcile final report bytes, fields, witnesses and costs; final-tree reference, full regression and hosted checks pending. R1-V1 route scope remains separate for W06. N02 belongs to W07/W08."
+    },
+    {
+      "unit": "P6-W06",
+      "observed_utc": "2026-12-27T09:41:21+00:00",
+      "commit": "812856f4e5e18bb5c2294fbd18c77b23366b0b14",
+      "tree": "e2ba0ec9ad88256c719faaf98c4df24656b645bf",
+      "check": "W05 closure: 10994 local tests and 574 subtests, four hosted groups run 52082463902 attempt 1. All four paired file replays and 16 root comparisons checked. Three cases began on 38c0372; PC10 compatibility equivalence checked across all eight M009 jobs. V03, stopped under contention during Markdown verification, passed alone at 812856f in 2087.13 s, same ceilings.",
+      "failure": "M011 missed a system-bound correction target and used inquiry time for actions. Isolated routing probes: 44 baseline, 9 controls. C2 approved; estimates exclude planning and delivery.",
+      "evidence": "D03 W06_C2_decision; P6-W05-C2-evidence-812856f.zip, c2-route-decision.md, c2-routes.log.",
+      "next": "W03 scoped planner follow-up, then W06 raw/value, interruption, paired replay and full verification."
     }
   ]
 }
