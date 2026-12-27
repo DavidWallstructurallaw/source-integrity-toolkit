@@ -9064,5 +9064,107 @@
     },
     "controls": "44 baseline checks plus nine controls: expiry before change, start after change, target omitted. No planning or delivery cost included.",
     "rollback": "Revert the event-bound route change and its linked expectations; retain W05 time repair, previous keys, guards and the frozen inputs."
+  },
+  "W06_event_schedule": {
+    "checkpoint": "3ff558d8089dd938e0c335ff63d79a7576555301",
+    "source_tree": "575ea93aae8fd8411026f7e2c69cc5186308c5ce",
+    "case_order": [
+      "H7-01",
+      "H7-V01",
+      "H7-V02",
+      "H7-V03"
+    ],
+    "cases": {
+      "H7-01": {
+        "plan_sha256": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "jobs": 276,
+        "planned_slots": 916,
+        "helper_results": 56,
+        "committed": [
+          972,
+          2343,
+          813
+        ],
+        "unchanged_key_order_and_states": 275,
+        "initial_work": 3860371,
+        "through_finalization_entry": 190189678,
+        "previous_entry": 189617723,
+        "routes": {
+          "H7-A": 561137,
+          "H7-D": 586343,
+          "H7-E": 560915,
+          "H7-R1-V1": 561192
+        },
+        "last_job": 5816700
+      },
+      "H7-V01": {
+        "plan_sha256": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "jobs": 276,
+        "planned_slots": 916,
+        "helper_results": 56,
+        "committed": [
+          972,
+          2339,
+          803
+        ],
+        "unchanged_key_order_and_states": 275,
+        "initial_work": 3853404,
+        "through_finalization_entry": 188947563,
+        "previous_entry": 188375854,
+        "routes": {
+          "H7-A": 560891,
+          "H7-D": 586097,
+          "H7-E": 560669,
+          "H7-R1-V1": 560946
+        },
+        "last_job": 5812692
+      },
+      "H7-V02": {
+        "plan_sha256": "692c5fcd0a8f2d2939c2c465a6546f81ff50b4e761256ef9401980d4ef7008d4",
+        "jobs": 285,
+        "planned_slots": 943,
+        "helper_results": 56,
+        "committed": [
+          999,
+          2471,
+          850
+        ],
+        "unchanged_key_order_and_states": 284,
+        "initial_work": 4072085,
+        "through_finalization_entry": 209463795,
+        "previous_entry": 208870077,
+        "routes": {
+          "H7-A": 582414,
+          "H7-D": 608414,
+          "H7-E": 582304,
+          "H7-R1-V1": 582309
+        },
+        "last_job": 6282208
+      },
+      "H7-V03": {
+        "plan_sha256": "b69ca5c1fa83031fc3e1073e61d632710380ae5a8795b8d2354e303119e74634",
+        "jobs": 285,
+        "planned_slots": 943,
+        "helper_results": 56,
+        "committed": [
+          999,
+          2443,
+          849
+        ],
+        "unchanged_key_order_and_states": 284,
+        "initial_work": 4031889,
+        "through_finalization_entry": 206112374,
+        "previous_entry": 205527860,
+        "routes": {
+          "H7-A": 572845,
+          "H7-D": 598617,
+          "H7-E": 572623,
+          "H7-R1-V1": 572900
+        },
+        "last_job": 6166851
+      }
+    },
+    "measurement": "Linux file audit on original bytes, normal opt-in accounting through begin_finalization inclusive. No claims about assembly or output. Committed columns: results including M010 helpers, findings, detached witness records. All prior keys preserved in order; no differences in their states or counts. Equality of charged job units outside M011 checked per key.",
+    "controls": "Nine temporal/omission comparisons plus unknown, partial precision, future, channel, action, unbound submission, boundary and separate occurrence keys including ties. Default H7-01 value refused 3 with 2 left in job 18; all 17 prior jobs complete."
   }
 }

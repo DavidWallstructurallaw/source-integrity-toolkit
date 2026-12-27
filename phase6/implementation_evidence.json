@@ -826,6 +826,16 @@
       "failure": "M011 missed a system-bound correction target and used inquiry time for actions. Isolated routing probes: 44 baseline, 9 controls. C2 approved; estimates exclude planning and delivery.",
       "evidence": "D03 W06_C2_decision; P6-W05-C2-evidence-812856f.zip, c2-route-decision.md, c2-routes.log.",
       "next": "W03 scoped planner follow-up, then W06 raw/value, interruption, paired replay and full verification."
+    },
+    {
+      "unit": "P6-W06",
+      "observed_utc": "2026-12-27T09:55:56+00:00",
+      "commit": "3ff558d8089dd938e0c335ff63d79a7576555301",
+      "tree": "acd059214427b52eb4dead7217108cda82ef80d5",
+      "check": "W06_event_schedule: 1122 jobs, 3718 primary field slots, 224 M010 helpers. Same 1118 earlier keys in order; extra key on each case. All four interruption checkpoints pass. W06 isolated H7-01 44 result checks, 41 route tests, 8 new route cases, cutoff and exact refusal checks passed.",
+      "failure": "Local candidate 4f72782 changed a frozen helper signature; history guard rejected it before push. Four exploratory file calls cancelled; no success credited. Rebuilt from cfd60b7 within the permitted W03 planner body. Candidate changed first refused request; pinned measured debit, balance and stop without changing any limit.",
+      "evidence": "phase6/h7_costs.json W06_event_schedule; w6file/<case>.log, w6file-rejected/, w6loops/. Independent controls in test_h7_accounting and test_analytical_interruption.",
+      "next": "Reconcile eight internal loops, paired files, regression and hosted receipts before W06 closure."
     }
   ]
 }
