@@ -1000,3 +1000,145 @@ def test_new_invocation_cannot_reuse_another_invocations_paid_mapping_order(monk
     assert first_owner.used == before_first
     assert first_wrapper._owner is first_owner and second_wrapper._owner is second_owner
     assert counters(first_owner) == counters(second_owner) == (0, 0)
+
+
+def _p6_terminal(owner, kind):
+    assert owner.input_state == 'accepted' and owner._large
+    assert owner._phase == 'stopped' and owner._stop_kind == kind
+    assert owner._emergency_taken and owner._finalization_blocked
+    assert owner.used + owner.remaining == 2_400_000_000
+    with pytest.raises(RuntimeError, match='^emergency_delivery_already_used$'):
+        owner.take_emergency()
+
+
+@pytest.mark.parametrize('first_job_stop', (False, True))
+def test_p6_late_markdown_overflow_on_the_offline_invocation(
+        monkeypatch, invocation_source, first_job_stop):
+    """A real second-format refusal cannot replace an earlier task stop."""
+    from source_integrity_toolkit import audit_bundle
+
+    boundary, created = _observe_invocation(monkeypatch)
+    execute = boundary._execute_job
+    encode = boundary._encode_markdown_report
+    first, encoded = [], []
+
+    def limit_job(prepared, spec, ledger, port):
+        if spec.family != 'SIT-M002':
+            return execute(prepared, spec, ledger, port)
+        port.charge(1_000_000 - port.used)
+        used = port._owner.used
+        with pytest.raises(_AnalysisAborted) as cause:
+            port.charge(1)
+        assert port._owner.used == used and port.used == 1_000_000
+        first.append(cause.value)
+        raise cause.value
+
+    def fill_markdown(document, port):
+        owner, = created
+        assert port._owner is owner and owner._large
+        assert document['run']['processing_state'] == ('interrupted' if first_job_stop else 'completed')
+        assert owner._json_output_bytes > 0 and owner._markdown_output_bytes == 0
+        encoded.append(owner._json_output_bytes)
+        port.charge_output('markdown', 80 * 1024 * 1024)
+        return encode(document, port)
+
+    if first_job_stop:
+        monkeypatch.setattr(boundary, '_execute_job', limit_job)
+    monkeypatch.setattr(boundary, '_encode_markdown_report', fill_markdown)
+    with pytest.raises(AuditAbort) as stopped:
+        audit_bundle(invocation_source, options={'large_audit': True})
+    owner, = created
+    size, = encoded
+    _assert_public_abort(stopped.value, 'accepted')
+    _p6_terminal(owner, 'job' if first_job_stop else 'output')
+    assert counters(owner) == (size, 83_886_080)
+    if first_job_stop:
+        assert first == [owner._cause] and owner._cause is first[0]
+        assert owner._cause.limit_id == 'WU9-L11'
+    else:
+        assert not first and owner._cause.limit_id == 'WU9-L14'
+
+
+@pytest.mark.parametrize('fault', ('json', 'markdown', 'stale_pairs', 'dangling_scope', 'cancel'))
+def test_p6_offline_delivery_rejects_invalid_or_cancelled_pair(
+        monkeypatch, invocation_source, fault):
+    """Exercise the public call, including the check after the last private seal."""
+    from source_integrity_toolkit import audit_bundle
+
+    boundary, created = _observe_invocation(monkeypatch)
+    deliver = boundary._deliver_report
+    reached, sealed = [], []
+
+    def at_seal(document, raw, markdown, port):
+        assert port._owner is created[0] and counters(created[0]) == (len(raw), len(markdown))
+        sealed.append(True)
+        result = deliver(document, raw, markdown, port)
+        if fault == 'cancel':
+            # Cancel on the final check between private construction and return.
+            reached.append('cancel')
+            port_type = type(port)
+            original = port_type.check
+
+            def cancel(current):
+                if current is port:
+                    current._owner.cancel()
+                return original(current)
+
+            monkeypatch.setattr(port_type, 'check', cancel)
+        return result
+
+    monkeypatch.setattr(boundary, '_deliver_report', at_seal)
+    if fault in ('json', 'markdown'):
+        name = '_encode_' + fault + '_report'
+        encode = getattr(boundary, name)
+
+        def corrupt(document, port):
+            raw = encode(document, port)
+            changed = raw.replace(b'not_recorded_by_SIT-RP-0.1', b'NOT_recorded_by_SIT-RP-0.1', 1)
+            assert len(raw) == len(changed) and raw != changed
+            reached.append(fault)
+            return changed
+
+        monkeypatch.setattr(boundary, name, corrupt)
+    elif fault == 'stale_pairs':
+        verify = boundary._verify_json_report
+
+        def stale(document, raw, port):
+            # Same entry address, different mapping: even equal bytes must not
+            # authorize stale metadata from another frozen object.
+            exact, order = port._pairs[id(document)]
+            assert exact is document
+            foreign = report_contract._ReportMapping(document._pairs)
+            assert foreign is not document
+            port._pairs[id(document)] = (foreign, order)
+            reached.append(fault)
+            return verify(document, raw, port)
+
+        monkeypatch.setattr(boundary, '_verify_json_report', stale)
+    elif fault == 'dangling_scope':
+        freeze = report_contract._freeze_report_document
+
+        def dangling(document, port, *, assembled=False):
+            assert assembled and document['results']
+            row = document['results'][0]
+            assert row['scope_ref'] in {s['id'] for s in document['scopes']}
+            assert all(s['id'] != 'SIT-SCP-999999' for s in document['scopes'])
+            row['scope_ref'] = 'SIT-SCP-999999'
+            frozen = freeze(document, port, assembled=assembled)
+            reached.append(fault)
+            return frozen
+
+        monkeypatch.setattr(report_contract, '_freeze_report_document', dangling)
+    with pytest.raises(AuditCancelled if fault == 'cancel' else AuditAbort) as stopped:
+        audit_bundle(invocation_source, options={'large_audit': True})
+    owner, = created
+    assert reached == [fault] and sealed == ([True] if fault == 'cancel' else [])
+    assert (counters(owner) == (0, 0) if fault == 'dangling_scope' else all(counters(owner)))
+    if fault == 'cancel':
+        assert stopped.value.input_validation_state == 'accepted'
+        assert stopped.value.publication_state == 'not_published'
+        assert not hasattr(stopped.value, 'report')
+        _p6_terminal(owner, 'cancel')
+    else:
+        _assert_public_abort(stopped.value, 'accepted', 'execution_failed')
+        _p6_terminal(owner, 'failure')
