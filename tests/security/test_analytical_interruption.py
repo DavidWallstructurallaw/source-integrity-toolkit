@@ -367,14 +367,19 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
     monkeypatch.setattr(boundary, '_new_analysis_budget', tracked)
     monkeypatch.setattr(boundary, '_execute_job', observe)
     out = boundary._analyze_value(value)
-    assert len(budgets) == 1 and budgets[0].used == 9_999_999
+    assert len(budgets) == 1 and budgets[0].used == 10_000_000
     assert resources._JOB_WORK_LIMIT == 1_000_000 and resources._WORK_LIMIT == 10_000_000
     safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
     assert out.qualifications == ('WU9-L11',)
     assert budgets[0]._stop_kind == 'global' and budgets[0]._finalization_blocked
     assert budgets[0]._cause.limit_id == 'WU9-L11' and budgets[0]._emergency_taken
-    assert started == ['SIT-M001'] + ['SIT-M002'] * 5 + ['SIT-M003'] * 5 + ['SIT-M004'] * 5
-    assert len(completed) == 15
+    assert started == (['SIT-M001'] + ['SIT-M002'] * 5 + ['SIT-M003'] * 5 +
+                       ['SIT-M004'] * 5 + ['SIT-M005'] * 2)
+    assert len(completed) == 17
+    hhi, = completed[-1]
+    assert hhi.ref.field_key == 'single_origin_contribution_hhi'
+    assert hhi.ref.scope.dependency_dimension == 'acquisition'
+    assert (hhi.value.numerator, hhi.value.denominator) == (26, 36)
     inventory = {row.ref.field_key: row for row in completed[0] if row.ref.diagnostic_id == 'SIT-M001'}
     assert inventory['nominal_seed_artifact_record_count'].value.value == 6
     assert inventory['seed_evidence_item_count'].value.value == 6

@@ -585,6 +585,42 @@
         "w04b-diff.py": "952b7120c51fdb41714a5109cab2c7958b6712e8bc6ae451141121302df6c996"
       },
       "next": "Bind the natural schedules to the newly observed completions, preserve forced limits, measure cumulative cost and run full verification. No advance to W05."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T03:15:28+00:00",
+      "commit": "700e480799a0ec5f235d2ed349c7392c7968bdfa",
+      "tree": "82bf46619c04c6d8d6cbc5994942d526cc430781",
+      "scope": "Second W04 trial. Check all four acquisition membership maps and resolution fractions against frozen oracles, including missing and shared parents. Require exact HHI only where its acquisition job completed. The partial result in V01 never counts as a finished job.",
+      "checks": {
+        "direct": "9 passed in 64.98 s: eight original input runs and fixed-clock global refusal.",
+        "value_utf8_first_refused": [
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            16,
+            15
+          ]
+        ],
+        "natural_HHI": "26/36 H7-01 value; 25/25 H7-V01 value and UTF-8."
+      },
+      "failure": "All first refusals are global during analysis. No report returned, no job-first event or second finalization refusal on these originals.",
+      "evidence": {
+        "w04b-hero.xml": "fc0416b2529dc0a9177aee7065a364d25341af1e1db558376c0c3c4c2cd9ff9f",
+        "w04b-first.log": "d16dbcaa19916cbe178c5916dafac8cd616338d2080faeb8ef3cd1da947eb921",
+        "w04b-bytes.log": "75543721a45b64648c5419ca3f7913e749e88b49135b676966668973d8863b46"
+      },
+      "next": "Migrate the paired public controls at W02 ownership, then complete the W04 natural cost ledger."
     }
   ]
 }

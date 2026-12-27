@@ -124,7 +124,18 @@ def _hero_analysis(raw, expected, mode):
     assert result.execution_state in ('completed', 'interrupted')
     checked = []
     origins, members = {}, {}
+    acquisition = {}
     for row in committed:
+        if row.ref.diagnostic_id in ('SIT-M004', 'SIT-M005') and row.ref.scope.dependency_dimension == 'acquisition':
+            field = row.ref.field_key
+            assert row.ref.scope.inquiry_ref.identifier == expected['inquiry']
+            assert [r.identifier for r in row.ref.scope.claim_refs] == [expected['claim']]
+            assert row.execution_state == 'completed' and row.result_state == 'available'
+            if field == 'per_seed_origin_memberships':
+                acquisition[field] = {item.member_ref.identifier: [r.identifier for r in item.origin_refs]
+                                      for item in row.value.memberships}
+            elif field in ('documentary_origin_resolution_fraction', 'single_origin_contribution_hhi'):
+                acquisition[field] = {'numerator': row.value.numerator, 'denominator': row.value.denominator}
         if row.ref.diagnostic_id == 'SIT-M002' and row.ref.scope.dependency_dimension == 'acquisition':
             field = row.ref.field_key
             assert field not in origins
@@ -189,7 +200,7 @@ def _hero_analysis(raw, expected, mode):
             'first_rejected_charge': rejected[:1], 'finalization_rejected_charge': final_rejected[:1],
             'completed_inventory_fields': sorted(checked),
             'jobs': jobs, 'finished': len(finished), 'finished_units': finished,
-            'origins': origins, 'members': members,
+            'origins': origins, 'members': members, 'acquisition': acquisition,
             'delivered_result_count': len(result.results) if type(result) is _AnalyticalOutcome else 0,
             'input_unchanged': source == before}
 
@@ -216,9 +227,21 @@ def _p6_check_original_stops(row):
     ids = [i['origin_ref'] for i in oracle['origin_incidences']]
     assert row['members'] == {'reached_origin_record_count': ids,
                               'documentary_origin_boundary_record_count': ids}
-    prefix = ['SIT-M001'] + ['SIT-M002'] * 5 + ['SIT-M003'] * 5 + ['SIT-M004'] * 5 + ['SIT-M005']
-    ordinal = {'H7-01': (16, 15), 'H7-V01': (17, 16), 'H7-V02': (12, 12),
-               'H7-V03': (15, 14)}[case][('value', 'utf8').index(row['mode'])]
+    prefix = (['SIT-M001'] + ['SIT-M002'] * 5 + ['SIT-M003'] * 5 +
+              ['SIT-M004'] * 5 + ['SIT-M005'] * 5)
+    ordinal = {'H7-01': (18, 17), 'H7-V01': (19, 18), 'H7-V02': (15, 14),
+               'H7-V03': (16, 15)}[case][('value', 'utf8').index(row['mode'])]
+    # Include unassigned seeds and multiple parents. Only completed M005
+    # acquisition jobs contribute an HHI, never a projected or resumed value.
+    fields = oracle['selected_field_expectations']
+    acquisition = {
+        'per_seed_origin_memberships': {
+            seed: [i['origin_ref'] for i in oracle['origin_incidences'] if seed in i['member_refs']]
+            for seed in oracle['populations']['source_contributions']},
+        'documentary_origin_resolution_fraction': fields['SIT-M004.documentary_origin_resolution_fraction']['value']}
+    if ordinal > 17:
+        acquisition['single_origin_contribution_hhi'] = fields['SIT-M005.single_origin_contribution_hhi']['value']
+    assert row['acquisition'] == acquisition
     assert row['jobs'] == prefix[:ordinal]
     assert row['finished'] == len(row['finished_units']) == ordinal - 1
     assert all(0 < n <= 1_000_000 for n in row['finished_units'])
@@ -229,14 +252,6 @@ def _p6_check_original_stops(row):
     first, = row['first_rejected_charge']
     assert 0 <= first['elapsed_ns'] <= 60_000_000_000
     assert 0 < first['job_before'] <= 1_000_000
-    if case != 'H7-V02':
-        assert first['kind'] == row['stop_kind'] == 'global'
-        assert row['used'] == first['used_before'] and not row['finalization_rejected_charge']
-        assert 0 <= 10_000_000 - row['used'] < first['requested'] <= 1_000_000 - first['job_before']
-        return
-    last, = row['finalization_rejected_charge']
-    assert first['kind'] == row['stop_kind'] == 'job' and first['job_before'] == 1_000_000
-    assert 0 < first['requested'] <= 10_000_000 - first['used_before']
-    assert first['used_before'] < last['used_before'] == row['used'] <= 10_000_000
-    assert last['requested'] > 10_000_000 - last['used_before']
-    assert 0 <= first['elapsed_ns'] <= last['elapsed_ns'] <= 60_000_000_000
+    assert first['kind'] == row['stop_kind'] == 'global'
+    assert row['used'] == first['used_before'] and not row['finalization_rejected_charge']
+    assert 0 <= 10_000_000 - row['used'] < first['requested'] <= 1_000_000 - first['job_before']
