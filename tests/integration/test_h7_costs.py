@@ -658,7 +658,7 @@ def _w05_schedule(case):
 
 
 def _scope_review(case):
-    """Compare three selected jobs with the same inputs under an isolated snapshot.
+    """Compare the C2 plan with the old exact-instant question for three jobs.
 
     No preceding jobs, coalescing, delivery or historical reconstruction. Return
     observations only: a changed recommendation requires separate review.
@@ -666,7 +666,7 @@ def _scope_review(case):
     from dataclasses import replace
 
     raw = _source(case)
-    for mode in ("planned", "snapshot"):
+    for mode in ("planned", "instant"):
         owner = boundary._new_analysis_budget()
         owner.request_large_audit()
         prepared = boundary._admit(raw, supplied_utf8=True, budget=owner)
@@ -680,8 +680,10 @@ def _scope_review(case):
                     op[0] in ("cohort", "tail_stage") and op[1] == "H7-COV-USE"):
                 continue
             seen.append(op[0])
-            if mode == "snapshot":
-                ctx = replace(spec.context, temporal_basis="snapshot_structural", requested_time=None)
+            assert spec.context.temporal_basis == "snapshot_structural"
+            assert dict(spec.context.requested_time.fields.items) == json.loads(raw)["inquiries"][0]["as_of"]
+            if mode == "instant":
+                ctx = replace(spec.context, temporal_basis="time_specific")
                 spec = replace(spec, context=ctx)
             port = owner.start_job(spec.family)
             boundary._execute_job(prepared, spec, owner.witnesses, port)
@@ -701,6 +703,82 @@ def _scope_review(case):
                                     for t in interval.partition.categories})
             yield row
         assert seen == ["role_pair", "cohort", "tail_stage"]
+
+
+def test_snapshot_role_and_stage_scopes_do_not_assert_exact_time():
+    reviews = {"planned": {}, "instant": {}}
+    for row in _scope_review("H7-01"):
+        reviews[row["mode"]][row["kind"]] = row
+    planned, instant = reviews["planned"], reviews["instant"]
+    assert planned["role_pair"]["counts"] == [2, 1]
+    assert planned["role_pair"]["ancestors"] == ["H7-MBASE", "H7-TRAINING"]
+    assert "upstream_coverage_incomplete" in planned["role_pair"]["reasons"]
+    assert instant["role_pair"]["counts"] == [None, None]
+    for kind in ("cohort", "tail_stage"):
+        assert planned[kind]["interval"] == [[3, 6], [4, 6]]
+        assert planned[kind]["members"] == {
+            "Y": ["H7-EA", "H7-EB", "H7-ED"], "F": ["H7-EC", "H7-EF"], "U": ["H7-EE"]}
+        assert instant[kind]["interval"] == [[0, 6], [6, 6]]
+        assert instant[kind]["members"]["U"] == ["H7-E" + c for c in "ABCDEF"]
+
+
+def test_cutoff_limits_native_eligibility_without_erasing_records_or_authority_time():
+    source = json.loads(_source("H7-01"))
+    cutoff = source["inquiries"][0]["as_of"]
+    records = {r["id"]: r["data"] for r in source["records"]}
+    assertions = {r["id"]: r for r in source["assertions"]}
+    # Same instant at a different offset is eligible. The next fractional
+    # second, a day without an instant and missing time do not establish it.
+    same = dict(cutoff, value="2026-01-10T06:00:00-08:00")
+    later = dict(cutoff, value="2026-01-10T06:00:00.001-08:00")
+    records["H7-PU-A"]["observed_at"] = same
+    records["H7-PU-B"]["observed_at"] = later
+    records["H7-PU-C"]["observed_at"] = dict(cutoff, precision="date", value="2026-01-10")
+    records["H7-PU-D"]["observed_at"] = dict(state="unknown", precision=None, value=None, reason="Gap.")
+    records["H7-EVAL"]["occurred_at"] = later
+    assertions["H7-EXT-F"]["data"]["details"]["relevant_time"] = later
+    assertions["H7-INT-A"]["asserted_at"] = later
+    assertions["H7-COV-SEL"]["scope"]["effective_window"].update(start=later, end=same)
+    owner = boundary._new_analysis_budget()
+    owner.request_large_audit()
+    prepared = boundary._admit(source, supplied_utf8=False, budget=owner)
+    plan = boundary._plan_analysis(prepared, owner)
+    owner.record_input_acceptance()
+    seen = Counter()
+    for spec in plan.jobs:
+        kind, *args = spec.operation_key
+        assert dict(spec.context.requested_time.fields.items) == cutoff
+        if kind in ("route", "case", "graph_witness", "canonical_assurance", "assessment"):
+            assert spec.context.temporal_basis == "time_specific"
+            seen["strict"] += 1
+        if not (kind in ("cohort", "tail_stage") and args[0] in ("H7-COV-SEL", "H7-COV-USE")
+                or kind == "externality" or kind == "role_pair" and
+                args[1:4] == ["generator", "judge", "model_ancestry"]):
+            continue
+        seen[kind] += 1
+        assert spec.context.temporal_basis == "snapshot_structural"
+        port = owner.start_job(spec.family)
+        boundary._execute_job(prepared, spec, owner.witnesses, port)
+        owner.finish_job(port)
+        rows = {r.ref.field_key: r for r in port._committed[0]}
+        if kind == "role_pair":
+            for name in ("shared_recorded_ancestor_count", "matching_family_label_count"):
+                assert rows[name].result_state == "unavailable" and rows[name].value is None
+        elif kind == "externality":
+            disclosure, = rows["externality_assessment_disclosures"].value.records
+            assert disclosure.source.identifier == args[0]
+            fields = dict(disclosure.fields.items)
+            assert fields["qualified_externality"] == "unavailable"
+            assert "time_applicability_unknown" in fields["reason_codes"].items
+        elif args[0] == "H7-COV-USE":
+            parts = rows["stage_member_partition"].value.categories
+            assert {c.label: [m.identifier for m in c.member_refs] for c in parts} == {
+                "Y": ["H7-EA"], "F": ["H7-EF"], "U": ["H7-EB", "H7-EC", "H7-ED", "H7-EE"]}
+            assert len(rows["pipeline_stage_disclosures"].value.records) == 6
+        else:
+            assert rows["stage_occurrence_fraction"].value is None
+    assert seen.pop("strict") > 0
+    assert seen == {"role_pair": 1, "externality": 2, "cohort": 2, "tail_stage": 2}
 
 
 def _run():
