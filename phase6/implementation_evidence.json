@@ -750,6 +750,15 @@
       "tree": "fb7dcd6d5fd50134ed9ea84b6ee5dc2fc2297e3e",
       "check": "All 27 parent records validated; reviewed module inventory 48, no source/import errors. V01/V02 exact six-file C3 predecessor/successor pairs are fixed, with no authorization by candidate records. Controls and product tested together on next commit.",
       "trace": "An observer path collision overwrote the raw V03 log after measurement validation. Its aggregate, historical original digest and both measured output files were retained. Fresh run has separate names. Prior head ec5c440: hosted 52058129231 passed 4/4. 898a1e4: hosted 52061341447 in progress."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:27:55+00:00",
+      "commit": "0b8cd032280831c78de5ad70bdbdde377e34057c",
+      "tree": "f0a2b57df3557439e42f582e1c08a892840fbcec",
+      "check": "13 focused checks passed on actual repository files: prospective limits, rights, cancellation, single clock, legacy report, digest, CLI flags and atomic publication. Product hashes match the six-file transition. Probe --large-audit CASE enables a full guarded file run with post-return W05 checks.",
+      "limits": "Explicit large_audit only. Admission unchanged. 260000000 through analysis; 2400000000 work and 2700 seconds total; only M014/M015 job ceilings changed; 80 MiB Markdown; retain JSON and witness limits. No per-source profile selection.",
+      "open": "All four original files rerunning in a copy with the same product bytes; verify before reporting product delivery. No phase acceptance or merge."
     }
   ]
 }

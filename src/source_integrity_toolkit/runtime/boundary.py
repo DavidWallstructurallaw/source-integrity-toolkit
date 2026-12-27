@@ -947,6 +947,7 @@ def _commit_job(port, results, findings, witnesses):
     for result in results:
         _charge_link(result.ref, port)
     port.charge(len(results) + len(findings) + len(witnesses) + 4)
+    port._owner.retain_cells(len(results) + len(findings) + len(witnesses))
     previous = port._committed
     if previous is None:
         previous = ((), (), ())
@@ -1106,8 +1107,9 @@ def _complete_analysis(prepared, plan, budget):
     """
     results, findings, witnesses, job_outcomes = [], [], [], []
     interrupted = None
+    budget.check_schedule(len(plan.jobs))
     for index, spec in enumerate(plan.jobs):
-        job = budget.start_job()
+        job = budget.start_job(spec.family) if budget._large else budget.start_job()
         try:
             _execute_job(prepared, spec, budget.witnesses, job)
             budget.finish_job(job)
@@ -1217,10 +1219,10 @@ def _stopped_report(budget, cause, prepared, *, file_identity=None):
     raise _emergency_report_abort(budget) from None
 
 
-def _audit_value(value: object):
+def _audit_value(value: object, *, large_audit=False):
     """Internal complete in-process report invocation with one fixed budget.
 
-    No options, caller port, callbacks, files or network are accepted. The
+    Only the trusted profile flag is accepted; no caller port or callback. The
     returned report owns only the frozen selected document and complete bytes.
     Preparation, every analytical job, disclosure, assembly and both renderers
     retain one ledger, start time and reserve through the last delivery check.
@@ -1236,6 +1238,8 @@ def _audit_value(value: object):
     prepared = None
     try:
         try:
+            if large_audit:
+                budget.request_large_audit()
             prepared = _admit(value, supplied_utf8=False, budget=budget)
             plan = _plan_analysis(prepared, budget)
             budget.record_input_acceptance()
@@ -1277,15 +1281,23 @@ def _file_options(options, budget):
     budget.charge(1)
     if options is None:
         return False
-    if type(options) is not dict or len(options) > 1:
+    if type(options) is not dict or len(options) > 2:
         raise AuditUsageError()
     # Do not query the table by name: a colliding key can execute __eq__.
+    digest = large = False
     for key, value in options.items():
         budget.charge(4)
-        if type(key) is not str or type(value) is not bool or key != "raw_file_digest":
+        if type(key) is not str or type(value) is not bool:
             raise AuditUsageError()
-        return value
-    return False
+        if key == "raw_file_digest":
+            digest = value
+        elif key == "large_audit":
+            large = value
+        else:
+            raise AuditUsageError()
+    if large:
+        budget.request_large_audit()
+    return digest
 
 
 def _device(stem):

@@ -284,3 +284,148 @@ def test_enumerating_an_unresolved_edge_target_does_not_close_coverage():
         result, _, _ = basis.coverage_check(source, subject_refs=("origin",))
         assert result.state == ("unmet" if target == "unresolved" else "met")
         assert result.reason_codes == (("upstream_coverage_incomplete",) if target == "unresolved" else ())
+
+
+def _offline():
+    from source_integrity_toolkit.runtime import resources
+
+    owner = resources._new_analysis_budget()
+    owner.request_large_audit()
+    return owner
+
+
+def test_large_audit_requires_a_trusted_invocation_before_acceptance(monkeypatch):
+    from source_integrity_toolkit.runtime import resources
+
+    now = 37
+    monkeypatch.setattr(resources, "monotonic_ns", lambda: now)
+    owner = _offline()
+    assert owner.used + owner.remaining == 10_000_000
+    owner.charge(owner.remaining)
+    with pytest.raises(_AnalysisAborted) as stopped:
+        owner.charge(1)
+    assert stopped.value.limit_id == "WU9-L11" and owner.input_state == "not_completed"
+    assert owner.take_emergency() is stopped.value
+    with pytest.raises(RuntimeError):
+        owner.take_emergency()
+
+    owner = _offline()
+    now += 60_000_000_001
+    with pytest.raises(_AnalysisAborted) as expired:
+        owner.record_input_acceptance()
+    assert expired.value.limit_id == "WU9-L12" and owner.input_state == "not_completed"
+
+    owner = resources._new_analysis_budget()
+    owner.record_input_acceptance()
+    with pytest.raises(_AnalysisAborted):
+        owner.request_large_audit()
+    assert owner._stop_kind == "failure"
+
+
+@pytest.mark.parametrize("family,ceiling", [
+    ("SIT-M008", 1_000_000), ("SIT-M010", 1_000_000),
+    ("SIT-M014", 1_650_000), ("SIT-M015", 7_600_000)])
+def test_large_audit_family_caps_are_prospective_and_not_transferable(family, ceiling):
+    owner = _offline()
+    owner.record_input_acceptance()
+    original = owner.used
+    job = owner.start_job(family)
+    job.charge(ceiling - 1)
+    job.charge(1)
+    assert job.used == ceiling and owner.used == original + 5 + ceiling
+    with pytest.raises(_AnalysisAborted) as first:
+        owner.finish_job(job)
+    assert job.used == ceiling and first.value.limit_id == "WU9-L11" and owner._stop_kind == "job"
+    finalizer = owner.begin_finalization()
+    with pytest.raises(_AnalysisAborted) as second:
+        finalizer.charge(owner.remaining + 1)
+    assert first.value is second.value and owner._finalization_blocked
+
+
+def test_large_audit_uses_one_start_one_reserve_and_separate_limits(monkeypatch):
+    from source_integrity_toolkit.runtime import resources
+
+    now = 57
+    monkeypatch.setattr(resources, "monotonic_ns", lambda: now)
+    owner = _offline()
+    now += 59_000_000_000
+    owner.charge(500)
+    before = owner.used
+    owner.record_input_acceptance()
+    assert owner.used == before and owner.remaining + before == 260_000_000
+    owner.check_schedule(352)
+    held = owner.start_job("SIT-M008")
+    owner.retain_cells(5375)
+    owner.retain_cells(1)
+    owner.finish_job(held)
+    owner.charge(owner.remaining)
+    with pytest.raises(_AnalysisAborted):
+        owner.charge(1)
+    assert owner.used == 260_000_000 and owner._stop_kind == "global"
+
+    owner = _offline()
+    started = now
+    now += 59_000_000_000
+    owner.record_input_acceptance()
+    now = started + 2_700_000_000_000 - 1
+    port = owner.begin_report_encoding(owner.begin_finalization())
+    port.check()
+    now += 1
+    port.charge(0)
+    now += 1
+    with pytest.raises(_AnalysisAborted) as expired:
+        port.charge(1)
+    assert expired.value.limit_id == "WU9-L12"
+    assert owner._start == started and owner._stop_kind == "time"
+
+    owner = _offline()
+    owner.record_input_acceptance()
+    port = owner.begin_report_encoding(owner.begin_finalization())
+    assert owner.used + owner.remaining == 2_400_000_000
+    port.charge(owner.remaining - 1)
+    port.charge(1)
+    with pytest.raises(_AnalysisAborted) as exhausted:
+        port.charge(1)
+    assert owner.used == 2_400_000_000 and exhausted.value.limit_id == "WU9-L11"
+
+
+def test_large_profile_bounds_retained_cells_jobs_and_cancellation():
+    from source_integrity_toolkit.contracts.execution import _AuditCancelled
+
+    for call in (lambda o: o.check_schedule(353), lambda o: o.retain_cells(5377)):
+        owner = _offline()
+        owner.record_input_acceptance()
+        owner.start_job("SIT-M008")
+        with pytest.raises(_AnalysisAborted) as error:
+            call(owner)
+        assert error.value.limit_id == "WU9-L11" and owner._held_cells == 0
+    owner = _offline()
+    owner.record_input_acceptance()
+    job = owner.start_job("SIT-M015")
+    with pytest.raises(_AuditCancelled) as first:
+        owner.cancel()
+    with pytest.raises(_AuditCancelled) as later:
+        job.charge(1)
+    assert later.value is first.value and job.used == 0
+
+
+@pytest.mark.parametrize("kind", ["json", "markdown"])
+def test_large_profile_still_refuses_extra_bytes_and_witness_members(kind):
+    from source_integrity_toolkit.contracts.execution import _ReportAborted
+
+    owner = _offline()
+    owner.record_input_acceptance()
+    port = owner.begin_report_encoding(owner.begin_finalization())
+    port.charge_output("json", 67_108_864)
+    port.charge_output("markdown", 83_886_079)
+    port.charge_output("markdown", 1)
+    with pytest.raises(_ReportAborted) as stopped:
+        port.charge_output(kind, 1)
+    assert stopped.value.limit_id == "WU9-L14"
+    owner = _offline()
+    owner.record_input_acceptance()
+    port = owner.begin_report_encoding(owner.begin_finalization())
+    port.reserve_report_witness(20_000, 100_000)
+    with pytest.raises(_AnalysisAborted) as stopped:
+        port.reserve_report_witness(0, 1)
+    assert stopped.value.limit_id == "WU9-L13"

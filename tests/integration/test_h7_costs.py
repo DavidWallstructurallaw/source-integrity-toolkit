@@ -535,6 +535,112 @@ def _w05_results(outcome, case):
             "shared_paths": len(paths), "stage_records": len(stages)}
 
 
+def test_explicit_large_audit_invocation_keeps_small_reports_and_exact_options(monkeypatch, capsys):
+    import pytest
+    from source_integrity_toolkit import AuditUsageError, cli
+
+    original = public._minimal_value()
+    normal = audit_bundle(original)
+    for mode in (True, False):
+        offline = audit_bundle(original, options={"large_audit": mode, "raw_file_digest": False})
+        assert offline.to_json_bytes() == normal.to_json_bytes()
+        assert offline.to_markdown_bytes() == normal.to_markdown_bytes()
+
+    class Trap:
+        def __bool__(self):
+            raise AssertionError("coerced an option")
+
+        def __hash__(self):
+            return hash("large_audit")
+
+        def __eq__(self, value):
+            raise AssertionError("looked up a foreign key")
+
+    for invalid in ({"large_audit": 1}, {"large_audit": Trap()}, {Trap(): True},
+                    {"large_audit": True, "budget": 100_000_000},
+                    {"large_audit": True, "raw_file_digest": True}):
+        with pytest.raises(AuditUsageError):
+            audit_bundle(Trap(), options=invalid)
+        if "raw_file_digest" not in [k for k in invalid if type(k) is str]:
+            with pytest.raises(AuditUsageError):
+                boundary._begin_file("/input", "/output", invalid)
+
+    calls = []
+
+    def audited(source, target, *, options):
+        calls.append(options)
+        return type("Success", (), {"exit_code": 0})()
+
+    monkeypatch.setattr(cli, "audit_file", audited)
+    entry = ["audit", "/input", "--output", "/result"]
+    assert cli.main(entry + ["--large-audit", "--raw-file-digest"]) == 0
+    assert cli.main(entry + ["--large-audit", "--large-audit"]) == 64
+    assert cli.main(entry + ["--large-audit=1"]) == 64
+    assert calls == [{"large_audit": True, "raw_file_digest": True}]
+    assert capsys.readouterr().out == "Audit completed.\n"
+
+
+def test_large_file_profile_keeps_atomic_output_and_digest():
+    import pytest
+
+    if sys.platform != "linux":
+        pytest.skip("protected Linux file host required")
+    with patch.object(sys, "path", [str(ROOT / "tests/contract"), *sys.path]):
+        import test_file_report_obligations as files
+    raw = json.dumps(public._minimal_value(), separators=(",", ":")).encode()
+    with files.profiles._private_root({}) as held:
+        if held is None:
+            pytest.skip("private root unavailable")
+        with files._paths(held[0], raw) as (source, first, second):
+            normal = audit_file(str(source), str(first), options={"raw_file_digest": True})
+            probe = _Meter()
+            with ExitStack() as stack:
+                probe.install(stack, detailed=False)
+                large = audit_file(str(source), str(second),
+                                   options={"raw_file_digest": True, "large_audit": True})
+            assert probe.owner._large and probe.owner._held_cells > 0
+            assert normal.exit_code == large.exit_code == 0
+            assert normal.publication_state == large.publication_state == "published"
+            assert sorted(p.name for p in second.iterdir()) == ["report.json", "report.md"]
+            for name in ("report.json", "report.md"):
+                assert (first / name).read_bytes() == (second / name).read_bytes()
+
+
+def _w05_schedule(case):
+    # Observation only; the product owns all charges and ceilings. Inspect only after the real entry point has returned.
+    with patch.object(sys, "path", [str(ROOT / "tests/contract"), *sys.path]):
+        import test_file_report_obligations as files
+    outcomes = []
+    dispatch = boundary._complete_analysis
+
+    def retain(*args):
+        result = dispatch(*args)
+        outcomes.append(result[0])
+        return result
+
+    raw = _source(case)
+    with files.profiles._private_root({}) as held:
+        assert held is not None
+        with files._paths(held[0], raw) as (source, dest, unused):
+            with patch.object(boundary, "_complete_analysis", retain):
+                invocation = {"large_audit": True}
+                receipt = _measure(lambda: audit_file(str(source), str(dest), options=invocation))
+            assert len(outcomes) == 1 and outcomes[0].execution_state == "completed"
+            reference = json.loads((ROOT / "phase6/h7_costs.json").read_bytes())
+            import base64
+            plan = receipt["plan"].copy()
+            plan["keys_b64"] = base64.b64encode(b"".join(
+                bytes.fromhex(k) for k in plan.pop("ordered_keys"))).decode("ascii")
+            assert plan == reference["cases"][case]["observed"]["plan"]
+            assert [j["ordinal"] for j in receipt["jobs"]] == list(range(1, plan["jobs"] + 1))
+            assert all(j["committed"] and j["finished"] for j in receipt["jobs"])
+            assert receipt["outcome"]["state"] == "completed"
+            for kind, name in (("json", "report.json"), ("markdown", "report.md")):
+                assert _digest((dest / name).read_bytes()) == receipt["outcome"][kind]
+            receipt["W05"] = _w05_results(outcomes[0], case)
+            return receipt
+
+
 def _run():
     assert sys.platform == "linux" and __debug__
     yield "calibration", _calibrate()
@@ -553,6 +659,9 @@ def _run():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertion checks are required")
+    if len(sys.argv) == 3 and sys.argv[1] == "--large-audit" and sys.argv[2] in CASES:
+        print(json.dumps(_w05_schedule(sys.argv[2])), flush=True)
+        raise SystemExit(0)
     if sys.argv[1:] == ["--preparation"]:
         for case in CASES:
             for mode in ("value", "utf8"):
