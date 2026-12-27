@@ -445,6 +445,42 @@
         "w04-first.log": "44357cdd503f87e56a7d8e0795f2a260cd61620cd2510401d36c82fd310ebe58"
       },
       "next": "Check late counterevidence; bind value, bytes, public and file to their exact natural prefixes; retain forced refusals. No W05 or H7 delivery claim."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T02:31:53+00:00",
+      "commit": "d4fb9008835376deffd44a6d30797484e9c5fdd4",
+      "tree": "7717eb27e83ce0dd8467557b44007b33dbe41b8f",
+      "scope": "W04 regression and source/installed oracle. Keep indivisible origin cells separate from finish_job. Compare acquisition counts, membership and disclosures to frozen goldens.",
+      "checks": {
+        "source_modes": "8 passed in 44.99 s, including all five M002 contexts each",
+        "direct": "11 passed in 8.49 s including late contradiction, ordering, exact payment, shortfall, original interruption and unchanged T05 double-stage stop",
+        "first_refused_value_utf8": [
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            15,
+            14
+          ]
+        ]
+      },
+      "failure": "The W02 M002 refusal no longer occurs. Only H7-V02 retains the job-first / finalization-second stop. No original deliveries.",
+      "evidence": {
+        "w04-hero.xml": "30c169ce59be92c52156d96fc4dc0d4cb247fbe5b34d8eb139c079e4ae402340",
+        "w04-controls-local.xml": "f017a3264e6098d60b8b0827627bf5ed273382a8dfacc1f4f404ae68e1a9a7ea",
+        "w04-modes.log": "b348ec2f021df3c6ba246e943622fbd7bed858753258174dcf485d7653a998f7"
+      },
+      "next": "Reconcile the public/file controls under their original owner. Quantify the still-unfunded suffix using unmodified limits."
     }
   ]
 }

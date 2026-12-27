@@ -1,6 +1,6 @@
 # Copyright 2026 Xiangyu Guo
 # SPDX-License-Identifier: Apache-2.0
-"""W03: raw field reuse must preserve admission order and ledger boundaries."""
+"""Admission order, local conflict qualification and ledger boundaries."""
 import copy
 import importlib.util
 import json
@@ -8,11 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from source_integrity_toolkit.contracts.evidence import _PreparedBundle
-from source_integrity_toolkit.contracts.execution import _PreparationAborted
+from source_integrity_toolkit.contracts.bundle import _Object
+from source_integrity_toolkit.contracts.evidence import _Node, _PreparedBundle
+from source_integrity_toolkit.contracts.execution import _AnalysisAborted, _PreparationAborted
 from source_integrity_toolkit.runtime import boundary
 from source_integrity_toolkit.runtime.diagnostics import _SafeDiagnostic
 from source_integrity_toolkit.runtime.resources import _new_budget
+from source_integrity_toolkit.validation import semantics
 from source_integrity_toolkit.validation.limits import _InputLedger
 from source_integrity_toolkit.validation.structure import _shape_walk
 
@@ -22,6 +24,11 @@ _spec = importlib.util.spec_from_file_location(
     "w03_cases", Path(__file__).resolve().parents[1] / "integration/test_preparation_pipeline.py")
 cases = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cases)
+
+_basis_spec = importlib.util.spec_from_file_location(
+    "w04_basis", Path(__file__).resolve().parents[1] / "contract/test_analytical_basis.py")
+basis = importlib.util.module_from_spec(_basis_spec)
+_basis_spec.loader.exec_module(basis)
 
 
 def _rejected(out, code):
@@ -123,3 +130,82 @@ def test_reusing_frozen_input_pays_each_walk_and_cannot_resume_on_shortfall():
         with pytest.raises(_PreparationAborted) as retry:
             _shape_walk(prepared.tree, ledger, count=False)
         assert retry.value is stopped.value and budget.used == spent
+
+
+def _date(value):
+    return {"state": "known", "precision": "date", "value": value}
+
+
+def _conflict_case(with_tail):
+    source = basis.dossier()
+    inquiry = source["inquiries"][0]
+    inquiry["dependency_dimensions"].append("analytical_method")
+    inquiry["target_claim_refs"].append("claim2")
+    # Reject candidates at different positions in the relation key. A
+    # mismatched field must never end the scan of the remaining assertions.
+    basis.contrary(source, id="B", **{"data.predicate": "same_identity_as",
+        "data.dimension": None, "data.details": {"identity_level": "origin_event"}})
+    basis.contrary(source, id="C", **{"data.from_ref": "origin2", "data.to_ref": "origin"})
+    basis.contrary(source, id="D", **{"data.dimension": "analytical_method"})
+    basis.contrary(source, id="E", **{"data.polarity": "affirmed"})
+    # These exact opposing relations still need scope, lifecycle and time.
+    basis.contrary(source, id="F", **{"scope.claim_refs": ["claim2"]})
+    basis.contrary(source, id="G", lifecycle_state="withdrawn", lifecycle_basis_ref_ids=["support"])
+    basis.contrary(source, id="H", **{"scope.effective_window": {
+        "start": _date("2024-01-01"), "end": _date("2024-12-31")}})
+    if with_tail:
+        basis.contrary(source, id="zz-denial")
+        source["assertions"].append(basis.cases.assertion("zz-dispute", "assessment", {
+            "assessment_kind": "conflict", "subject_refs": ["E", "A"],
+            "details": {"conflict_kind": "scope_dispute", "resolution_state": "unresolved",
+                        "resolution_evaluation_ref": None, "scope_note": "A and E only."}}))
+    return source
+
+
+def _conflict_context():
+    requested = _Node("TimeValue", _Object(tuple(sorted(_date("2025-01-01").items()))))
+    return basis.context(temporal_basis="time_specific", requested_time=requested)
+
+
+@pytest.mark.parametrize("with_tail", (False, True))
+def test_conflicts_retain_only_applicable_late_sources_in_either_order(with_tail):
+    source = _conflict_case(with_tail)
+    expected = ("zz-denial", "zz-dispute") if with_tail else ()
+    for mode in ("value", "utf8"):
+        snapshot = (basis.prepared(source) if mode == "value" else
+                    boundary._prepare_utf8(json.dumps(source).encode()))
+        assert type(snapshot) is _PreparedBundle
+        owner, job = basis.analysis_context()
+        start = owner.used
+        result = semantics._qualify_conflicts(snapshot, "A", _conflict_context(), job)
+        assert result.state == ("unmet" if with_tail else "met")
+        assert result.reason_codes == (("premise_disputed", "time_applicability_unknown") if with_tail else ())
+        assert tuple(ref.record_id for ref in result.support_refs) == expected
+        assert owner.used - start == job.used > 0
+        source["assertions"].reverse()
+
+
+def test_late_conflict_requires_full_payment_and_cannot_resume_after_shortfall():
+    snapshot = basis.prepared(_conflict_case(True))
+    context = _conflict_context()
+    owner, job = basis.analysis_context()
+    complete = semantics._qualify_conflicts(snapshot, "A", context, job)
+    cost = job.used
+    assert cost > 0 and len(complete.support_refs) == 2
+    for shortfall in (0, 1):
+        owner, job = basis.analysis_context()
+        start = owner.used
+        job.charge(1_000_000 - cost + shortfall)
+        if not shortfall:
+            exact = semantics._qualify_conflicts(snapshot, "A", context, job)
+            assert exact is not complete and exact.context is context
+            assert (exact.state, exact.reason_codes) == (complete.state, complete.reason_codes)
+            assert tuple(ref.record_id for ref in exact.support_refs) == ("zz-denial", "zz-dispute")
+            assert owner.used - start == job.used == 1_000_000
+        with pytest.raises(_AnalysisAborted) as stopped:
+            semantics._qualify_conflicts(snapshot, "A", context, job)
+        assert stopped.value.limit_id == "WU9-L11" and owner._stop_kind == "job"
+        spent = (owner.used, job.used)
+        with pytest.raises(_AnalysisAborted) as retry:
+            semantics._qualify_conflicts(snapshot, "A", context, job)
+        assert retry.value is stopped.value and (owner.used, job.used) == spent

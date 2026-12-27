@@ -350,6 +350,14 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
     value = json.loads((ROOT / 'tests/fixtures/hero/H7-01.bundle.json').read_bytes())
     budgets = []
     factory = boundary._new_analysis_budget
+    execute = boundary._execute_job
+    started, completed = [], []
+
+    def observe(prepared, spec, ledger, port):
+        started.append(spec.family)
+        result = execute(prepared, spec, ledger, port)
+        completed.append(result[0])
+        return result
 
     def tracked():
         budget = factory()
@@ -357,25 +365,22 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
         return budget
 
     monkeypatch.setattr(boundary, '_new_analysis_budget', tracked)
+    monkeypatch.setattr(boundary, '_execute_job', observe)
     out = boundary._analyze_value(value)
-    assert len(budgets) == 1 and budgets[0].used <= 10_000_000
+    assert len(budgets) == 1 and budgets[0].used == 9_999_999
     assert resources._JOB_WORK_LIMIT == 1_000_000 and resources._WORK_LIMIT == 10_000_000
-    assert out.input_state == 'accepted'
-    if type(out) is _AnalyticalDiagnostic:
-        safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
-        assert out.qualifications == ('WU9-L11',)
-        assert budgets[0]._stop_kind == 'job' and budgets[0]._finalization_blocked
-        assert budgets[0]._cause.limit_id == 'WU9-L11' and budgets[0]._emergency_taken
-        return
-    assert out.execution_state in ('completed', 'interrupted')
-    inventory = {row.ref.field_key: row for row in out.results if row.ref.diagnostic_id == 'SIT-M001'}
+    safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
+    assert out.qualifications == ('WU9-L11',)
+    assert budgets[0]._stop_kind == 'global' and budgets[0]._finalization_blocked
+    assert budgets[0]._cause.limit_id == 'WU9-L11' and budgets[0]._emergency_taken
+    assert started == ['SIT-M001'] + ['SIT-M002'] * 5 + ['SIT-M003'] * 5 + ['SIT-M004'] * 5
+    assert len(completed) == 15
+    inventory = {row.ref.field_key: row for row in completed[0] if row.ref.diagnostic_id == 'SIT-M001'}
     assert inventory['nominal_seed_artifact_record_count'].value.value == 6
     assert inventory['seed_evidence_item_count'].value.value == 6
-    for row in out.results:
-        if row.execution_state != 'completed':
-            assert row.result_state == 'not_evaluated' and row.value is None
-        elif row.result_state == 'available':
-            checks = {check.check_id: check.state for check in row.check_refs}
-            assert checks['PC24'] == 'met'
-    if out.execution_state == 'interrupted':
-        assert any(row.result_state == 'not_evaluated' for row in out.results)
+    for cells in completed:
+        for row in cells:
+            assert row.execution_state == 'completed'
+            if row.result_state == 'available':
+                checks = {check.check_id: check.state for check in row.check_refs}
+                assert checks['PC24'] == 'met'

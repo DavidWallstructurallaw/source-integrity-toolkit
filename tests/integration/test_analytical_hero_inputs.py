@@ -52,6 +52,16 @@ def _hero_analysis(raw, expected, mode):
     factory, commit, charge = (boundary._new_analysis_budget, boundary._commit_job,
                                resources._AnalysisBudget.charge)
     final_charge = resources._AnalysisBudget._finalization_charge
+    execute, finish = boundary._execute_job, resources._AnalysisBudget.finish_job
+    jobs, finished = [], []
+
+    def observe_execute(prepared, spec, ledger, job):
+        jobs.append(spec.family)
+        return execute(prepared, spec, ledger, job)
+
+    def observe_finish(owner, job):
+        finish(owner, job)
+        finished.append(job.used)
 
     def new_budget():
         owner = factory()
@@ -88,6 +98,8 @@ def _hero_analysis(raw, expected, mode):
             raise
 
     boundary._new_analysis_budget = new_budget
+    boundary._execute_job = observe_execute
+    resources._AnalysisBudget.finish_job = observe_finish
     boundary._commit_job = observe_commit
     resources._AnalysisBudget.charge = observe_charge
     resources._AnalysisBudget._finalization_charge = observe_final_charge
@@ -96,6 +108,8 @@ def _hero_analysis(raw, expected, mode):
                   boundary._analyze_utf8(raw))
     finally:
         boundary._new_analysis_budget = factory
+        boundary._execute_job = execute
+        resources._AnalysisBudget.finish_job = finish
         boundary._commit_job = commit
         resources._AnalysisBudget.charge = charge
         resources._AnalysisBudget._finalization_charge = final_charge
@@ -109,7 +123,19 @@ def _hero_analysis(raw, expected, mode):
     assert result.input_state == 'accepted'
     assert result.execution_state in ('completed', 'interrupted')
     checked = []
+    origins, members = {}, {}
     for row in committed:
+        if row.ref.diagnostic_id == 'SIT-M002' and row.ref.scope.dependency_dimension == 'acquisition':
+            field = row.ref.field_key
+            assert field not in origins
+            assert row.execution_state == 'completed' and row.result_state == 'available'
+            assert row.ref.scope.inquiry_ref.identifier == expected['inquiry']
+            assert [r.identifier for r in row.ref.scope.claim_refs] == [expected['claim']]
+            if field == 'origin_boundary_disclosures':
+                origins[field] = [item.source.identifier for item in row.value.records]
+            else:
+                origins[field] = row.value.value
+                members[field] = [r.identifier for r in row.value.population.member_refs]
         if row.ref.diagnostic_id != 'SIT-M001':
             continue
         field = row.ref.field_key
@@ -162,6 +188,8 @@ def _hero_analysis(raw, expected, mode):
             'limit': None if owner._cause is None else owner._cause.limit_id,
             'first_rejected_charge': rejected[:1], 'finalization_rejected_charge': final_rejected[:1],
             'completed_inventory_fields': sorted(checked),
+            'jobs': jobs, 'finished': len(finished), 'finished_units': finished,
+            'origins': origins, 'members': members,
             'delivered_result_count': len(result.results) if type(result) is _AnalyticalOutcome else 0,
             'input_unchanged': source == before}
 
@@ -179,14 +207,35 @@ def test_original_hero_actual_analysis_preserves_fixed_limits_and_atomic_oracle(
 
 
 def _p6_check_original_stops(row):
-    """W02 baseline, shared by the source and isolated-install witnesses."""
+    """Actual W04 prefix; read the oracle only in the parent, outside the audited child."""
+    case = row['case']
+    oracle = json.loads((ROOT / 'tests/golden' / (case + '.logical.json')).read_bytes())
+    expected = {k.split('.')[1]: v['value'] for k, v in oracle['selected_field_expectations'].items()
+                if k.startswith('SIT-M002.')}
+    assert row['origins'] == expected
+    ids = [i['origin_ref'] for i in oracle['origin_incidences']]
+    assert row['members'] == {'reached_origin_record_count': ids,
+                              'documentary_origin_boundary_record_count': ids}
+    prefix = ['SIT-M001'] + ['SIT-M002'] * 5 + ['SIT-M003'] * 5 + ['SIT-M004'] * 5 + ['SIT-M005']
+    ordinal = {'H7-01': (16, 15), 'H7-V01': (17, 16), 'H7-V02': (12, 12),
+               'H7-V03': (15, 14)}[case][('value', 'utf8').index(row['mode'])]
+    assert row['jobs'] == prefix[:ordinal]
+    assert row['finished'] == len(row['finished_units']) == ordinal - 1
+    assert all(0 < n <= 1_000_000 for n in row['finished_units'])
     assert row['input_state'] == 'accepted' and row['input_unchanged']
     assert row['execution_state'] == 'interrupted' and row['delivery_type'] == '_AnalyticalDiagnostic'
-    assert row['limit'] == 'WU9-L11' and row['stop_kind'] == 'job'
+    assert row['limit'] == 'WU9-L11'
     assert row['delivered_result_count'] == 0 and len(set(row['completed_inventory_fields'])) == 5
     first, = row['first_rejected_charge']
+    assert 0 <= first['elapsed_ns'] <= 60_000_000_000
+    assert 0 < first['job_before'] <= 1_000_000
+    if case != 'H7-V02':
+        assert first['kind'] == row['stop_kind'] == 'global'
+        assert row['used'] == first['used_before'] and not row['finalization_rejected_charge']
+        assert 0 <= 10_000_000 - row['used'] < first['requested'] <= 1_000_000 - first['job_before']
+        return
     last, = row['finalization_rejected_charge']
-    assert first['kind'] == 'job' and first['job_before'] == 1_000_000
+    assert first['kind'] == row['stop_kind'] == 'job' and first['job_before'] == 1_000_000
     assert 0 < first['requested'] <= 10_000_000 - first['used_before']
     assert first['used_before'] < last['used_before'] == row['used'] <= 10_000_000
     assert last['requested'] > 10_000_000 - last['used_before']
