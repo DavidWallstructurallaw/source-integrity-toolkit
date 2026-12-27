@@ -411,7 +411,9 @@ def _externality(prepared, inquiry, context, assessment_ref, cache, port):
     codes, conflicts, basis, mappings = [], [], [inquiry], []
     qualified = 'unknown'
     premise = conflict = timing = None
-    temporal = 'unknown'
+    # A structural question without a native assessment has no instant to
+    # compare. PC15 still records the absence of a qualified assessment.
+    temporal = 'not_applicable' if context.temporal_basis == 'snapshot_structural' else 'unknown'
     if assessment is not None:
         _require(assessment.collection == 'assertions')
         data = _field(assessment.node.fields, 'data', port)
