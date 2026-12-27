@@ -648,6 +648,48 @@
         "w04b-control-probe.log": "66658eb1c2110f01fbb1faa9acd2ea3562c72857855ce2654be6a53f620e89c0"
       },
       "next": "Close the W04 second trial ledger and run full local and hosted checks."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T03:18:16+00:00",
+      "commit": "9477e3d1fc7f1e49ed8fd2e2fc72348d2ecd43f1",
+      "tree": "615db1c51e3d269ee87ab867b34bb74716c79273",
+      "scope": "Second W04 trial under original resources. N01 measures the natural scheduled prefix at every observable entry. D03 W04_second_trial compares identical completed prefixes, checks all independent anchors and separates the forced T05 control from the tail_stage job.",
+      "checks": {
+        "all_ordered_keys_unchanged": 1118,
+        "original_calls": 20,
+        "completed_in_memory": [
+          17,
+          18,
+          14,
+          15
+        ],
+        "completed_in_file": [
+          16,
+          17,
+          13,
+          14
+        ],
+        "savings_through_11": [
+          417692,
+          417692,
+          496432,
+          429550
+        ],
+        "isolated_anchors_finished": 124,
+        "isolated_increases": 0,
+        "small_report": "Identical JSON and Markdown. CLI 0.",
+        "modules": 48
+      },
+      "failure": "Original reports 0/4. All four schedules now stop on first global refusal within M004 or M005. Separate H7-01 tail_stage diagnostic still refused. External model serialized stop pairs as lists for exact JSON equality.",
+      "evidence": {
+        "h7_costs.json": "8cfeccc5894e879e7ecca511ee6adaa5557faa2947767877dc3f33dc0e7eb81e",
+        "w04b-model.py": "c3e713cbd3e1cf3be0a2899eec3b6f5ffd7961aea71a16f10181667d8aa675ee",
+        "w04b-natural.log": "eb3c9d874c6737a920aebebbc85d26d491c72380be91c8f00626945f77860185",
+        "w04b-anchors.log": "aba2fe8101424b522f85f5e073dd03315138425b7c6110984e32e10eb7cca76b",
+        "w04b-pair.log": "7b260f561abb4091a2e358de631bfe34727fb7331c5991513238e2802e508558"
+      },
+      "next": "Run full verification on this exact candidate and inspect local and hosted receipts. Pause for a decision on the aggregate cost path; no resource amendments, W05, merge or release."
     }
   ]
 }

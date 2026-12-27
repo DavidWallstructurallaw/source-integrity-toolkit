@@ -254,9 +254,10 @@ def _baseline(case):
     file_row, cli = _file_pair(raw)
     rows["file"] = file_row
     plan = rows["value"]["plan"]
-    stop = {"H7-01": (16, 15), "H7-V01": (17, 16), "H7-V02": (12, 12),
-            "H7-V03": (15, 14)}[case]
-    prefix = ["SIT-M001"] + ["SIT-M002"] * 5 + ["SIT-M003"] * 5 + ["SIT-M004"] * 5 + ["SIT-M005"]
+    stop = {"H7-01": (18, 17), "H7-V01": (19, 18), "H7-V02": (15, 14),
+            "H7-V03": (16, 15)}[case]
+    prefix = (["SIT-M001"] + ["SIT-M002"] * 5 + ["SIT-M003"] * 5 +
+              ["SIT-M004"] * 5 + ["SIT-M005"] * 5)
     for entry, row in rows.items():
         assert row.pop("plan") == plan
         assert row["accepted"] and row["elapsed_ns"] <= 60_000_000_000
@@ -269,19 +270,16 @@ def _baseline(case):
         assert all(j["finished"] and j["committed"] for j in jobs[:-1])
         assert all(j["cells"][0] == 3 for j in jobs[1:6])
         assert not jobs[-1]["finished"]
-        assert jobs[-1]["cells"] == ([4, 0, 1] if case in ("H7-01", "H7-V02") else [])
-        first, *later = row["stops"]
+        partial = case == "H7-V01" and entry in ("value", "public")
+        assert jobs[-1]["committed"] is partial
+        assert jobs[-1]["cells"] == ([1, 0, 1] if partial else [])
+        assert all(j["cells"][0] == 4 for j in jobs[11:min(end - 1, 16)])
+        first, = row["stops"]
         assert first["stage"] == "job" and first["phase"] == "analysis"
         assert first["job_left"] == 1_000_000 - jobs[-1]["units"]
         assert all(s["original_cause"] and s["limit"] == "WU9-L11" for s in row["stops"])
-        if case == "H7-V02":
-            assert row["first_cause"] == "job" and first["job_left"] == 0 < first["request"] <= first["remaining"]
-            last, = later
-            assert last["stage"] == "analysis_assembly" and last["phase"] == "finalization"
-            assert last["request"] > last["remaining"] == row["remaining"]
-        else:
-            assert row["first_cause"] == "global" and not later
-            assert row["remaining"] == first["remaining"] < first["request"] <= first["job_left"]
+        assert row["first_cause"] == "global" and "finalization" in row["not_run"]
+        assert row["remaining"] == first["remaining"] < first["request"] <= first["job_left"]
         assert {"assembly", "disclosure", "json", "markdown", "write"} <= set(row["not_run"])
         if entry in ("value", "utf8"):
             assert row["outcome"]["diagnostic"] == "_AnalyticalDiagnostic"
