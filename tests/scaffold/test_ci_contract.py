@@ -1700,7 +1700,7 @@ def h7_review(directory, binding):
         names = {"request.json", "stdout.log", "stderr.log", "exit.json", "receipt.json"}
         if binding["system"] == "win32" and entry != "memory":
             require(row["state"] == "unsupported" and row["publication"] == "not_published"
-                    and row["refusal"] == (["execution_failed", "not_completed", "AuditUsageError"]
+                    and row["refusal"] == (["execution_failed", "failed", "not_completed", "AuditUsageError"]
                                            if entry == "api" else [4, 64]), "h7_wrong_refusal")
         else:
             names.update(("report.json.gz", "report.md.gz"))

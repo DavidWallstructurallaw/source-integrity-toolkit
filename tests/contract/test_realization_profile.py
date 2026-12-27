@@ -135,7 +135,7 @@ def _p6_w08_file_pair(raw, entry, digest):
             [sys.executable, "-B", "-S", "-m", "source_integrity_toolkit.cli", "audit",
              str(source), "--output", str(dest), *flags, *extra],
             env={**os.environ, "PYTHONPATH": str(files.ROOT / "src")}, capture_output=True,
-            cwd=files.ROOT, timeout=2800)
+            cwd=files.ROOT, text=sys.platform == "win32", timeout=2800)
 
     if sys.platform == "win32":
         source, dest = r"C:\synthetic\source", r"C:\synthetic\new"
@@ -143,15 +143,15 @@ def _p6_w08_file_pair(raw, entry, digest):
             with pytest.raises(AuditAbort) as error:
                 audit_file(source, dest, options=options)
             exc = error.value
-            assert (exc.reason_code, exc.processing_state, exc.publication_state) == (
-                "execution_failed", "not_completed", "not_published")
+            assert (exc.reason_code, exc.processing_state, exc.input_validation_state,
+                    exc.publication_state) == ("execution_failed", "failed", "not_completed", "not_published")
             with pytest.raises(AuditUsageError):
                 audit_file(source, dest, options={**options, "large_audit": 1})
         else:
             proc = invoke(source, dest)
-            assert (proc.returncode, proc.stdout, proc.stderr) == (4, b"", b"Audit failed.\n")
+            assert (proc.returncode, proc.stdout, proc.stderr) == (4, "", "Audit failed.\n")
             bad = invoke(source, dest, ("--invalid",))
-            assert (bad.returncode, bad.stdout, bad.stderr) == (64, b"", b"Invalid audit invocation.\n")
+            assert (bad.returncode, bad.stdout, bad.stderr) == (64, "", "Invalid audit invocation.\n")
         return None
 
     assert sys.platform == "linux"

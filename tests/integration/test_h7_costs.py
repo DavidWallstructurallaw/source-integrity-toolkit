@@ -1061,7 +1061,7 @@ def _public_cell(case, task, directory):
     if pair is None:
         assert sys.platform == "win32" and entry != "memory"
         return dict(info, state="unsupported", publication="not_published",
-                    refusal=["execution_failed", "not_completed", "AuditUsageError"]
+                    refusal=["execution_failed", "failed", "not_completed", "AuditUsageError"]
                     if entry == "api" else [4, 64])
     raw, markdown = pair
     for name, data in zip(("report.json", "report.md"), pair, strict=True):

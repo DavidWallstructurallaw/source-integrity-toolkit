@@ -886,6 +886,16 @@
       "failure": "An isolated import and then a test-helper naming boundary rejected the early local draft. Preserved locally. Fixed the test path and used the approved Phase 6 test namespace. All committed parent edges checked. Hosted split matrix still required.",
       "evidence": "T02/03/10/11, N01/02, V03. D04 W08 batch index. Historical inputs and reports are controls only. The four W05 errata apply exclusively to admission and preservation positive lists.",
       "next": "Run the pinned candidate. No mixed commits or unstated retries. Preserve complete CI separately and withhold W08 until four hosted matrix reviews pass."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-27T22:44:53+00:00",
+      "commit": "892e9ed1b42ccf49ba6e0ab262188c12c16ef2c3",
+      "tree": "942853364f6651363e0d9ec14950caa96d3f264d",
+      "check": "First split candidate: local full 11018 tests, 574 subtests. First five H7-01 entry and digest cells completed. Both Windows Server JUnit failures isolated to the same new assertion. Linux digest regression passed again after correction.",
+      "failure": "Run 52180041085: T03 expected not_completed in processing_state. This belongs to input_validation_state; processing_state must be failed. Check both, plus reason and publication. Read Windows CLI lines in text mode. No product changes.",
+      "evidence": "Windows 3.11 and 3.13 original archives 18005685393 and 18004897617. Retain failed and superseded attempts with their own commit. Local unsupported API diagnostic is not platform evidence.",
+      "next": "Repeat regular verification on the corrected commit. Collect fresh independent cells bound to the new head. Separate hosted batch scheduling remains outside the W08 workflow and guard allowlist."
     }
   ]
 }
