@@ -20,7 +20,7 @@ from ..validation.semantics import (
     _analysis_start, _analysis_port, _analysis_lookup, _analysis_contains,
     _analysis_subset, _analysis_text, _analysis_address, _analysis_codes,
     _analysis_unique_addresses, _analysis_scope, _analysis_current,
-    _analysis_temporal, _time_applicability, _qualify_basis, _qualify_conflicts,
+    _analysis_temporal, _compare_times, _time_applicability, _qualify_basis, _qualify_conflicts,
     _qualify_coverage, _profile_ref,
 )
 from ..graph.projections import _Projection, _GraphEdge, _project, _check_edge_eligibility
@@ -77,6 +77,7 @@ class _CorrectionFacts:
     channel: object
     target: object
     action: str
+    event_time: str
     source_graph: object
     declared_graph: object
     authorized_graph: object
@@ -123,7 +124,7 @@ def _time(window, context, port):
     return _time_applicability(_Node('TimeWindow', window), context.requested_time, port)
 
 
-def _grant(prepared, source, channel, target, action, context, port):
+def _grant(prepared, source, channel, target, action, context, port, event_time):
     local = _p._context(context, port, subjects=(channel.identifier,),
                          coverage_kind='correction_routes', view='correction_routing')
     data = _field(source.node.fields, 'data', port)
@@ -133,8 +134,11 @@ def _grant(prepared, source, channel, target, action, context, port):
     timing = _time(_field(details, 'valid_window', port), context, port)
     scoped_time = _analysis_temporal(source, local, port)
     native = _field(details, 'grant_state', port)
-    codes, states = [], []
-    applicable = (_analysis_scope(source, local, port)
+    port.charge(4)
+    codes, states = [], [event_time]
+    if event_time != 'met':
+        codes.append('time_applicability_unknown')
+    applicable = (event_time != 'unmet' and _analysis_scope(source, local, port)
         and _field(source.node.fields, 'lifecycle_state', port) == 'active'
         and _analysis_contains(_field(details, 'target_refs', port).items, target.identifier, port)
         and _analysis_contains(_field(details, 'action_types', port).items, action, port))
@@ -243,17 +247,32 @@ def _correction_routes_facts(prepared, context, ledger, port):
     _require(context.graph_view == 'correction_routing'
         and context.coverage_kind == 'correction_routes'
         and context.relation_types == ('propagates_to',)
-        and len(context.subject_refs) == 2 and len(context.operation_anchor) == 1)
+        and len(context.subject_refs) == 2 and len(context.operation_anchor) in (1, 2))
     action = context.operation_anchor[0]
     _require(type(action) is str and action in _ACTIONS)
     channel, target = (_analysis_lookup(prepared, identifier, port) for identifier in context.subject_refs)
     _require(channel.kind == 'correction_channel' and
              (target.kind in _TARGETS or target.collection == 'assertions'))
+    # An event is the source of the instant, never a grant. Keep the
+    # inquiry cutoff separate from the event's own window question.
+    event_time = 'met'
+    if len(context.operation_anchor) == 2:
+        event = _analysis_lookup(prepared, context.operation_anchor[1], port)
+        data = _field(event.node.fields, 'data', port)
+        port.charge(10)
+        _require(event.kind == 'correction_event' and context.temporal_basis == 'time_specific'
+            and _field(data, 'occurred_at', port) is context.requested_time.fields)
+        cutoff = _Node('TimeValue', _field(inquiry.node.fields, 'as_of', port))
+        order = _compare_times(context.requested_time, cutoff, port).comparison
+        event_time = ('met' if order in ('before', 'equal') else
+                      'unmet' if order == 'after' else 'unknown')
     graph = _project(prepared, context, port)
     start, end = _o._node(graph, channel, port), _o._node(graph, target, port)
     declared, possible, problems = [], [], []
     local = _p._context(context, port, subjects=(), predicates=('propagates_to',),
                         coverage_kind='correction_routes', view='correction_routing')
+    if event_time != 'met':
+        _problem(problems, 'time_applicability_unknown', event, port)
     for edge in graph.observations:
         source = edge.source_entity
         data = _field(source.node.fields, 'data', port)
@@ -323,7 +342,7 @@ def _correction_routes_facts(prepared, context, ledger, port):
             for owner in channels:
                 if not _analysis_contains(subjects, owner.identifier, port):
                     continue
-                grant = _grant(prepared, entity, owner, target, action, context, port)
+                grant = _grant(prepared, entity, owner, target, action, context, port, event_time)
                 grants.append(grant)
                 involved.append(entity)
                 if grant.coverage is not None:
@@ -425,7 +444,7 @@ def _correction_routes_facts(prepared, context, ledger, port):
     relied = () if declared_path is None else declared_path.edges
     pc04 = _check_edge_eligibility(graph, relied, port)
     port.charge(40)
-    facts = _CorrectionFacts(prepared, context, port, inquiry, channel, target, action, graph,
+    facts = _CorrectionFacts(prepared, context, port, inquiry, channel, target, action, event_time, graph,
         declared_graph, authorized_graph, declared_path, authorized_path, reach, grants,
         _o._tuple(legs, port), _o._tuple(coverage, port), bounded, authorized_state, authority_check_state,
         _o._unique_entities(prepared, involved, port), _o._tuple(premises, port),
@@ -446,10 +465,12 @@ def _scope(facts, port):
             _charge_input_ref(ref, port, repeats=len(refs) + 3)
     if facts.context.requested_time is not None:
         _charge_frozen(facts.context.requested_time.fields, port)
+    for part in facts.context.operation_anchor:
+        _analysis_text(part, port)
     port.charge(24)
     return _r._Scope(_profile_ref(facts.inquiry, port), _o._tuple(claims, port), targets,
         facts.context.dependency_dimension, 'correction_routing', facts.context.temporal_basis,
-        facts.context.requested_time, _o._tuple(coverages, port), (_LIMIT,), (facts.action,))
+        facts.context.requested_time, _o._tuple(coverages, port), (_LIMIT,), facts.context.operation_anchor)
 
 
 def _disclosures(facts, port):
@@ -514,7 +535,8 @@ def _checks(facts, ref, port):
     selected = []
     path = (facts.authorized_path or facts.declared_path) if ref.field_key == _FIELDS[1] else facts.declared_path
     grant_conflict = False
-    required_times = []
+    port.charge(2)
+    required_times = [facts.event_time]
     if path is not None:
         for leg in facts.legs:
             for edge in path.edges:
@@ -564,6 +586,10 @@ def _correction_routes_results(facts, port):
     _require(type(facts) is _CorrectionFacts and facts.job_port is port)
     scope = _scope(facts, port)
     addresses = []
+    if len(facts.context.operation_anchor) == 2:
+        event = _analysis_lookup(facts.prepared, facts.context.operation_anchor[1], port)
+        port.charge(1)
+        addresses.append(_analysis_address(event, port, 'data.occurred_at'))
     for entity in facts.disclosures:
         addresses.append(_analysis_address(entity, port))
     basis = []
