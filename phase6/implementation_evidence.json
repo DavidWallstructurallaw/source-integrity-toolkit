@@ -806,6 +806,16 @@
       "measure": "Exactly four extra stage members, each after the six covered members. EU and EG remain seeds. No change to any fixture, oracle or runtime.",
       "regression": "2c7083a local 012 and hosted 52066996005: 10992 tests and 574 subtests per profile, 4/4 hosted.",
       "open": "Implement the time selection repair, remeasure and qualify; retain route investigation separately for W06."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T08:12:30+00:00",
+      "commit": "15032fb92860114b7195ec419d68797f2af693cc",
+      "tree": "4d6032214a12106675be63b1ac1bd31155f461d5",
+      "check": "W05_C2_analysis: 1118/1118 ordered keys and 934 W05 jobs across four raw file calls. All 3706 planned slots plus 224 helper results checked during the loop. Six targeted reference and time tests passed on the repaired tree.",
+      "measure": "Highest loop entry 208870077/260000000. Max ordinary job 898611; M014 944633; M015 6282209. No quota or first-cause override. Forecast from the prior post-dispatch costs, not delivery evidence.",
+      "regression": "Retain three earlier witness binding failures without publication and the earlier frozen PC10 mismatch. Compare all eight real assessments across the no-assessment fix. Product module and history guards passed.",
+      "open": "Reconcile final report bytes, fields, witnesses and costs; final-tree reference, full regression and hosted checks pending. R1-V1 route scope remains separate for W06. N02 belongs to W07/W08."
     }
   ]
 }

@@ -8415,5 +8415,606 @@
         "decision": "C2-2026-12-26"
       }
     ]
+  },
+  "W05_C2_analysis": {
+    "decision": "C2-2026-12-26",
+    "prior_plan": "2c7083afc2ca34867fa23c3bd2b2d718fe28f37c",
+    "first_attempt": "4434b2b91634de95367697b97f4e3f2fbfa39036",
+    "first_attempt_trace_home_failures": {
+      "H7-01": {
+        "log_sha256": "537dcca0337772087583dbfef88a66c96516509b97b90013b406d8c0374820e2",
+        "used": 526868768,
+        "published": false
+      },
+      "H7-V01": {
+        "log_sha256": "84e1ba076246987d5f86ebe50f8aa55fb39103ccf5a65545afb70a552af50386",
+        "used": 520243447,
+        "published": false
+      },
+      "H7-V03": {
+        "log_sha256": "71d9dba7ff84d6fd679164592395a24ea4a0978e6ad9ef5bf433e9bf6ad974c7",
+        "used": 574281281,
+        "published": false
+      }
+    },
+    "cause": "A structural source trace could not use a claim-origin path with a different temporal scope. Keep exact report matching and align only the independently executed claim-origin graph requests. No grant, route, quota or fixture change.",
+    "first_attempt_regression": "Two PC10 checks in the frozen no-assessment reference changed from met to unknown. Preserve absence of a native instant on a structural question; PC15 remains separate. Recheck both encodings and the cutoff controls.",
+    "replay_source": "38c03721bc8e203d8b654b380e8d4f2d07dcad68",
+    "reviewed_source": "15032fb92860114b7195ec419d68797f2af693cc",
+    "source_binding": "All 48 runtime source digests checked. Only the no-assessment initialization changed after these files started. Both supplied assessments overwrite it in every dossier. Isolated paired replays compare the committed semantic keys and job units, not full deliveries.",
+    "isolated_assessment_comparison": [
+      {
+        "case": "H7-01",
+        "units": [
+          185859,
+          185715
+        ],
+        "ops": [
+          [
+            "externality",
+            "H7-EXT-F"
+          ],
+          [
+            "externality",
+            "H7-INT-A"
+          ]
+        ],
+        "committed_equal": true
+      },
+      {
+        "case": "H7-V01",
+        "units": [
+          185859,
+          185715
+        ],
+        "ops": [
+          [
+            "externality",
+            "H7-EXT-F"
+          ],
+          [
+            "externality",
+            "H7-INT-A"
+          ]
+        ],
+        "committed_equal": true
+      },
+      {
+        "case": "H7-V02",
+        "units": [
+          190670,
+          190606
+        ],
+        "ops": [
+          [
+            "externality",
+            "H7-EXT-F"
+          ],
+          [
+            "externality",
+            "H7-INT-A"
+          ]
+        ],
+        "committed_equal": true
+      },
+      {
+        "case": "H7-V03",
+        "units": [
+          189705,
+          189001
+        ],
+        "ops": [
+          [
+            "externality",
+            "H7-EXT-F"
+          ],
+          [
+            "externality",
+            "H7-INT-A"
+          ]
+        ],
+        "committed_equal": true
+      }
+    ],
+    "method": "Linux audit_file(large_audit=True), raw originals, no digest, one production ledger per call. Same 1118 ordered plan keys and result identities before coalescing. 56 additional stage rows per case. Cost columns: count, sum, maximum, first maximum ordinal including one unit of job overhead. Through finalization entry includes dispatch. Prior post-dispatch debit used only for prediction, not acceptance.",
+    "basis": "Snapshot with retained cutoff for M002, M004-M010, M014 stage helpers and explicit Claim origin graph requests. Other H7 jobs remain exact. Against the prior run only role_pair (55), cohort (3), tail_stage (3) per case changed result states; no new plan keys.",
+    "cases": {
+      "H7-01": {
+        "input_sha": "06d342e4d12457dd186c48d917ed023a30e24f66e4226dd1ebf769a6365c47f7",
+        "plan_sha": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "jobs": 275,
+        "cells": [
+          969,
+          2343,
+          811
+        ],
+        "analysis_including_finalization_entry": 189617723,
+        "families": {
+          "SIT-M001": [
+            1,
+            147219,
+            147219,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2258584,
+            622856,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            974363,
+            442807,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            2587502,
+            641102,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            1914696,
+            549916,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            2000549,
+            449101,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            2801081,
+            632101,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            28226109,
+            793290,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            371569,
+            185854,
+            87
+          ],
+          "SIT-M010": [
+            8,
+            2923774,
+            521548,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1701293,
+            583939,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            303061,
+            303061,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1470146,
+            192906,
+            101
+          ],
+          "SIT-M014": [
+            164,
+            132256091,
+            891148,
+            250
+          ],
+          "SIT-M015": [
+            1,
+            5816701,
+            5816701,
+            275
+          ]
+        },
+        "checked": 229,
+        "log_through_finalization_sha256": "ca56459f555154760f9dc84e2818db4d15e7a78c7360b2dad3f9dffb10884bbb",
+        "basis_counts": {
+          "time_specific": 170,
+          "snapshot_structural": 105
+        },
+        "structural_operations": {
+          "claim_dimension": 25,
+          "role_pair": 55,
+          "externality": 2,
+          "cohort": 4,
+          "stage": 4,
+          "graph_witness": 7,
+          "tail_stage": 8
+        },
+        "peak_job": 5816701,
+        "raw_job_debits": 185752463,
+        "peak_other": 793290,
+        "loop_margin": 70382277,
+        "assembly_exit": 398340537,
+        "est_total_prior_delivery": 1788859774
+      },
+      "H7-V01": {
+        "input_sha": "98f3b5b1d8e1214211adbdbdaa5cdcb71e5bb1b226fb26c2615648bcd49e5d09",
+        "plan_sha": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "jobs": 275,
+        "cells": [
+          969,
+          2339,
+          801
+        ],
+        "analysis_including_finalization_entry": 188375854,
+        "families": {
+          "SIT-M001": [
+            1,
+            134780,
+            134780,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2089235,
+            561831,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            974281,
+            442725,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            2366972,
+            583776,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            1793912,
+            506576,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            1833179,
+            416659,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            2536532,
+            579736,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            28217499,
+            793126,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            371569,
+            185854,
+            87
+          ],
+          "SIT-M010": [
+            8,
+            2923774,
+            521548,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1700555,
+            583693,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            302272,
+            302272,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1470146,
+            192906,
+            101
+          ],
+          "SIT-M014": [
+            164,
+            131990451,
+            890806,
+            250
+          ],
+          "SIT-M015": [
+            1,
+            5812693,
+            5812693,
+            275
+          ]
+        },
+        "checked": 229,
+        "log_through_finalization_sha256": "3f334643762e169d8e523beb368f6c7f25b2a11397478c8ac81ba1f4894e4e57",
+        "basis_counts": {
+          "time_specific": 170,
+          "snapshot_structural": 105
+        },
+        "structural_operations": {
+          "claim_dimension": 25,
+          "role_pair": 55,
+          "externality": 2,
+          "cohort": 4,
+          "stage": 4,
+          "graph_witness": 7,
+          "tail_stage": 8
+        },
+        "peak_job": 5812693,
+        "raw_job_debits": 184517575,
+        "peak_other": 793126,
+        "loop_margin": 71624146,
+        "assembly_exit": 396075160,
+        "est_total_prior_delivery": 1772039136
+      },
+      "H7-V02": {
+        "input_sha": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+        "plan_sha": "9352def25e9a423058c6306e7d10acfae3f64aaeca98122856eaa35523ea0de4",
+        "jobs": 284,
+        "cells": [
+          996,
+          2471,
+          848
+        ],
+        "analysis_including_finalization_entry": 208870077,
+        "families": {
+          "SIT-M001": [
+            1,
+            163539,
+            163539,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2911912,
+            827272,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            998348,
+            456980,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            3397619,
+            898611,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            2420118,
+            711818,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            2701700,
+            662916,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            3733754,
+            877162,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            29861987,
+            813291,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            381271,
+            190665,
+            87
+          ],
+          "SIT-M010": [
+            8,
+            2979130,
+            531850,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1766030,
+            605994,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            307549,
+            307549,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1502056,
+            196677,
+            101
+          ],
+          "SIT-M014": [
+            173,
+            145386475,
+            934976,
+            258
+          ],
+          "SIT-M015": [
+            1,
+            6282209,
+            6282209,
+            284
+          ]
+        },
+        "checked": 238,
+        "log_through_finalization_sha256": "a72c3d131069056e78fbf88deb6e7ab0e1dd015ef52e80c1e62ff74e2a4826f8",
+        "basis_counts": {
+          "time_specific": 178,
+          "snapshot_structural": 106
+        },
+        "structural_operations": {
+          "claim_dimension": 25,
+          "role_pair": 55,
+          "externality": 2,
+          "cohort": 4,
+          "stage": 4,
+          "graph_witness": 8,
+          "tail_stage": 8
+        },
+        "peak_job": 6282209,
+        "raw_job_debits": 204793413,
+        "peak_other": 898611,
+        "loop_margin": 51129923,
+        "assembly_exit": 430231808,
+        "est_total_prior_delivery": 1915212651
+      },
+      "H7-V03": {
+        "input_sha": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+        "plan_sha": "d20420061b7b763d37b8c4266ac5746ea26f4408829df28e237f6df6511293ce",
+        "jobs": 284,
+        "cells": [
+          996,
+          2443,
+          847
+        ],
+        "analysis_including_finalization_entry": 205527860,
+        "families": {
+          "SIT-M001": [
+            1,
+            162352,
+            162352,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2559015,
+            734607,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            993057,
+            456461,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            2971362,
+            772902,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            2173924,
+            655032,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            2281885,
+            532281,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            3227560,
+            750580,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            28799621,
+            807076,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            378701,
+            189700,
+            87
+          ],
+          "SIT-M010": [
+            8,
+            2968630,
+            530490,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1736983,
+            596213,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            306599,
+            306599,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1493954,
+            195998,
+            101
+          ],
+          "SIT-M014": [
+            173,
+            145271415,
+            944633,
+            257
+          ],
+          "SIT-M015": [
+            1,
+            6166852,
+            6166852,
+            284
+          ]
+        },
+        "checked": 238,
+        "log_through_finalization_sha256": "9bb801aed5c36d38bcd270b1d270a6e2d15975babb40b308a48c6d77a916dfbc",
+        "basis_counts": {
+          "time_specific": 177,
+          "snapshot_structural": 107
+        },
+        "structural_operations": {
+          "claim_dimension": 25,
+          "role_pair": 55,
+          "externality": 2,
+          "cohort": 4,
+          "stage": 4,
+          "graph_witness": 9,
+          "tail_stage": 8
+        },
+        "peak_job": 6166852,
+        "raw_job_debits": 201491626,
+        "peak_other": 807076,
+        "loop_margin": 54472140,
+        "assembly_exit": 431323760,
+        "est_total_prior_delivery": 1955816713
+      }
+    }
   }
 }
