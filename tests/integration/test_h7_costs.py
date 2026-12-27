@@ -3,6 +3,7 @@
 """Test-only cost observations. Run directly with PYTHONPATH=src for JSON.
 
 Use --preparation for an admission-only comparison including plan construction.
+Use --loop CASE {value,utf8} for a complete internal schedule on the offline ledger.
 Use --large-audit CASE to observe one complete protected Linux file invocation.
 Use --scope-review CASE for the isolated temporal comparison, never for acceptance.
 
@@ -622,6 +623,193 @@ def test_large_file_profile_keeps_atomic_output_and_digest():
             assert {p.name: p.read_bytes() for p in dest.iterdir()} == expected
 
 
+def _w06_plan(case, plan):
+    """Reconcile the entire frozen plan after removing exactly one approved key."""
+    import base64
+    reference = json.loads((ROOT / "phase6/h7_costs.json").read_bytes())
+    previous = reference["cases"][case]["observed"]["plan"]
+    change = reference["W06_C2_decision"]["isolated_only"][case]
+    new = change["new_key"]
+    ordered = plan["ordered_keys"].copy()
+    assert len(ordered) == len(set(ordered)) == plan["jobs"] == previous["jobs"] + 1
+    assert new == _key(("H7-I1", "SIT-M011", ("route", "H7-CHANNEL", "H7-R1-V1", "amend")))
+    ordered.remove(new)
+    assert b"".join(map(bytes.fromhex, ordered)) == base64.b64decode(previous["keys_b64"])
+    assert plan["slots"] == previous["slots"] + 3
+    assert plan["families"] == {**previous["families"], "SIT-M011": 4}
+    assert plan["context"] == previous["context"]
+    assert set(plan["families"]) == set(public.FAMILIES)
+    assert plan["sha256"] == {
+        "H7-01": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "H7-V01": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "H7-V02": "692c5fcd0a8f2d2939c2c465a6546f81ff50b4e761256ef9401980d4ef7008d4",
+        "H7-V03": "b69ca5c1fa83031fc3e1073e61d632710380ae5a8795b8d2354e303119e74634",
+    }[case]
+
+
+def _w06_loop(case, mode):
+    """Observe one complete internal loop. Large limits apply only after admission."""
+    assert mode in ("value", "utf8")
+    raw = _source(case)
+    value = json.loads(raw) if mode == "value" else raw
+    owner = boundary._new_analysis_budget()
+    owner.request_large_audit()
+    prepared = boundary._admit(value, supplied_utf8=mode == "utf8", budget=owner)
+    plan = boundary._plan_analysis(prepared, owner)
+    assert not owner._large
+    admission = owner.used
+    owner.record_input_acceptance()
+    observed = []
+    entry = []
+    execute = boundary._execute_job
+    finalize = resources._AnalysisBudget.begin_finalization
+
+    def trace(bundle, spec, ledger, port):
+        result = execute(bundle, spec, ledger, port)
+        observed.append((spec, port))
+        return result
+
+    def mark(budget):
+        entry.append(budget.used)
+        return finalize(budget)
+
+    with patch.object(boundary, "_execute_job", trace), patch.object(
+            resources._AnalysisBudget, "begin_finalization", mark):
+        outcome, port = boundary._complete_analysis(prepared, plan, owner)
+    assert owner._cause is None and owner._finalizer is port and owner._large
+    assert outcome.input_state == "accepted" and outcome.execution_state == "completed"
+    assert value == (json.loads(raw) if mode == "value" else _source(case))
+    assert outcome.plan is plan and outcome.prepared is prepared
+    assert all(c.execution_state == "completed" for c in outcome.capabilities)
+    assert Counter(c.family for c in outcome.capabilities) == Counter(public.FAMILIES)
+    loop_end, = entry
+    assert admission < loop_end <= resources._LARGE_ANALYSIS_LIMIT
+    receipt = _plan(plan)
+    _w06_plan(case, receipt)
+    records = []
+    helpers = Counter()
+    for spec, job, (called, current) in zip(plan.jobs, outcome.jobs, observed, strict=True):
+        assert spec is job.job is called and job.execution_state == "completed"
+        assert current._owner is owner and 0 < current.used <= current._ceiling
+        results, findings, witnesses = current._committed
+        assert tuple(row.ref for row in results) == job.result_refs
+        assert all(r.execution_state == "completed" for r in results)
+        assert Counter(r.ref.field_key for r in results if r.ref.diagnostic_id == spec.family) == Counter(spec.field_keys)
+        nested = [r for r in results if r.ref.diagnostic_id != spec.family]
+        if nested:
+            assert spec.family == "SIT-M014" and spec.operation_key[0] == "tail_stage"
+            helpers.update(r.ref.diagnostic_id for r in nested)
+        records.append({"key": _key((spec.inquiry_ref, spec.family, spec.operation_key)),
+                        "units": current.used, "counts": [len(results), len(findings), len(witnesses)],
+                        "states": [[r.ref.diagnostic_id, r.ref.field_key, r.execution_state,
+                                    r.result_state] for r in results]})
+    assert [r["key"] for r in records] == receipt["ordered_keys"]
+    assert helpers == {"SIT-M010": 56}
+    assert sum(sum(r["counts"]) for r in records) == owner._held_cells
+    assert sum(r["counts"][0] for r in records) == receipt["slots"] + 56
+    assert len(outcome.results) == receipt["slots"]
+    return {"case": case, "mode": mode, "input_sha": _digest(raw), "plan": receipt,
+            "admission": admission, "through_loop": loop_end, "work": owner.used,
+            "remaining": owner.remaining, "elapsed_ns": owner._last - owner._start,
+            "helpers": helpers, "executions": records, "results": len(outcome.results),
+            "W05": _w05_results(outcome, case), "W06": _w06_results(outcome, case)}
+
+
+def _w06_results(outcome, case):
+    """Check the supplied event, per-target effect, human role and named evidence subsets."""
+    oracle = json.loads((ROOT / "tests/golden" / (case + ".logical.json")).read_bytes())
+    source = json.loads(_source(case))
+    native = {r["id"]: r["data"] for r in source["records"]}
+    correction = oracle["correction"]
+    channel = correction["channel_ref"]
+    request, = correction["case_refs"]
+    changes = {native[r]["details"]["before_ref"]: r for r in correction["linked_change_refs"]}
+
+    def matching(name):
+        return [row for row in outcome.results if row.ref.field_key == name]
+
+    def one(name):
+        row, = matching(name)
+        return row
+
+    def disclosures(row):
+        assert row.result_state == "available"
+        records = row.value.records
+        result = {r.source.identifier: dict(r.fields.items) for r in records}
+        assert len(result) == len(records)
+        return result
+
+    times = {}
+    for row in matching("correction_route_disclosures"):
+        scope = row.ref.scope
+        ch, target = (t.identifier for t in scope.target_refs)
+        assert ch == channel and target not in times
+        event = changes.get(target, request)
+        assert scope.temporal_basis == "time_specific"
+        assert scope.operation_anchor == (correction["action_type"], event)
+        assert dict(scope.requested_time.fields.items) == native[event]["occurred_at"]
+        times[target] = [event, native[event]["occurred_at"]["value"]]
+        fields = disclosures(row)
+        grant = fields[correction["authority_ref"]]
+        assert grant["grant_matches_tuple"] and grant["grant_qualification_state"] == "met"
+        assert fields[ch]["authorized_route_recorded"] and fields[ch]["declared_route_recorded"]
+        for name in ("declared_correction_route_witnesses", "applicable_authorized_route_witnesses"):
+            route, = (r for r in matching(name) if r.ref.scope is scope)
+            assert route.result_state == "available" and len(route.value.witness_refs) == 1
+            assert (event, "data.occurred_at") in {(b.source.identifier, b.source.selector)
+                                                   for b in route.basis_refs}
+    assert len(times) == 4 and set(times) == set(correction["declared_target_refs"])
+    assert set(times) == set(correction["authorized_target_refs"])
+    for key, expected in oracle["selected_field_expectations"].items():
+        if key.startswith("SIT-M012."):
+            assert one(key.split(".")[1]).value.value == expected["value"]
+    cases = disclosures(one("correction_case_disclosures"))
+    handling, = correction["handling_refs"]
+    data = dict(dict(cases[handling]["native_record"].items)["data"].items)
+    assert data["case_ref"] == request
+    assert dict(data["details"].items)["outcome"] == correction["native_handling_outcome"]
+    assert all(cases[x]["documentary_state"] == "met" for x in changes.values())
+    targets = disclosures(one("correction_target_change_disclosures"))
+    assert set(targets) == set(times)
+    for target, fields in targets.items():
+        entry, = fields["case_rows"].items
+        item = dict(entry.items)
+        assert item["case_ref"] == request and item["declared"]
+        expected = (changes[target],) if target in changes else ()
+        assert item["qualified_change_event_refs"].items == item["change_event_refs"].items == expected
+        if expected:
+            assert item["documentary_state"] == "met" and item["requested_effect_state"] == "available"
+        else:
+            gap = correction["undocumented_target_effect"]
+            assert target == gap["target_ref"] and item["requested_effect_state"] == "unavailable"
+            assert set(gap["expectation"]["required_reason_codes"]) <= set(item["reason_codes"].items)
+    assert not disclosures(one("reported_capacity_disclosures"))
+    review = oracle["human_review"]
+    evaluator = review["evaluation_ref"]
+    reviewed = {}
+    for name in ("human_contribution_disclosures", "corrective_independence_disclosures"):
+        rows = [r for r in matching(name) if [t.identifier for t in r.ref.scope.target_refs] == [evaluator]]
+        dimensions = [r.ref.scope.dependency_dimension for r in rows]
+        assert Counter(dimensions) == Counter(source["inquiries"][0]["dependency_dimensions"])
+        for row in rows:
+            records = disclosures(row)
+            assert {evaluator, review["reviewer_ref"], review["support_ref"]} <= set(records)
+            if name == "human_contribution_disclosures":
+                assert records[evaluator]["contribution_status"] == "recorded_human_contribution"
+                assert records[evaluator]["documentary_state"] == "met"
+            else:
+                missing = review["corrective_independence"]["required_reason_codes"]
+                assert set(missing) <= {reason.code for reason in row.reason_refs}
+        reviewed[name] = len(rows)
+    evidence = oracle["basis_inventory_scope"]
+    for name, label, key in (("declared_basis_inventory", "documented_record", "relation_refs"),
+                             ("reference_availability_inventory", "supplied", "reference_refs")):
+        category, = (c for c in one(name).value.categories if c.label == label)
+        assert set(evidence[key]) <= {m.identifier for m in category.member_refs}
+    return {"routes": times, "changes": changes, "handling": handling, "review": reviewed,
+            "relations": len(evidence["relation_refs"]), "supplied": len(evidence["reference_refs"])}
+
+
 def _w05_schedule(case):
     # Observation only; the product owns all charges and ceilings. Inspect only after the real entry point has returned.
     with patch.object(sys, "path", [str(ROOT / "tests/contract"), *sys.path]):
@@ -642,18 +830,15 @@ def _w05_schedule(case):
                 invocation = {"large_audit": True}
                 receipt = _measure(lambda: audit_file(str(source), str(dest), options=invocation))
             assert len(outcomes) == 1 and outcomes[0].execution_state == "completed"
-            reference = json.loads((ROOT / "phase6/h7_costs.json").read_bytes())
-            import base64
-            plan = receipt["plan"].copy()
-            plan["keys_b64"] = base64.b64encode(b"".join(
-                bytes.fromhex(k) for k in plan.pop("ordered_keys"))).decode("ascii")
-            assert plan == reference["cases"][case]["observed"]["plan"]
+            plan = receipt["plan"]
+            _w06_plan(case, plan)
             assert [j["ordinal"] for j in receipt["jobs"]] == list(range(1, plan["jobs"] + 1))
             assert all(j["committed"] and j["finished"] for j in receipt["jobs"])
             assert receipt["outcome"]["state"] == "completed"
             for kind, name in (("json", "report.json"), ("markdown", "report.md")):
                 assert _digest((dest / name).read_bytes()) == receipt["outcome"][kind]
             receipt["W05"] = _w05_results(outcomes[0], case)
+            receipt["W06"] = _w06_results(outcomes[0], case)
             return receipt
 
 
@@ -747,7 +932,13 @@ def test_cutoff_limits_native_eligibility_without_erasing_records_or_authority_t
     seen = Counter()
     for spec in plan.jobs:
         kind, *args = spec.operation_key
-        assert dict(spec.context.requested_time.fields.items) == cutoff
+        if kind == "route":
+            event = {"H7-A": "H7-CHANGE-A", "H7-D": "H7-CHANGE-D",
+                     "H7-E": "H7-CASE1", "H7-R1-V1": "H7-CHANGE-R1"}[args[1]]
+            assert spec.context.operation_anchor == ("amend", event)
+            assert dict(spec.context.requested_time.fields.items) == records[event]["occurred_at"]
+        else:
+            assert dict(spec.context.requested_time.fields.items) == cutoff
         if kind == "graph_witness":
             expected = "snapshot_structural" if spec.parameters[1] == "claim_origin" else "time_specific"
             assert spec.context.temporal_basis == expected
@@ -804,6 +995,10 @@ def _run():
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertion checks are required")
+    if (len(sys.argv) == 4 and sys.argv[1] == "--loop" and sys.argv[2] in CASES
+            and sys.argv[3] in ("value", "utf8")):
+        print(json.dumps(_w06_loop(*sys.argv[2:])), flush=True)
+        raise SystemExit(0)
     if len(sys.argv) == 3 and sys.argv[1] == "--scope-review" and sys.argv[2] in CASES:
         for row in _scope_review(sys.argv[2]):
             print(json.dumps(row), flush=True)
