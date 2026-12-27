@@ -561,3 +561,29 @@ def test_equal_and_distinct_occurrences_have_separate_results_and_stable_keys():
             assert dict(row.ref.scope.requested_time.fields.items) == lookup(source, event)["data"]["occurred_at"]
             assert (row.result_state == "available") == (event == "earlier")
         source["records"].reverse()
+
+
+def test_undated_occurrences_share_only_the_declaration_and_keep_all_sources():
+    source, route = _case_channel()
+    change = route.h.cases.by_id(source, "change")
+    change["data"]["occurred_at"] = route.h.cases.unknown()
+    again = copy.deepcopy(change)
+    again["id"] = "repeat"
+    again["data"]["occurred_at"]["reason"] = "A different missing date."
+    source["records"].append(again)
+    (declared, authorized), = _routes(source).values()
+    assert declared.value.witness_refs and declared.ref.scope.temporal_basis == "snapshot_structural"
+    assert declared.ref.scope.requested_time is None
+    assert declared.ref.scope.operation_anchor == ("amend", "change", "repeat")
+    assert authorized.result_state == "unavailable" and authorized.value is None
+    assert {"time_applicability_unknown", "authority_unestablished"} <= {r.code for r in authorized.reason_refs}
+    assert {b.source.identifier for b in authorized.basis_refs if b.source.selector == "data.occurred_at"} == {
+        "change", "repeat"}
+    known = copy.deepcopy(change)
+    known["id"] = "timed"
+    known["data"]["occurred_at"] = route.known()
+    source["records"].insert(0, known)
+    questions = {r.ref.scope.operation_anchor: r for _, r in _routes(source).values()}
+    assert set(questions) == {("amend", "timed"), ("amend", "change", "repeat")}
+    assert questions["amend", "timed"].value.witness_refs
+    assert questions["amend", "change", "repeat"].value is None
