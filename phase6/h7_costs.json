@@ -9398,5 +9398,469 @@
     },
     "profile": "C3 is an explicit large_audit request, never default. Standard H7 invocations still hit WU9-L11; ordinary admission and planning also apply to the large profile. No reset or limit change.",
     "scope": "W06 Linux file baseline only. The largest costs are complete reference closure, schema freeze and analytical assembly. Keep all three. Measure public memory independently, including both full verifiers. No early inference of W08 default delivery or hosted H7 completion."
+  },
+  "W07_public_delivery": {
+    "tested_src": "2fe7b253184fb1c39e924bd2f95166497f13be99",
+    "public_and_loop_head": "bda37b2900e761fa0d76b0a57ecc80d0f74ac67b",
+    "independent_check_head": "3ea2a84d394531ab94e8fe5238183bbe2135c884",
+    "call": "audit_bundle(json.loads(original_bytes), options={\"large_audit\": True}) on Linux CPython 3.12.16",
+    "replay": "PYTHONPATH=src python -B tests/integration/test_h7_costs.py --memory CASE; --loop CASE value; --loop CASE utf8",
+    "scope": [
+      "C3 opt-in after acceptance only. The normal 10000000 unit/60 s profile still stops on these originals. No new allowance, clock, rescue, product edits or change to the frozen plan.",
+      "Observed four simultaneous public calls and two independent sequential loop streams. Each public invocation has one monotonic ledger. Exclusive work includes the original reserve once. Loop and nested job measurements overlap and are never added again.",
+      "All jobs finished and committed. No stop or emergency. Encoded sizes match separate counters, repeated public reads reuse bytes with no more work and no new clock. No file digest requested.",
+      "Independent controls checked reference pair, all 16 roots, native and local references, typed IDs, visible keys and state partitions, full Markdown blocks, fences, decimal rendering and 91 expectations. W11-R14 verified seed population, 5 + 1 memberships, 26/36 and 0.722222.",
+      "Exact byte equality to each archived W06 file pair after replacing only the two unique source-mode literals. Each mode reproduces prior job keys, cells, states, units and W05/W06 logical checks. Output digests identify evidence, never replace an oracle.",
+      "Seven injected public cases: late 80 MiB Markdown refusal alone and after a stopped job, equal-length JSON and Markdown damage separately, stale pairs, dangling scope and cancellation at the final boundary. Kept the first cause. Full-suite receipts stored separately."
+    ],
+    "cases": {
+      "H7-01": {
+        "input_sha": "06d342e4d12457dd186c48d917ed023a30e24f66e4226dd1ebf769a6365c47f7",
+        "plan_sha": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "jobs": 276,
+        "slots": 916,
+        "checked": 229,
+        "elapsed_ns": 1040658429618,
+        "wall_s": 1040.709,
+        "cpu_s": 1038.86516998,
+        "peak_kib": 755864,
+        "used": 1783566731,
+        "remaining": 616433269,
+        "exclusive": {
+          "entry": 1026,
+          "admission": 2603611,
+          "plan": 727288,
+          "dispatch": 12960,
+          "job": 186320755,
+          "finalization": 1,
+          "analysis_assembly": 208971283,
+          "start_encoding": 2,
+          "disclosure": 60171753,
+          "assembly": 46287270,
+          "witnesses": 32777877,
+          "identities": 20384235,
+          "reserve": 441587,
+          "freeze": 276815828,
+          "references": 678465440,
+          "delivery": 84,
+          "json": 70561360,
+          "markdown": 94250551,
+          "verify_json": 48364753,
+          "verify_markdown": 56409067
+        },
+        "witness": {
+          "reserved_members": 0,
+          "reserved_witnesses": 0,
+          "retained_members": 72363,
+          "retained_witnesses": 6047
+        },
+        "outputs": {
+          "report.json": [
+            34813356,
+            "292f5c2814747161242aba04a75b435feeaa9cee63d22f054ebf56b0e17c3a52"
+          ],
+          "report.md": [
+            60799790,
+            "2bbbf29e628b207ff3f0a5d13d334358dee2c480f1338fe0b7cc7f63e912a1f1"
+          ]
+        },
+        "modes": {
+          "value": {
+            "seconds": 187.65956311799982,
+            "peak_kib": 302460,
+            "admission": 3331925,
+            "through_loop": 189661231,
+            "work": 398636924,
+            "results": 916,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          },
+          "utf8": {
+            "seconds": 185.408302756,
+            "peak_kib": 302200,
+            "admission": 3856157,
+            "through_loop": 190185463,
+            "work": 399161156,
+            "results": 916,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          }
+        },
+        "decimals": 12,
+        "hhi": {
+          "denominator": 36,
+          "numerator": 26
+        },
+        "reasons": [],
+        "log_sha": "6e8d6e297a06c6f473202cde362c9b0cdea7b77185e064cf0435a1a366f69841",
+        "wall_margin_s": 1659.291,
+        "bytes_margin": {
+          "json": 32295508,
+          "markdown": 23086290
+        },
+        "counts": {
+          "scopes": 1264,
+          "populations": 764,
+          "basis_index": 156,
+          "capabilities": 15,
+          "checks": 9214,
+          "results": 916,
+          "findings": 2229,
+          "reasons": 884
+        },
+        "selected": 23,
+        "rejected_controls": 7,
+        "profile": "large_audit",
+        "first_stop": null,
+        "emergency_taken": false,
+        "encoding_and_independent_verification": 269585731,
+        "post_analysis": 1384929807
+      },
+      "H7-V01": {
+        "input_sha": "98f3b5b1d8e1214211adbdbdaa5cdcb71e5bb1b226fb26c2615648bcd49e5d09",
+        "plan_sha": "8b0336c8fa24bd5f17c31d80a2cd72b4f8b134c3ad67aae6a47d7520f6ef61c9",
+        "jobs": 276,
+        "slots": 916,
+        "checked": 229,
+        "elapsed_ns": 1031993022446,
+        "wall_s": 1032.042,
+        "cpu_s": 1029.902047515,
+        "peak_kib": 729524,
+        "used": 1766686447,
+        "remaining": 633313553,
+        "exclusive": {
+          "entry": 1026,
+          "admission": 2602571,
+          "plan": 721429,
+          "dispatch": 12932,
+          "job": 185085621,
+          "finalization": 1,
+          "analysis_assembly": 207947789,
+          "start_encoding": 2,
+          "disclosure": 59482546,
+          "assembly": 45443681,
+          "witnesses": 29526921,
+          "identities": 19890794,
+          "reserve": 425331,
+          "freeze": 274507213,
+          "references": 675183457,
+          "delivery": 84,
+          "json": 69576012,
+          "markdown": 92971349,
+          "verify_json": 47673714,
+          "verify_markdown": 55633974
+        },
+        "witness": {
+          "reserved_members": 0,
+          "reserved_witnesses": 0,
+          "retained_members": 70622,
+          "retained_witnesses": 5818
+        },
+        "outputs": {
+          "report.json": [
+            34447288,
+            "7abebc2f7e487f97a53a45b2809141e30cd4db8ecb5f65bc27728610fbb14b9a"
+          ],
+          "report.md": [
+            60039654,
+            "70b472685a854290711a9ad79bb1c369eedad6e1d82f63baa8d43d358d4f9a40"
+          ]
+        },
+        "modes": {
+          "value": {
+            "seconds": 188.1382071009998,
+            "peak_kib": 302460,
+            "admission": 3325026,
+            "through_loop": 188419184,
+            "work": 396371369,
+            "results": 916,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          },
+          "utf8": {
+            "seconds": 183.26304067699994,
+            "peak_kib": 302200,
+            "admission": 3849190,
+            "through_loop": 188943348,
+            "work": 396895533,
+            "results": 916,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          }
+        },
+        "decimals": 12,
+        "hhi": {
+          "denominator": 25,
+          "numerator": 25
+        },
+        "reasons": [],
+        "log_sha": "6661c2832f583a09256d828dfd8897d3c3fdc2aa10b4fe6cf6ceda7e5885a20d",
+        "wall_margin_s": 1667.958,
+        "bytes_margin": {
+          "json": 32661576,
+          "markdown": 23846426
+        },
+        "counts": {
+          "scopes": 1264,
+          "populations": 764,
+          "basis_index": 154,
+          "capabilities": 15,
+          "checks": 9214,
+          "results": 916,
+          "findings": 2223,
+          "reasons": 884
+        },
+        "selected": 23,
+        "rejected_controls": 7,
+        "profile": "large_audit",
+        "first_stop": null,
+        "emergency_taken": false,
+        "encoding_and_independent_verification": 265855049,
+        "post_analysis": 1370315078
+      },
+      "H7-V02": {
+        "input_sha": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+        "plan_sha": "692c5fcd0a8f2d2939c2c465a6546f81ff50b4e761256ef9401980d4ef7008d4",
+        "jobs": 285,
+        "slots": 943,
+        "checked": 238,
+        "elapsed_ns": 1114641144719,
+        "wall_s": 1114.698,
+        "cpu_s": 1112.994003438,
+        "peak_kib": 814980,
+        "used": 1910059350,
+        "remaining": 489940650,
+        "exclusive": {
+          "entry": 1026,
+          "admission": 2738683,
+          "plan": 776175,
+          "dispatch": 13497,
+          "job": 205382822,
+          "finalization": 1,
+          "analysis_assembly": 221609999,
+          "start_encoding": 2,
+          "disclosure": 65283592,
+          "assembly": 51559771,
+          "witnesses": 32008782,
+          "identities": 22753406,
+          "reserve": 500042,
+          "freeze": 295709151,
+          "references": 718920679,
+          "delivery": 84,
+          "json": 76691513,
+          "markdown": 102292060,
+          "verify_json": 52583751,
+          "verify_markdown": 61234314
+        },
+        "witness": {
+          "reserved_members": 0,
+          "reserved_witnesses": 0,
+          "retained_members": 79806,
+          "retained_witnesses": 6772
+        },
+        "outputs": {
+          "report.json": [
+            37516473,
+            "8cc408f8f1e4f88fe681646a0c44766053377880690822a6ddbe0738cc0dd01b"
+          ],
+          "report.md": [
+            65923546,
+            "9b4e6c8118322f7175dc83433871135c3597046277aacc71d9b596348f2e2167"
+          ]
+        },
+        "modes": {
+          "value": {
+            "seconds": 200.61558812399971,
+            "peak_kib": 317568,
+            "admission": 3515884,
+            "through_loop": 208907593,
+            "work": 430522203,
+            "results": 943,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          },
+          "utf8": {
+            "seconds": 200.78900384899998,
+            "peak_kib": 317112,
+            "admission": 4067655,
+            "through_loop": 209459364,
+            "work": 431073974,
+            "results": 943,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          }
+        },
+        "decimals": 10,
+        "hhi": null,
+        "reasons": [
+          "unknown_endpoint",
+          "upstream_coverage_incomplete"
+        ],
+        "log_sha": "282eced1a7181d43d8c42bc80c47ce796d477ca92cc2e528bc68d86db10875d0",
+        "wall_margin_s": 1585.302,
+        "bytes_margin": {
+          "json": 29592391,
+          "markdown": 17962534
+        },
+        "counts": {
+          "scopes": 1324,
+          "populations": 791,
+          "basis_index": 164,
+          "capabilities": 15,
+          "checks": 9484,
+          "results": 943,
+          "findings": 2340,
+          "reasons": 920
+        },
+        "selected": 22,
+        "rejected_controls": 7,
+        "profile": "large_audit",
+        "first_stop": null,
+        "emergency_taken": false,
+        "encoding_and_independent_verification": 292801638,
+        "post_analysis": 1479537147
+      },
+      "H7-V03": {
+        "input_sha": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+        "plan_sha": "b69ca5c1fa83031fc3e1073e61d632710380ae5a8795b8d2354e303119e74634",
+        "jobs": 285,
+        "slots": 943,
+        "checked": 238,
+        "elapsed_ns": 1136116920092,
+        "wall_s": 1136.185,
+        "cpu_s": 1134.166516092,
+        "peak_kib": 801764,
+        "used": 1950584811,
+        "remaining": 449415189,
+        "exclusive": {
+          "entry": 1026,
+          "admission": 2715469,
+          "plan": 764494,
+          "dispatch": 13439,
+          "job": 202071626,
+          "finalization": 1,
+          "analysis_assembly": 226044197,
+          "start_encoding": 2,
+          "disclosure": 65789918,
+          "assembly": 50455228,
+          "witnesses": 39896046,
+          "identities": 21639805,
+          "reserve": 481442,
+          "freeze": 303428497,
+          "references": 742418750,
+          "delivery": 84,
+          "json": 77295356,
+          "markdown": 103045228,
+          "verify_json": 52964129,
+          "verify_markdown": 61560074
+        },
+        "witness": {
+          "reserved_members": 0,
+          "reserved_witnesses": 0,
+          "retained_members": 80032,
+          "retained_witnesses": 6460
+        },
+        "outputs": {
+          "report.json": [
+            38281494,
+            "b9226980fff5561dc8799746bcc5ed61de9327a8ed6c8e565369b092e488b50c"
+          ],
+          "report.md": [
+            66914809,
+            "c1f7c238979632337aa27558d8731b07de925a025d744b31988d6668c3d8f18b"
+          ]
+        },
+        "modes": {
+          "value": {
+            "seconds": 204.7038900299999,
+            "peak_kib": 323768,
+            "admission": 3480989,
+            "through_loop": 205561473,
+            "work": 431610252,
+            "results": 943,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          },
+          "utf8": {
+            "seconds": 202.56835938699987,
+            "peak_kib": 323044,
+            "admission": 4027507,
+            "through_loop": 206107991,
+            "work": 432156770,
+            "results": 943,
+            "helpers": {
+              "SIT-M010": 56
+            }
+          }
+        },
+        "decimals": 11,
+        "hhi": null,
+        "reasons": [
+          "multi_origin_unallocated"
+        ],
+        "log_sha": "c2408b3af9c75acc9c4eead83d802945e0fb5738881de59a8c124fcb436570a5",
+        "wall_margin_s": 1563.815,
+        "bytes_margin": {
+          "json": 28827370,
+          "markdown": 16971271
+        },
+        "counts": {
+          "scopes": 1326,
+          "populations": 791,
+          "basis_index": 164,
+          "capabilities": 15,
+          "checks": 9484,
+          "results": 943,
+          "findings": 2335,
+          "reasons": 889
+        },
+        "selected": 23,
+        "rejected_controls": 7,
+        "profile": "large_audit",
+        "first_stop": null,
+        "emergency_taken": false,
+        "encoding_and_independent_verification": 294864787,
+        "post_analysis": 1518974559
+      }
+    },
+    "totals": {
+      "jobs": 1122,
+      "slots": 3718,
+      "checked": 934,
+      "decimals": 45,
+      "selected": 91,
+      "rejected_controls": 28,
+      "bytes": 398736410
+    },
+    "forecast": {
+      "units": "seconds, indicative serial estimates on the measured Linux host; not CI wall times or a new allowance",
+      "assumptions": [
+        "Use one real W07 opt-in in-memory call per original, W06 file time for each file/CLI call including digest variants. No repeated setup costs added.",
+        "Before the required rerun, permutation, process, hash seed and negative controls. W09 adds three installed distributions of the primary case, each in three modes.",
+        "Different hosts and load affect durations. Windows memory calls have not been timed here. The W06 matrix is a separate historical observation, not added as if timings were comparable."
+      ],
+      "existing_shared_suite_cap": 2400,
+      "existing_hosted_job_cap": 3000,
+      "W06_hosted_suite_s": {
+        "windows-2025-3.13": 1584.456,
+        "ubuntu-24.04-3.13": 1302.423,
+        "ubuntu-24.04-3.11": 1266.209,
+        "windows-2025-3.11": 1281.344
+      },
+      "W07_four_memory_s": 4323.634,
+      "W06_four_file_s": 9672.736,
+      "W08_twenty_Linux_calls_per_interpreter_s": 43014.578,
+      "W09_nine_more_installed_Linux_calls_s": 16515.219,
+      "combined_serial_s": 59529.797,
+      "W08_memory_cpu_s": 4315.928,
+      "decision": "A serial matrix cannot fit 2400 s at observed rates, even with no setup duplication. Keep the original full suite, all default refusals and time limits. Obtain explicit approval for separate required offline verification before expanding W08. No W08, installed large-input or Windows success inferred here."
+    }
   }
 }

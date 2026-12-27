@@ -856,6 +856,16 @@
       "failure": "The original plan predates C3. Keep default refusal checks separate from full offline delivery. The prior file calls took 2232 to 2553 s; a 2400 s suite is not evidence for a full multi-entry large replay.",
       "evidence": "P6-W06-evidence-bda37b2.zip; D03 W07_delivery_baseline. Approved C3 profile and W06 route decision retained.",
       "next": "Check independent public memory delivery, internal value and original UTF-8 schedules, fault cases and a realistic suite forecast on this source tree."
+    },
+    {
+      "unit": "P6-W07",
+      "observed_utc": "2026-12-27T18:14:27+00:00",
+      "commit": "3ea2a84d394531ab94e8fe5238183bbe2135c884",
+      "tree": "070a09060eff32eea3dc60508475b157d26e666e",
+      "check": "C3 public memory 4/4. Value and original UTF-8 schedules 8/8, 1122 jobs per mode. Verified 16 roots, 3718 results, 91 selections, 45 decimal displays, 28 rejected mutations and eight cross-mode comparisons. Seven public failure paths and independent reference pair passed.",
+      "failure": "No delivery failure. The first offline comparison expected the same wrapper timing name; normalized only elapsed vs seconds and repeated. Serial W08/W09 large calls exceed the existing shared 2400 s test budget on this host. Ordinary defaults still stop as expected.",
+      "evidence": "D03 W07_public_delivery; private w7pub logs, output pairs and review records, w7loops receipts, independent scripts and exact candidate verification in W07 archive.",
+      "next": "Verify this candidate locally and in all four hosted jobs. Before W08, decide how to schedule mandatory large calls outside the existing full suite without changing product guards or dropping previous checks."
     }
   ]
 }
