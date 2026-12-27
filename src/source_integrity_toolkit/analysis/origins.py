@@ -445,6 +445,12 @@ def _origin_facts(prepared, context, ledger, port):
             active = _field(assessment.node.fields, 'lifecycle_state', port) == 'active'
             timing = _analysis_temporal(assessment, boundary_context, port)
             valid_time = timing is None or timing.state == 'met'
+            if context.temporal_basis == 'snapshot_structural' and context.requested_time is not None:
+                port.charge(5)
+                event = _field(entity.node.fields, 'data', port)
+                occurred = _Node('TimeValue', _field(event, 'occurred_at', port))
+                if _compare_times(occurred, context.requested_time, port).comparison == 'after':
+                    valid_time = False
             parent = False
             for edge in graph.observations:
                 port.charge(1)

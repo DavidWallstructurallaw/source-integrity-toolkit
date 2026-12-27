@@ -532,8 +532,30 @@ def _analysis_scope(entity, context, port, *, subjects=True, relation_types=True
 
 
 def _analysis_temporal(entity, context, port):
-    if entity.collection != 'assertions' or context.temporal_basis == 'snapshot_structural':
+    if entity.collection != 'assertions':
         port.charge(1)
+        return None
+    if context.temporal_basis == 'snapshot_structural':
+        port.charge(2)
+        cutoff = context.requested_time
+        if cutoff is None:
+            return None
+        # The snapshot need not still be effective at the cutoff. Do not
+        # count a later assertion or a not-yet-started or inverted window.
+        obj = entity.node.fields
+        scope = _field(obj, 'scope', port)
+        window = _field(scope, 'effective_window', port)
+        port.charge(12)
+        start = _Node('TimeValue', _field(window, 'start', port))
+        end = _Node('TimeValue', _field(window, 'end', port))
+        asserted = _Node('TimeValue', _field(obj, 'asserted_at', port))
+        times = (start, end, asserted, cutoff)
+        if _compare_times(start, end, port).comparison == 'after':
+            return _TimeQualification('unmet', ('temporal_inconsistency',), None, times)
+        for when in (start, asserted):
+            port.charge(2)
+            if _compare_times(when, cutoff, port).comparison == 'after':
+                return _TimeQualification('unmet', ('time_applicability_unknown',), None, times)
         return None
     scope = _field(entity.node.fields, 'scope', port)
     window = _Node('TimeWindow', _field(scope, 'effective_window', port))
