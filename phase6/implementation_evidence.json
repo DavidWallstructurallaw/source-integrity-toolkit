@@ -708,6 +708,14 @@
       "check": "205 passed: context preservation, cohorts, lineage, graph witnesses, findings, H7 accounting. Reconciled 1118 diagnostic jobs against W02 order and C3 run 1; D03 W05_context_diagnostic.",
       "scope": "Owner approved C3 measurement, bounded resource adjustment and W05. Product change here is P17 only, no capacity change. Empty sets avoid indexing; admitted identities and native order are retained per job. One inquiry-context regression per case, net M014 savings 26208971 to 29621999.",
       "open": "Diagnostic only: after preserving missing PC03/PC11 search inputs off-tree, graph proof assembly rejects a view. Locate and verify full downstream resource needs before setting any new ceiling. Prior head run 52058129231 pending."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T04:53:59+00:00",
+      "commit": "52bc9cfacc59415ae3e2e723672f9a9b9cc4a3c6",
+      "tree": "430279af007184596359c1bc2d7f1a752bbd4583",
+      "check": "Ran _w05_results on all four diagnostic analytical outcomes, 934 jobs, 96 native stage entries, 96 stage result links and 16 ordered ancestry paths. See W05_result_reconciliation.",
+      "open": "C3 continuous measurement in progress. Keep the native/snapshot vs requested-time distinction and the W02 schedule in review; no delivery or acceptance claim."
     }
   ]
 }

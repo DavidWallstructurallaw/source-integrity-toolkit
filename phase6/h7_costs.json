@@ -7175,5 +7175,60 @@
         ]
       }
     }
+  },
+  "W05_result_reconciliation": {
+    "check": "_w05_results over each captured detached diagnostic outcome before assembly. 934 jobs covered by field multiset, execution and full reference identity against actual results. M014 graph requests have no stage helpers; only tail jobs own the linked M010 keys. Same 56 keys from direct M010. No new clocks or credits in measurement.",
+    "boundary": "Four ordered generator/judge paths via ML01/02 to MBASE and ML03/04 to TRAINING coexist with partial coverage. M009 cross-checks 8 native logs per case. EF not selected or used; EE use unknown. AN1 remains unclassified. Native influence evidence 3 occurred, 2 did not, 1 unknown. Do not infer a time-specific rate: native times (11:40) and Inquiry (14:00) differ on H7-01; exact-instant check preserves U for all six at the requested instant. Snapshot interval 3/6..4/6 remains independently tested, not established here as a public result.",
+    "open": "W02 native scope has three M011 jobs, while H7-CHANNEL declares four targets. Check bounded Inquiry selection and case disclosures in W06; do not manufacture an additional scheduled job. Diagnostic round 2 stopped at _proof_metadata for correction routing; no published directory. Triples: units, wall seconds, peak KiB. No full-audit sizing claim.",
+    "cases": {
+      "H7-01": {
+        "w05_jobs": 229,
+        "stage_records": 24,
+        "tail_result_links": 24,
+        "actual_stage_helpers": 56,
+        "paired_paths": 4,
+        "through_failure": [
+          536578709,
+          349.776,
+          311652
+        ]
+      },
+      "H7-V01": {
+        "w05_jobs": 229,
+        "stage_records": 24,
+        "tail_result_links": 24,
+        "actual_stage_helpers": 56,
+        "paired_paths": 4,
+        "through_failure": [
+          529766032,
+          400.281,
+          310392
+        ]
+      },
+      "H7-V02": {
+        "w05_jobs": 238,
+        "stage_records": 24,
+        "tail_result_links": 24,
+        "actual_stage_helpers": 56,
+        "paired_paths": 4,
+        "through_failure": [
+          577220584,
+          375.129,
+          326032
+        ]
+      },
+      "H7-V03": {
+        "w05_jobs": 238,
+        "stage_records": 24,
+        "tail_result_links": 24,
+        "actual_stage_helpers": 56,
+        "paired_paths": 4,
+        "through_failure": [
+          585729662,
+          438.825,
+          331900
+        ]
+      }
+    }
   }
 }

@@ -405,6 +405,116 @@ def _isolated(case, family, kind):
             "sites": {Path(p).name + ":" + f: n for (p, f), n in sites.most_common()}}
 
 
+def _w05_results(outcome, case):
+    """Read actual, detached results after the schedule. Never supply or modify a job."""
+    from source_integrity_toolkit.contracts.report import _semantic_key
+
+    class Probe:
+        def check(self):
+            return None
+
+        def charge(self, units):
+            assert type(units) is int and units >= 0
+
+    # This is test-side equality of already returned records, outside the ledger.
+    def key(ref):
+        return _semantic_key(ref, Probe())
+
+    def data(row):
+        return dict(dict(row.fields.items)["data"].items)
+
+    def native(row):
+        return dict(dict(dict(row.fields.items)["native_record"].items)["data"].items)
+
+    rows = {key(row.ref): row for row in outcome.results}
+    assert len(rows) == len(outcome.results)
+    scheduled = Counter()
+    helpers = []
+    links = 0
+    for job, spec in zip(outcome.jobs, outcome.plan.jobs, strict=True):
+        assert job.job is spec and job.execution_state == "completed"
+        if spec.family not in ("SIT-M008", "SIT-M009", "SIT-M010", "SIT-M014"):
+            continue
+        scheduled[spec.family] += 1
+        group = [rows[key(ref)] for ref in job.result_refs]
+        assert all(row.execution_state == "completed" for row in group)
+        direct = [r for r in group if r.ref.diagnostic_id == spec.family]
+        assert Counter(r.ref.field_key for r in direct) == Counter(spec.field_keys)
+        nested = [r for r in group if r.ref.diagnostic_id != spec.family]
+        if spec.family != "SIT-M014":
+            assert not nested
+            continue
+        tail, = [r for r in direct if r.ref.field_key == "tail_stage_result_links"]
+        if spec.operation_key[0] != "tail_stage":
+            assert not nested and not tail.value.records
+            continue
+        assert len(nested) == 7 and tail.value.records
+        expected = {key(r.ref) for r in nested}
+        helpers.extend(expected)
+        for link in tail.value.records:
+            assert link.source.diagnostic_id == "SIT-M010" and key(link.source) in expected
+            target = rows[key(link.source)]
+            assert target.ref.scope.operation_anchor[:3] == spec.operation_key[-3:]
+            assert dict(link.fields.items) == {"source_result_state": target.result_state,
+                                               "source_value_kind": target.value_kind}
+            links += 1
+    counts = (55, 2, 8, 164 if case in CASES[:2] else 173)
+    assert scheduled == dict(zip(("SIT-M008", "SIT-M009", "SIT-M010", "SIT-M014"), counts))
+    assert len(helpers) == len(set(helpers)) == 56
+    main = {key(ref) for j in outcome.jobs if j.job.family == "SIT-M010" for ref in j.result_refs}
+    assert set(helpers) == main
+
+    def disclosures(field):
+        for r in outcome.results:
+            if r.ref.field_key == field and r.value is not None:
+                yield from r.value.records
+
+    # Compare original states, without promoting an observation at another
+    # instant to a classified answer under the requested-time scope.
+    def observation(row):
+        return {k: v for k, v in data(row).items() if k in (
+            "subject_ref", "run_key", "stage_key", "stage", "state", "linkage_kind")}
+
+    stages = {}
+    for row in disclosures("pipeline_stage_disclosures"):
+        observed = observation(row)
+        assert stages.setdefault(row.source.identifier, observed) == observed
+    external = list(disclosures("externality_stage_links"))
+    assert len(stages) == 24 and len(external) == 8
+    for row in external:
+        assert observation(row) == stages[row.source.identifier]
+    influence = {v["subject_ref"]: v["state"] for v in stages.values() if v["stage"] == "influence"}
+    assert Counter(influence.values()) == {"occurred": 3, "did_not_occur": 2, "unknown": 1}
+    assert influence["H7-EE"] == "unknown" and influence["H7-EF"] == "did_not_occur"
+    assert len(influence) == 6
+    assert stages["H7-PS-F"]["state"] == "did_not_occur"
+    assert any(native(d)["classification_state"] == "unclassified" and native(d)["claim_ref"] is None
+               for d in disclosures("anomaly_context_disclosures") if d.source.identifier == "H7-AN1")
+    assert any(native(d)["from_ref"] == "H7-EF" and native(d)["predicate"] == "contradicts"
+               for d in disclosures("contestation_disclosures") if d.source.identifier == "H7-ST-F")
+
+    paths = set()
+    for record in outcome.witnesses:
+        ref = record.refs[0]
+        if (ref.scope.operation_anchor == ("generator", "judge")
+                and ref.scope.dependency_dimension == "model_ancestry"
+                and ref.anchor[0] in ("strict_common_ancestor_left", "strict_common_ancestor_right")):
+            for payload in record.payload:
+                assert payload[:2] == ("graph_witness", "path")
+                graph = dict(payload[-2])
+                paths.add((tuple(n[1].identifier for n in graph["nodes"]),
+                           tuple(e[4].identifier for e in graph["edges"])))
+    assert {(("H7-MGEN", "H7-MBASE"), ("H7-ML01",)),
+            (("H7-MJUDGE", "H7-MBASE"), ("H7-ML02",)),
+            (("H7-MGEN", "H7-TRAINING"), ("H7-ML03",)),
+            (("H7-MJUDGE", "H7-TRAINING"), ("H7-ML04",))} <= paths
+    assert any(dict(native(row)["details"].items)["state"] == "partial"
+               for row in disclosures("evaluator_overlap_disclosures")
+               if row.source.identifier == "H7-COV-MODEL")
+    return {"checked_jobs": sum(scheduled.values()), "linked_stage_results": links,
+            "shared_paths": len(paths), "stage_records": len(stages)}
+
+
 def _run():
     assert sys.platform == "linux" and __debug__
     yield "calibration", _calibrate()
