@@ -435,9 +435,152 @@ def test_documented_two_seed_boundary_never_delivers_a_partial_report(monkeypatc
         assert counts[0]['value'] == 2
 
 
+def _p6_trace_original_jobs(monkeypatch, owners, stops):
+    """Track the real two-step publication and the separately paid job finish."""
+    from source_integrity_toolkit.contracts.execution import _AnalysisAborted
+
+    execute, commit = boundary._execute_job, boundary._commit_job
+    finish = resources._AnalysisBudget.finish_job
+    jobs, finished = [], []
+
+    def run_job(prepared, spec, ledger, port):
+        assert not stops and port._owner is owners[0]
+        assert len(jobs) == len(finished)
+        jobs.append((spec, port, []))
+        return execute(prepared, spec, ledger, port)
+
+    def observe_commit(port, results, findings, witnesses):
+        outcome = commit(port, results, findings, witnesses)
+        assert not stops and port._owner is owners[0] and port is jobs[-1][1]
+        jobs[-1][2].append((results, findings, witnesses))
+        return outcome
+
+    def observe_finish(owner, job):
+        finish(owner, job)
+        assert not stops and owner is owners[0] and job is jobs[-1][1]
+        finished.append(job)
+
+    def observe(method):
+        original = getattr(resources._AnalysisBudget, method)
+
+        def charge(owner, *args):
+            try:
+                return original(owner, *args)
+            except _AnalysisAborted as cause:
+                assert owner is owners[0] and cause is owner._cause
+                stops.append({'phase': owner._phase, 'requested': args[-1],
+                              'used': owner.used, 'remaining': owner.remaining,
+                              'job_used': owner._job.used if owner._job else None,
+                              'elapsed_ns': owner._last - owner._start, 'cause': cause})
+                raise
+
+        monkeypatch.setattr(resources._AnalysisBudget, method, charge)
+
+    observe('charge')
+    observe('_finalization_charge')
+    monkeypatch.setattr(boundary, '_execute_job', run_job)
+    monkeypatch.setattr(boundary, '_commit_job', observe_commit)
+    monkeypatch.setattr(resources._AnalysisBudget, 'finish_job', observe_finish)
+    return jobs, finished
+
+
+def _p6_check_original_stop(case, owner, stops, jobs):
+    """The first unpaid charge must identify one precise work limit."""
+    assert owner.input_state == 'accepted' and owner._phase == 'stopped'
+    assert owner._emergency_taken and owner._finalization_blocked
+    assert owner._json_output_bytes == owner._markdown_output_bytes == 0
+    assert resources._WORK_LIMIT == 10_000_000 and resources._JOB_WORK_LIMIT == 1_000_000
+    assert resources._DEADLINE_NS == 60_000_000_000
+    assert 1024 < owner.used <= 10_000_000 and owner.remaining == 10_000_000 - owner.used
+    assert owner._cause.limit_id == 'WU9-L11'
+    assert all(s['cause'] is owner._cause for s in stops)
+    first = stops[0]
+    assert first['phase'] == 'analysis' and first['job_used'] == jobs[-1][1].used
+    assert 0 <= first['elapsed_ns'] <= 60_000_000_000
+    assert first['remaining'] == 10_000_000 - first['used']
+    if case == 'H7-V02':
+        assert owner._stop_kind == 'job' and owner._finalizer is not None
+        first, final = stops
+        assert first['job_used'] == 1_000_000 and 0 < first['requested'] <= first['remaining']
+        assert final['phase'] == 'finalization' and final['job_used'] is None
+        assert final['requested'] > final['remaining'] == owner.remaining
+        assert first['used'] < final['used'] == owner.used
+        assert first['elapsed_ns'] <= final['elapsed_ns'] <= 60_000_000_000
+    else:
+        assert owner._stop_kind == 'global' and owner._finalizer is None
+        assert len(stops) == 1 and first['used'] == owner.used
+        assert owner.remaining < first['requested'] <= 1_000_000 - first['job_used']
+    return [{k: v for k, v in row.items() if k != 'cause'} for row in stops]
+
+
+def _p6_check_original_prefix(case, jobs, finished, *, file):
+    """Check original operation anchors independently of the product planner."""
+    # The file route has already paid for capture and UTF-8 admission.
+    memory_stop, file_stop, partial = {
+        'H7-01': (16, 15, True), 'H7-V01': (17, 16, False),
+        'H7-V02': (12, 12, True), 'H7-V03': (15, 14, False),
+    }[case]
+    stop = file_stop if file else memory_stop
+    dimensions = ('acquisition', 'analytical_method', 'evaluation_rubric',
+                  'model_ancestry', 'organizational_control')
+    keys = [('SIT-M001', ('inventory', 'H7-C1'))]
+    for family in ('SIT-M002', 'SIT-M003', 'SIT-M004', 'SIT-M005'):
+        for dimension in dimensions:
+            if family == 'SIT-M003':
+                assessment = 'H7-IND12' if dimension == 'acquisition' else 'no_assessment'
+                key = ('assessment', 'H7-C1', dimension, assessment)
+            else:
+                key = ('claim_dimension', 'H7-C1', dimension)
+            keys.append((family, key))
+    assert [(s.family, s.operation_key) for s, _, _ in jobs] == keys[:stop]
+    assert len(finished) == stop - 1
+    fields = {
+        'SIT-M001': ('nominal_seed_artifact_record_count', 'unresolved_seed_artifact_reference_count',
+                     'seed_evidence_item_count', 'claim_artifact_record_count',
+                     'claim_unassigned_seed_artifact_record_count'),
+        'SIT-M002': ('reached_origin_record_count', 'documentary_origin_boundary_record_count',
+                     'origin_boundary_disclosures'),
+        'SIT-M003': ('submitted_comparison_member_count', 'qualified_process_set_member_count',
+                     'qualified_origin_set_member_count', 'independence_assessment_disclosures'),
+        'SIT-M004': ('per_seed_origin_memberships', 'origin_incidence_counts',
+                     'seed_origin_dispositions', 'documentary_origin_resolution_fraction'),
+        'SIT-M005': ('single_origin_contribution_hhi',),
+    }
+    committed = []
+    for index, (spec, port, commits) in enumerate(jobs):
+        assert spec.inquiry_ref == 'H7-I1' and spec.field_keys == fields[spec.family]
+        assert 0 < port.used <= 1_000_000
+        complete = index < len(finished)
+        assert len(commits) == (2 if complete else int(partial))
+        if not commits:
+            assert port._committed is None
+            committed.append(())
+            continue
+        rows, empty, witnesses = commits[0]
+        assert not empty and witnesses
+        if complete:
+            assert finished[index] is port
+            no_rows, findings, no_witnesses = commits[1]
+            assert not no_rows and findings and not no_witnesses
+        else:
+            findings = ()
+        assert port._committed == (rows, findings, witnesses)
+        assert tuple(r.ref.field_key for r in rows) == fields[spec.family]
+        for row in rows:
+            assert row.ref.diagnostic_id == spec.family and row.execution_state == 'completed'
+            assert row.ref.scope.inquiry_ref.identifier == 'H7-I1'
+            assert row.ref.scope.dependency_dimension == (None if index == 0 else spec.operation_key[2])
+            if spec.operation_key[-1] == 'no_assessment' and row.value_kind == 'count':
+                assert row.result_state == 'unavailable' and row.value is None and row.reason_refs
+            else:
+                assert row.result_state == 'available' and row.value is not None
+        committed.append(tuple(r.ref.field_key for r in rows))
+    return {'jobs': [s.family for s, _, _ in jobs], 'finished': len(finished),
+            'operation_keys': [s.operation_key for s, _, _ in jobs], 'committed_fields': committed}
+
+
 def _observe_original_hero(case, monkeypatch):
     """Observe one genuine API call; no private replay or fresh finalizer."""
-    from source_integrity_toolkit.contracts.execution import _AnalysisAborted
 
     fixture = ROOT / 'tests/fixtures/hero'
     manifest = json.loads((fixture / 'fixture_manifest.json').read_bytes())
@@ -454,8 +597,9 @@ def _observe_original_hero(case, monkeypatch):
     before = copy.deepcopy(source)
     oracle = _load('sit_w09_original_h7', 'tests/integration/test_analytical_hero_inputs.py')
     expected = oracle._hero_expectation(case)
-    owners, inventory, stops, jobs = [], [], [], []
-    factory, commit, execute = boundary._new_analysis_budget, boundary._commit_job, boundary._execute_job
+    owners, stops = [], []
+    factory = boundary._new_analysis_budget
+    jobs, finished = _p6_trace_original_jobs(monkeypatch, owners, stops)
 
     def create():
         owner = factory()
@@ -463,35 +607,7 @@ def _observe_original_hero(case, monkeypatch):
         owners.append(owner)
         return owner
 
-    def run_job(prepared, spec, ledger, port):
-        assert not stops and port._owner is owners[0]
-        jobs.append(spec.family)
-        return execute(prepared, spec, ledger, port)
-
-    def observe_commit(port, results, findings, witnesses):
-        outcome = commit(port, results, findings, witnesses)
-        assert not stops and port._owner is owners[0]
-        inventory.extend(row for row in results if row.ref.diagnostic_id == 'SIT-M001')
-        return outcome
-
-    def observe_charges(name):
-        original = getattr(resources._AnalysisBudget, name)
-
-        def observed(owner, *args):
-            try:
-                return original(owner, *args)
-            except _AnalysisAborted as cause:
-                stops.append((cause, owner.used, owner._job.used if owner._job else None,
-                              args[-1], owner._phase, owner._last - owner._start))
-                raise
-
-        monkeypatch.setattr(resources._AnalysisBudget, name, observed)
-
     monkeypatch.setattr(boundary, '_new_analysis_budget', create)
-    monkeypatch.setattr(boundary, '_execute_job', run_job)
-    monkeypatch.setattr(boundary, '_commit_job', observe_commit)
-    observe_charges('charge')
-    observe_charges('_finalization_charge')
     with pytest.raises(AuditAbort) as caught:
         audit_bundle(source)
     assert source == before
@@ -507,23 +623,10 @@ def _observe_original_hero(case, monkeypatch):
     for name in ('report', 'results', 'findings', 'prepared', 'source', 'budget',
                  'to_json_bytes', 'to_markdown_bytes'):
         assert not hasattr(stopped, name)
-    assert owner.input_state == 'accepted' and owner._phase == 'stopped'
-    assert owner._emergency_taken and owner._finalization_blocked
-    assert owner._json_output_bytes == owner._markdown_output_bytes == 0
-    assert resources._WORK_LIMIT == 10_000_000 and resources._JOB_WORK_LIMIT == 1_000_000
-    assert resources._DEADLINE_NS == 60_000_000_000 and owner._stop_kind in ('job', 'time')
-    assert 1024 < owner.used <= 10_000_000 and owner.remaining == 10_000_000 - owner.used
-    if owner._stop_kind == 'job':
-        # The second refusal prevents delivery and must preserve the first cause.
-        first, final = stops
-        assert first[0] is final[0] is owner._cause and owner._cause.limit_id == 'WU9-L11'
-        assert first[4] == 'analysis' and 0 <= first[2] <= 1_000_000
-        assert 1_000_000 - first[2] < first[3] <= 10_000_000 - first[1]
-        assert final[4] == 'finalization' and first[1] < final[1] == owner.used
-        assert final[3] > owner.remaining or final[5] > 60_000_000_000
-        assert {row.ref.field_key for row in inventory} == set(expected['fields'])
-    else:
-        assert owner._cause.limit_id == 'WU9-L12' and owner._last - owner._start > 60_000_000_000
+    prefix = _p6_check_original_prefix(case, jobs, finished, file=False)
+    refusals = _p6_check_original_stop(case, owner, stops, jobs)
+    inventory = jobs[0][1]._committed[0]
+    assert {row.ref.field_key for row in inventory} == set(expected['fields'])
     for row in inventory:
         key = row.ref.field_key
         assert row.execution_state == expected['fields'][key]['execution_state'] == 'completed'
@@ -534,10 +637,9 @@ def _observe_original_hero(case, monkeypatch):
         assert row.basis_refs and row.witness_refs and row.interpretation_limit and not row.reason_refs
         assert {c.check_id: c.state for c in row.check_refs} == {
             'PC01': 'met', 'PC02': 'met', 'PC03': 'met', 'PC24': 'met'}
-    return {'case': case, 'sha256': hashes, 'jobs': jobs, 'used': owner.used,
+    return {'case': case, 'sha256': hashes, **prefix, 'used': owner.used,
             'first_limit': owner._cause.limit_id, 'first_kind': owner._stop_kind,
-            'refusals': [dict(used=used, job_used=job, requested=amount, phase=phase, elapsed_ns=elapsed)
-                         for _, used, job, amount, phase, elapsed in stops],
+            'refusals': refusals,
             'inventory_before_stop': sorted(row.ref.field_key for row in inventory),
             'public_delivery': type(stopped).__name__, 'input_unchanged': source == before}
 
@@ -547,13 +649,9 @@ def test_original_hero_public_stop_preserves_atomic_inventory_and_first_cause(ca
     receipt = _observe_original_hero(case, monkeypatch)
     assert receipt['case'] == case and receipt['input_unchanged']
     assert receipt['public_delivery'] == 'AuditAbort'
-    # W02 baseline: a timeout cannot stand in for either work refusal.
-    assert receipt['jobs'] == ['SIT-M001', 'SIT-M002']
-    assert (receipt['first_kind'], receipt['first_limit']) == ('job', 'WU9-L11')
-    first, final = receipt['refusals']
-    assert first['job_used'] == 1_000_000 and first['requested'] > 0
-    assert final['requested'] > 10_000_000 - final['used']
-    assert first['elapsed_ns'] <= final['elapsed_ns'] <= 60_000_000_000
+    assert receipt['finished'] >= 11 and receipt['first_limit'] == 'WU9-L11'
+    assert receipt['first_kind'] == ('job' if case == 'H7-V02' else 'global')
+    assert receipt['refusals'][-1]['requested'] > 10_000_000 - receipt['used']
 
 
 def test_p6_job_and_finalization_refusals_keep_first_cause(monkeypatch, record_testsuite_property):

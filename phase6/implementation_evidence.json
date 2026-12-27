@@ -481,6 +481,46 @@
         "w04-modes.log": "b348ec2f021df3c6ba246e943622fbd7bed858753258174dcf485d7653a998f7"
       },
       "next": "Reconcile the public/file controls under their original owner. Quantify the still-unfunded suffix using unmodified limits."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-27T02:33:47+00:00",
+      "commit": "d3748006093cf6f75db813aac194142d31c97937",
+      "tree": "4c855f4bec546a792d315edbd969e7d618532326",
+      "scope": "W02-owned T02/T03 natural stop migration at activation 4. Retain independent forced job/finalization and CLI oversize controls. Enforce exact inquiry, operation, ordered fields, commitment versus completion, original cause and nondelivery.",
+      "checks": {
+        "direct": "10 passed in 78.75 s: public memory, native Linux file and real command, forced controls",
+        "first_refused_memory_file": [
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            15,
+            14
+          ]
+        ],
+        "completed_M002_per_entry": 5,
+        "partial_last_result_commit": [
+          "H7-01",
+          "H7-V02"
+        ],
+        "deliveries": 0
+      },
+      "failure": "H7-V02 exceeds the M004 job allowance before finalization fails. Other originals exhaust the overall ledger in M004/M005. Work controls and no-output behavior remain mandatory.",
+      "evidence": {
+        "w04-controls.xml": "9c57c7e6b0f61667a03b5901b8091965545eab41166858dcea906486bcf5593a",
+        "w04-control-probe.log": "fe5b16914bc3c103685a692af46f7af0610429695cf1b596a8a993597b6827c2"
+      },
+      "next": "Retain stage 4. Finish the W04 measured comparison and run the complete candidate."
     }
   ]
 }

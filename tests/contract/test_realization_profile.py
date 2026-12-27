@@ -14,8 +14,6 @@ import test_file_report_obligations as files
 def test_original_octets(name, record_testsuite_property, monkeypatch):
     import sys
     import time
-    from source_integrity_toolkit.contracts.execution import _AnalysisAborted
-    from source_integrity_toolkit.runtime import resources
 
     raw = (files.ROOT / "tests/fixtures/hero" / (name + ".bundle.json")).read_bytes()
     with files.profiles._private_root({}) as held:
@@ -26,39 +24,15 @@ def test_original_octets(name, record_testsuite_property, monkeypatch):
             return
         budgets = []
         factory = boundary._new_analysis_budget
-        execute = boundary._execute_job
-        jobs, refusals = [], []
+        stops = []
+        jobs, finished = files.public._p6_trace_original_jobs(monkeypatch, budgets, stops)
 
         def track():
             budget = factory()
             budgets.append(budget)
             return budget
 
-        def run_job(prepared, spec, ledger, port):
-            assert port._owner is budgets[0] and not refusals
-            jobs.append(spec.family)
-            return execute(prepared, spec, ledger, port)
-
-        def observe(method):
-            original = getattr(resources._AnalysisBudget, method)
-
-            def charge(owner, *args):
-                try:
-                    return original(owner, *args)
-                except _AnalysisAborted as cause:
-                    assert owner is budgets[0] and cause is owner._cause
-                    refusals.append({"phase": owner._phase, "requested": args[-1],
-                                     "used": owner.used, "remaining": owner.remaining,
-                                     "job_used": owner._job.used if owner._job else None,
-                                     "elapsed_ns": owner._last - owner._start})
-                    raise
-
-            monkeypatch.setattr(resources._AnalysisBudget, method, charge)
-
         monkeypatch.setattr(boundary, "_new_analysis_budget", track)
-        monkeypatch.setattr(boundary, "_execute_job", run_job)
-        observe("charge")
-        observe("_finalization_charge")
         with files._paths(held[0], raw) as (src, api, cmd):
             start = time.perf_counter_ns()
             with pytest.raises(AuditAbort) as stopped:
@@ -75,20 +49,11 @@ def test_original_octets(name, record_testsuite_property, monkeypatch):
             assert (proc.returncode, proc.stdout, proc.stderr) == (3, b"", b"Audit interrupted.\n")
             assert not cmd.exists()
             owner, = budgets
-            assert owner._cause.limit_id in ("WU9-L11", "WU9-L12", "WU9-L13", "WU9-L14")
-            assert jobs == ["SIT-M001", "SIT-M002"]
-            assert owner._stop_kind == "job" and owner._cause.limit_id == "WU9-L11"
-            first, final = refusals
-            assert first["phase"] == "analysis" and first["job_used"] == 1_000_000
-            assert 0 < first["requested"] <= first["remaining"] == 10_000_000 - first["used"]
-            assert final["phase"] == "finalization" and final["job_used"] is None
-            assert final["requested"] > final["remaining"] == 10_000_000 - final["used"]
-            assert first["used"] < final["used"] == owner.used
-            assert first["elapsed_ns"] <= final["elapsed_ns"] <= 60_000_000_000
-            assert owner._emergency_taken and owner._finalization_blocked
-            assert owner._json_output_bytes == owner._markdown_output_bytes == 0
+            prefix = files.public._p6_check_original_prefix(name, jobs, finished, file=True)
+            refusals = files.public._p6_check_original_stop(name, owner, stops, jobs)
             record_testsuite_property("P6-hero-file-" + name, json.dumps({
-                "api": {"jobs": jobs, "refusals": refusals, "limit": owner._cause.limit_id,
+                "api": {**prefix, "refusals": refusals, "limit": owner._cause.limit_id,
+                        "first_kind": owner._stop_kind,
                         "published": api.exists(), "wall_ns": api_ns},
                 "cli": {"exit": proc.returncode, "stdout": proc.stdout.decode("ascii"),
                         "stderr": proc.stderr.decode("ascii"), "published": cmd.exists(),
