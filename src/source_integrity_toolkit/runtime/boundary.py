@@ -247,7 +247,8 @@ def _plan_context(inquiry, claims, port, *, subjects=(), dimension=None,
         for value in values:
             if type(value) is str:
                 _analysis_text(value, port)
-    # The Inquiry supplies an as-of request; no runtime timestamp is invented.
+    # Retain a known cutoff verbatim. The operation decides whether it is
+    # an instant of applicability or the upper bound of a structural scope.
     at = _field(inquiry.node.fields, 'as_of', port)
     known = _field(at, 'state', port) == 'known'
     if known:
@@ -347,6 +348,19 @@ def _plan_analysis(prepared, budget):
             budget.charge(len(parameters) + len(key) + 20)
             fields = next(row[1] for row in FAMILY_PREPARATION_BINDINGS if row[0] == family)
             budget.charge(15 + len(fields))
+            # Structural operations inspect the supplied snapshot, not the
+            # state of every source at the Inquiry cutoff. M014's actual stage
+            # helpers must inherit the same basis as their M010 counterparts.
+            budget.charge(11)
+            if family in ('SIT-M002', 'SIT-M004', 'SIT-M005', 'SIT-M006', 'SIT-M007',
+                          'SIT-M008', 'SIT-M009', 'SIT-M010') or key[0] == 'tail_stage':
+                if context.requested_time is not None:
+                    budget.charge(20 + len(context.claim_refs) + len(context.subject_refs)
+                                  + len(context.relation_types) + len(context.operation_anchor))
+                    context = _QualificationContext(context.inquiry_ref, context.claim_refs,
+                        context.subject_refs, context.dependency_dimension, 'snapshot_structural',
+                        context.requested_time, context.coverage_kind, context.relation_types,
+                        context.graph_view, context.operation_anchor)
             jobs.append(_AnalyticalJobSpec(inquiry.identifier, family, key, context, parameters))
         review_bindings = []
         for entity in records:
