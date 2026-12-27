@@ -7542,5 +7542,728 @@
         ]
       }
     }
+  },
+  "W05_large_file_replay": {
+    "product": "6f95d9d903bf197779f31eb8f43b220ea997f4b2; same 48 source bytes on 7380d04e8df4c7c0b07c40e3c6bbb973a0aa3366.",
+    "scope": "Linux x86_64, glibc, CPython 3.13.5. One real protected audit_file per unchanged UTF-8 dossier, options={\"large_audit\":true}; no raw digest. Four separate processes running concurrently, serial jobs within each one. Same C3 ceilings as proposed; test processes also independently bounded at 2304 MiB AS, 2750 s soft CPU. One product ledger/clock each; no restarts or resumptions. Includes measurement overhead and contention from local regression. No CLI/internal-value H7 delivery claim.",
+    "observer": "Read committed references after each job, saved the detached analytical outcome for inspection only after return, timed the real methods, sampled peak RSS, copied both delivered byte strings only after comparing the actual files. The protected private directories were removed. See --large-audit CASE for replay with the repository meter (fewer subphase counters).",
+    "job_costs": "W02 keys and ordinals verified, same operation, counts and states as C3 second diagnostic. Job costs include finish (+1), and the initial witness-ledger acquisition (+5 for the first job only); those charges in exclusive.dispatch are deliberately not added to work a second time. Total increase relative to sizing is 10 * jobs + 29 per case. Different safety checks per job include every commit; graph jobs receive no nested stage conclusions.",
+    "family_columns": [
+      "scheduled",
+      "total_with_finish",
+      "max_with_finish",
+      "peak_ordinal"
+    ],
+    "cells_columns": [
+      "results_before_coalescing",
+      "findings",
+      "detached_witnesses"
+    ],
+    "reconciliation": "Completed, exit 0, published. Reopened both formats, verified length and SHA256, compared against all prior measured bytes including H7-V03, independent JSON checks on HHI, reasons, native records and links, and the H7-01 Markdown 26/36 display. Full task logs retained separately. Historical missing V03 diagnostic trace stays missing; these are fresh raw logs.",
+    "exceptions": "See W05_scope_review. Observed unavailable time-specific counts are not positive H7 oracle matches. No C2 change, no W06 or full acceptance claim. M011 routing and all other logical and installation acceptance requirements remain separate.",
+    "peak_headroom": {
+      "analysis": 47166359,
+      "work": 436761123,
+      "deadline_ns": 215124135584,
+      "jobs": 68,
+      "committed_cells": 1013,
+      "witnesses": 13156,
+      "members": 19059,
+      "json_bytes": 28617657,
+      "markdown_bytes": 16463838
+    },
+    "cases": {
+      "H7-01": {
+        "input_sha": "06d342e4d12457dd186c48d917ed023a30e24f66e4226dd1ebf769a6365c47f7",
+        "plan_sha": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "jobs": 275,
+        "cells": [
+          969,
+          2391,
+          811
+        ],
+        "analysis_including_finalization_entry": 193526251,
+        "families": {
+          "SIT-M001": [
+            1,
+            147219,
+            147219,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2260719,
+            629247,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            974363,
+            442807,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            2589637,
+            647493,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            1916831,
+            556307,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            2006447,
+            455671,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            2803216,
+            638492,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            29605648,
+            827020,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            433403,
+            216733,
+            87
+          ],
+          "SIT-M010": [
+            8,
+            3908768,
+            815776,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1701293,
+            583939,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            303061,
+            303061,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1470146,
+            192906,
+            101
+          ],
+          "SIT-M014": [
+            164,
+            133729727,
+            1335286,
+            269
+          ],
+          "SIT-M015": [
+            1,
+            5816701,
+            5816701,
+            275
+          ]
+        },
+        "checked": 229,
+        "work": 1796270007,
+        "elapsed_ns": 2173500222164,
+        "cpu_seconds": 2113.248,
+        "peak_kib": 757488,
+        "retained": [
+          6119,
+          73272
+        ],
+        "outputs": {
+          "report.json": [
+            35023175,
+            "feb0f6179436768ecf5989a96acc1c52c935f5c4487d4ce3822737386d465755"
+          ],
+          "report.md": [
+            61307329,
+            "d987eb369e208b2814950a553cb5723d1bcb674c8b82b2311533283c858a9288"
+          ]
+        },
+        "row_counts": {
+          "results": 913,
+          "findings": 2255,
+          "checks": 9184,
+          "reasons": 1162,
+          "scopes": 1260
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5380,
+          "admission": 3127843,
+          "plan": 717550,
+          "dispatch": 13029,
+          "job": 189666899,
+          "finalization": 1,
+          "analysis_assembly": 212220068,
+          "start_encoding": 2,
+          "disclosure": 60214193,
+          "assembly": 46914920,
+          "witnesses": 32465740,
+          "identities": 21288740,
+          "reserve": 472195,
+          "freeze": 277662588,
+          "closure": 678018359,
+          "delivery": 84,
+          "json": 70997343,
+          "markdown": 95769225,
+          "verify_json": 48668015,
+          "verify_markdown": 57666738,
+          "write": 381095
+        },
+        "log_sha256": "67ef7f1d953b32ba1f38719e15824c444dfd49d6fb087fa4e899eb16d7952ad9",
+        "metrics": {
+          "checked_jobs": 229,
+          "linked_stage_results": 24,
+          "shared_paths": 4,
+          "stage_records": 24
+        },
+        "public_review": {
+          "hhi": {
+            "denominator": 36,
+            "numerator": 26
+          },
+          "reasons": [],
+          "m008_counts": {
+            "unavailable": 55
+          },
+          "stages": 24,
+          "external_stage_links": 8,
+          "tail_links": 24
+        }
+      },
+      "H7-V01": {
+        "input_sha": "98f3b5b1d8e1214211adbdbdaa5cdcb71e5bb1b226fb26c2615648bcd49e5d09",
+        "plan_sha": "3f5b60bab0be40303bb11e6319a22ffdcd9c0a8b6313b6e8ae62c574e0f12d80",
+        "jobs": 275,
+        "cells": [
+          969,
+          2387,
+          801
+        ],
+        "analysis_including_finalization_entry": 192281823,
+        "families": {
+          "SIT-M001": [
+            1,
+            134780,
+            134780,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2090898,
+            567526,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            974281,
+            442725,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            2368635,
+            589471,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            1795575,
+            512271,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            1837954,
+            422106,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            2538195,
+            585431,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            29597038,
+            826856,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            433403,
+            216733,
+            87
+          ],
+          "SIT-M010": [
+            8,
+            3908768,
+            815776,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1700555,
+            583693,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            302272,
+            302272,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1470146,
+            192906,
+            101
+          ],
+          "SIT-M014": [
+            164,
+            133464535,
+            1335190,
+            269
+          ],
+          "SIT-M015": [
+            1,
+            5812693,
+            5812693,
+            275
+          ]
+        },
+        "checked": 229,
+        "work": 1779446810,
+        "elapsed_ns": 2259360593740,
+        "cpu_seconds": 2200.484,
+        "peak_kib": 748172,
+        "retained": [
+          5890,
+          71531
+        ],
+        "outputs": {
+          "report.json": [
+            34657107,
+            "fff375dc52155e950c13c9cc1da86f2969e6759090b6ea74623b3a0ffeae10c7"
+          ],
+          "report.md": [
+            60547193,
+            "223d6dfff1f5e0a76ff18dc7aac882638ce0e2aabdebdbc4048d0826e9e67b0b"
+          ]
+        },
+        "row_counts": {
+          "results": 913,
+          "findings": 2249,
+          "checks": 9184,
+          "reasons": 1162,
+          "scopes": 1260
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5380,
+          "admission": 3126735,
+          "plan": 711695,
+          "dispatch": 13001,
+          "job": 188429448,
+          "finalization": 1,
+          "analysis_assembly": 211196574,
+          "start_encoding": 2,
+          "disclosure": 59524986,
+          "assembly": 46070883,
+          "witnesses": 29254472,
+          "identities": 20819787,
+          "reserve": 455939,
+          "freeze": 275354097,
+          "closure": 674736444,
+          "delivery": 84,
+          "json": 70011995,
+          "markdown": 94490024,
+          "verify_json": 47976976,
+          "verify_markdown": 56891645,
+          "write": 376642
+        },
+        "log_sha256": "14db98140052f381a5d6f66fdec5977474f35f884b81da2fa22d195cb1ab560c",
+        "metrics": {
+          "checked_jobs": 229,
+          "linked_stage_results": 24,
+          "shared_paths": 4,
+          "stage_records": 24
+        },
+        "public_review": {
+          "hhi": {
+            "denominator": 25,
+            "numerator": 25
+          },
+          "reasons": [],
+          "m008_counts": {
+            "unavailable": 55
+          },
+          "stages": 24,
+          "external_stage_links": 8,
+          "tail_links": 24
+        }
+      },
+      "H7-V02": {
+        "input_sha": "043d7c3652035042ca2602d48efeed250d6599874b7ae7206cd74de23f596663",
+        "plan_sha": "9352def25e9a423058c6306e7d10acfae3f64aaeca98122856eaa35523ea0de4",
+        "jobs": 284,
+        "cells": [
+          996,
+          2519,
+          848
+        ],
+        "analysis_including_finalization_entry": 212833641,
+        "families": {
+          "SIT-M001": [
+            1,
+            163539,
+            163539,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2913962,
+            834634,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            998348,
+            456980,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            3399669,
+            905973,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            2422168,
+            719180,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            2707681,
+            670401,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            3735804,
+            884524,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            31295838,
+            847021,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            443105,
+            221561,
+            88
+          ],
+          "SIT-M010": [
+            8,
+            3964164,
+            826238,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1766030,
+            605994,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            307549,
+            307549,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1502056,
+            196677,
+            101
+          ],
+          "SIT-M014": [
+            173,
+            146861178,
+            1351022,
+            278
+          ],
+          "SIT-M015": [
+            1,
+            6282209,
+            6282209,
+            284
+          ]
+        },
+        "checked": 238,
+        "work": 1922735940,
+        "elapsed_ns": 2275632744673,
+        "cpu_seconds": 2217.408,
+        "peak_kib": 785400,
+        "retained": [
+          6844,
+          80715
+        ],
+        "outputs": {
+          "report.json": [
+            37726239,
+            "49456082dc75fed8e269c57cea6c04961cb9f8bde704c8188c61e53f2a716dbe"
+          ],
+          "report.md": [
+            66431032,
+            "4d6bfa14b94a80835cff05774f6fbed23cf9f78af1afa89ec8c17dc8fc9a3d5a"
+          ]
+        },
+        "row_counts": {
+          "results": 940,
+          "findings": 2366,
+          "checks": 9454,
+          "reasons": 1198,
+          "scopes": 1320
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5596,
+          "admission": 3290454,
+          "plan": 765665,
+          "dispatch": 13566,
+          "job": 208763011,
+          "finalization": 1,
+          "analysis_assembly": 224916804,
+          "start_encoding": 2,
+          "disclosure": 65326032,
+          "assembly": 52188596,
+          "witnesses": 31577712,
+          "identities": 23668336,
+          "reserve": 530650,
+          "freeze": 296568228,
+          "closure": 718473610,
+          "delivery": 84,
+          "json": 77094120,
+          "markdown": 103787775,
+          "verify_json": 52868239,
+          "verify_markdown": 62485433,
+          "write": 412026
+        },
+        "log_sha256": "496bc499cd9e42e7a7fc66f90705c2daae0befe519e257e8bbf1819d9790aaa0",
+        "metrics": {
+          "checked_jobs": 238,
+          "linked_stage_results": 24,
+          "shared_paths": 4,
+          "stage_records": 24
+        },
+        "public_review": {
+          "hhi": null,
+          "reasons": [
+            "unknown_endpoint",
+            "upstream_coverage_incomplete"
+          ],
+          "m008_counts": {
+            "unavailable": 55
+          },
+          "stages": 24,
+          "external_stage_links": 8,
+          "tail_links": 24
+        }
+      },
+      "H7-V03": {
+        "input_sha": "213e84942b77e43291ffec5feed4628ef075ddeb9262224c3d326b9402eae013",
+        "plan_sha": "d20420061b7b763d37b8c4266ac5746ea26f4408829df28e237f6df6511293ce",
+        "jobs": 284,
+        "cells": [
+          996,
+          2491,
+          847
+        ],
+        "analysis_including_finalization_entry": 209448319,
+        "families": {
+          "SIT-M001": [
+            1,
+            162352,
+            162352,
+            1
+          ],
+          "SIT-M002": [
+            5,
+            2563332,
+            743500,
+            2
+          ],
+          "SIT-M003": [
+            5,
+            993057,
+            456461,
+            7
+          ],
+          "SIT-M004": [
+            5,
+            2975679,
+            781795,
+            12
+          ],
+          "SIT-M005": [
+            5,
+            2178241,
+            663925,
+            17
+          ],
+          "SIT-M006": [
+            5,
+            2290189,
+            541129,
+            22
+          ],
+          "SIT-M007": [
+            5,
+            3231877,
+            759473,
+            27
+          ],
+          "SIT-M008": [
+            55,
+            30179160,
+            840806,
+            75
+          ],
+          "SIT-M009": [
+            2,
+            440391,
+            220579,
+            87
+          ],
+          "SIT-M010": [
+            8,
+            3953344,
+            824718,
+            91
+          ],
+          "SIT-M011": [
+            3,
+            1736983,
+            596213,
+            98
+          ],
+          "SIT-M012": [
+            1,
+            306599,
+            306599,
+            100
+          ],
+          "SIT-M013": [
+            10,
+            1493954,
+            195998,
+            101
+          ],
+          "SIT-M014": [
+            173,
+            146746425,
+            1354004,
+            278
+          ],
+          "SIT-M015": [
+            1,
+            6166852,
+            6166852,
+            284
+          ]
+        },
+        "checked": 238,
+        "work": 1963238877,
+        "elapsed_ns": 2484875864416,
+        "cpu_seconds": 2421.047,
+        "peak_kib": 817156,
+        "retained": [
+          6532,
+          80941
+        ],
+        "outputs": {
+          "report.json": [
+            38491207,
+            "72903f0efd0e7a558b7f2be572c4efb2cbd920df98eb9d809a1713e68720c12c"
+          ],
+          "report.md": [
+            67422242,
+            "e0a45e16184103ac54f4b4da134f3d3d851846eac4bcc605aefee6ce2854e4eb"
+          ]
+        },
+        "row_counts": {
+          "results": 940,
+          "findings": 2361,
+          "checks": 9454,
+          "reasons": 1167,
+          "scopes": 1322
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5548,
+          "admission": 3261987,
+          "plan": 753752,
+          "dispatch": 13508,
+          "job": 205418146,
+          "finalization": 1,
+          "analysis_assembly": 229292982,
+          "start_encoding": 2,
+          "disclosure": 65832358,
+          "assembly": 51081730,
+          "witnesses": 39502786,
+          "identities": 22539845,
+          "reserve": 512050,
+          "freeze": 304289027,
+          "closure": 741971725,
+          "delivery": 84,
+          "json": 77711466,
+          "markdown": 104556550,
+          "verify_json": 53256213,
+          "verify_markdown": 62820150,
+          "write": 418967
+        },
+        "log_sha256": "3a3f12babbf8c811b6fe2650b83ba8fe190eb262ae2659d51641bb4b2272429e",
+        "metrics": {
+          "checked_jobs": 238,
+          "linked_stage_results": 24,
+          "shared_paths": 4,
+          "stage_records": 24
+        },
+        "public_review": {
+          "hhi": null,
+          "reasons": [
+            "multi_origin_unallocated"
+          ],
+          "m008_counts": {
+            "unavailable": 55
+          },
+          "stages": 24,
+          "external_stage_links": 8,
+          "tail_links": 24
+        }
+      }
+    }
   }
 }

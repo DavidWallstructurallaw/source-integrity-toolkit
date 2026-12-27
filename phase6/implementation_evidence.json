@@ -786,6 +786,16 @@
       "check": "29 passed (interruption and 4 original cases x 2 paths). Independent and checked-in scope probes produced the same 24 observations including actual per-job units with finish. Correct a test-only remaining-work readout to use the selected family ceiling.",
       "scope": "D03 W05_scope_review: 2 upstream members retained yet counts null; all 6 influence subjects unresolved at a different instant. Isolated snapshot yields 2 and 1, and [3/6,4/6]. See lineage spec 24.1, Definitions 20,25,26. Keep both controls. The owner approved resources, not changing a public judgement.",
       "open": "C2 evaluation required on scope selection; preserve explicit time checks on historical questions. Do not claim H7 acceptance. Recheck the default-mode interruption on fresh complete suites."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T06:07:20+00:00",
+      "commit": "7380d04e8df4c7c0b07c40e3c6bbb973a0aa3366",
+      "tree": "5a3b0128beb5bc93aa683ed55549e28954124e07",
+      "check": "W05_large_file_replay in D03: all four guarded Linux file calls completed, exit 0 and published. Independently reopened eight outputs, 401605524 total bytes, exact match to sizing measurements. 1118 keys, 934 W05 jobs, 96 native stage records, 96 tail links and 16 original paths reconciled. All four fresh observer logs preserved; no claim of recovering the separate original V03 diagnostic log.",
+      "measure": "Observed 2173.500 to 2484.876 seconds, at most 817156 KiB RSS, 1963238877 work and 67422242 Markdown bytes; peak headroom 215.124 s and 436761123 work on a concurrent host. W11-R14 H7-01 26/36 rendered; unavailable V02/V03 reasons retained.",
+      "regression": "Full 011 on 211bf71: 10991 passed, 574 successful subtests and exactly one assertion failed. All four 898a1e4 hosted jobs also hit that same old test. ed88046 corrects it. On 7380d04 both Ubuntu profiles and Windows 3.11 receipts passed; hosted run 52064240506 still under review when saved. 10979 old nodes retained, 13 added.",
+      "open": "File execution and bounded accounting verified, not all H7 judgements. C2 review in W05_scope_review required before changing time selection. W06 and subsequent acceptance remain open. Recheck this evidence commit locally and on all four hosted profiles."
     }
   ]
 }
