@@ -7230,5 +7230,235 @@
         ]
       }
     }
+  },
+  "C3_full_measurement": {
+    "classification": "Separate C3 sizing trial, not Phase 6 acceptance. Linux CPython 3.13.5, protected local volume, one fresh process and one continuous clock/ledger per original, standard digest-off file invocation, no task replay. Four cases independently concurrent; no concurrency inside each schedule. Private instrumentation and ceilings recorded in D02. No serialized outcomes used here.",
+    "implementation": "P17, PC03, PC11 (before no-scan compatibility refinement), scope index and scoped M011 attribution. Time includes observation overhead; RSS is the measured process high water mark in KiB, not an enforced maximum.",
+    "check": "All scheduled keys, units, states, counts match diagnostic round 2. Both published bytes equalled returned bytes. Reopened each captured output and verified length and SHA256; completed 15 families, slot counts and H7-01 W11-R14 display. Output pairs contain byte length then SHA256.",
+    "proposed_large_profile": {
+      "analysis_through_job_loop": 260000000,
+      "work_including_reserve": 2400000000,
+      "seconds": 2700,
+      "M014": 1650000,
+      "M015": 7600000,
+      "other_jobs": 1000000,
+      "max_jobs": 352,
+      "max_committed_cells": 5376,
+      "markdown_bytes": 83886080,
+      "json_bytes": 67108864,
+      "witnesses": 20000,
+      "members": 100000,
+      "emergency": 1024
+    },
+    "cases": {
+      "H7-01": {
+        "work": 1796267228,
+        "elapsed_ns": 1949891433322,
+        "cpu_seconds": 1946.758,
+        "peak_kib": 756836,
+        "retained": [
+          6119,
+          73272
+        ],
+        "outputs": {
+          "report.json": [
+            35023175,
+            "feb0f6179436768ecf5989a96acc1c52c935f5c4487d4ce3822737386d465755"
+          ],
+          "report.md": [
+            61307329,
+            "d987eb369e208b2814950a553cb5723d1bcb674c8b82b2311533283c858a9288"
+          ]
+        },
+        "row_counts": {
+          "results": 913,
+          "findings": 2255,
+          "checks": 9184,
+          "reasons": 1162,
+          "scopes": 1260
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5374,
+          "admission": 3127843,
+          "plan": 717550,
+          "dispatch": 11927,
+          "job": 189665228,
+          "finalization": 1,
+          "analysis_assembly": 212220068,
+          "start_encoding": 2,
+          "disclosure": 60214193,
+          "assembly": 46914920,
+          "witnesses": 32465740,
+          "identities": 21288740,
+          "reserve": 472195,
+          "freeze": 277662588,
+          "closure": 678018359,
+          "delivery": 84,
+          "json": 70997343,
+          "markdown": 95769225,
+          "verify_json": 48668015,
+          "verify_markdown": 57666738,
+          "write": 381095
+        },
+        "log_sha256": "a38c74cfe9efeff8bc46078ccb663e29622f9c24d77d6eb304ba79174e791033"
+      },
+      "H7-V01": {
+        "work": 1779444031,
+        "elapsed_ns": 1835238652675,
+        "cpu_seconds": 1832.66,
+        "peak_kib": 749880,
+        "retained": [
+          5890,
+          71531
+        ],
+        "outputs": {
+          "report.json": [
+            34657107,
+            "fff375dc52155e950c13c9cc1da86f2969e6759090b6ea74623b3a0ffeae10c7"
+          ],
+          "report.md": [
+            60547193,
+            "223d6dfff1f5e0a76ff18dc7aac882638ce0e2aabdebdbc4048d0826e9e67b0b"
+          ]
+        },
+        "row_counts": {
+          "results": 913,
+          "findings": 2249,
+          "checks": 9184,
+          "reasons": 1162,
+          "scopes": 1260
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5374,
+          "admission": 3126735,
+          "plan": 711695,
+          "dispatch": 11899,
+          "job": 188427777,
+          "finalization": 1,
+          "analysis_assembly": 211196574,
+          "start_encoding": 2,
+          "disclosure": 59524986,
+          "assembly": 46070883,
+          "witnesses": 29254472,
+          "identities": 20819787,
+          "reserve": 455939,
+          "freeze": 275354097,
+          "closure": 674736444,
+          "delivery": 84,
+          "json": 70011995,
+          "markdown": 94490024,
+          "verify_json": 47976976,
+          "verify_markdown": 56891645,
+          "write": 376642
+        },
+        "log_sha256": "b6f4ff93caf28430abdbf3d94193e51f4e7a839050cd652e716c0bce918a5678"
+      },
+      "H7-V02": {
+        "work": 1922733071,
+        "elapsed_ns": 1888037395709,
+        "cpu_seconds": 1886.262,
+        "peak_kib": 797544,
+        "retained": [
+          6844,
+          80715
+        ],
+        "outputs": {
+          "report.json": [
+            37726239,
+            "49456082dc75fed8e269c57cea6c04961cb9f8bde704c8188c61e53f2a716dbe"
+          ],
+          "report.md": [
+            66431032,
+            "4d6bfa14b94a80835cff05774f6fbed23cf9f78af1afa89ec8c17dc8fc9a3d5a"
+          ]
+        },
+        "row_counts": {
+          "results": 940,
+          "findings": 2366,
+          "checks": 9454,
+          "reasons": 1198,
+          "scopes": 1320
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5590,
+          "admission": 3290454,
+          "plan": 765665,
+          "dispatch": 12428,
+          "job": 208761286,
+          "finalization": 1,
+          "analysis_assembly": 224916804,
+          "start_encoding": 2,
+          "disclosure": 65326032,
+          "assembly": 52188596,
+          "witnesses": 31577712,
+          "identities": 23668336,
+          "reserve": 530650,
+          "freeze": 296568228,
+          "closure": 718473610,
+          "delivery": 84,
+          "json": 77094120,
+          "markdown": 103787775,
+          "verify_json": 52868239,
+          "verify_markdown": 62485433,
+          "write": 412026
+        },
+        "log_sha256": "dd53dcf2070d3aa43fdaea799c7b8af8820d294c8e43a9477f0fd55365677535"
+      },
+      "H7-V03": {
+        "work": 1963236008,
+        "elapsed_ns": 1983518636578,
+        "cpu_seconds": 1981.569,
+        "peak_kib": 810368,
+        "retained": [
+          6532,
+          80941
+        ],
+        "outputs": {
+          "report.json": [
+            38491207,
+            "72903f0efd0e7a558b7f2be572c4efb2cbd920df98eb9d809a1713e68720c12c"
+          ],
+          "report.md": [
+            67422242,
+            "e0a45e16184103ac54f4b4da134f3d3d851846eac4bcc605aefee6ce2854e4eb"
+          ]
+        },
+        "row_counts": {
+          "results": 940,
+          "findings": 2361,
+          "checks": 9454,
+          "reasons": 1167,
+          "scopes": 1322
+        },
+        "exclusive": {
+          "entry": 0,
+          "capture": 5542,
+          "admission": 3261987,
+          "plan": 753752,
+          "dispatch": 12370,
+          "job": 205416421,
+          "finalization": 1,
+          "analysis_assembly": 229292982,
+          "start_encoding": 2,
+          "disclosure": 65832358,
+          "assembly": 51081730,
+          "witnesses": 39502786,
+          "identities": 22539845,
+          "reserve": 512050,
+          "freeze": 304289027,
+          "closure": 741971725,
+          "delivery": 84,
+          "json": 77711466,
+          "markdown": 104556550,
+          "verify_json": 53256213,
+          "verify_markdown": 62820150,
+          "write": 418967
+        },
+        "log_sha256": "56cd251d5a828600b65901479c0ac000efe1d29bca0acde64ede01fa1cafa0cb"
+      }
+    }
   }
 }

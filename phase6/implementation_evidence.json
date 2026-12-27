@@ -734,6 +734,14 @@
       "review": "Bounded C3 pre-encoding review. Third continuous diagnostic passed witness accounting and shape on all 4 cases. Totals, platform acceptance and publication not yet established.",
       "verification": "Draft profile: 13 isolated small checks passed with diagnostic ceilings. First review/assembly compatibility pass: 211 passed, 3 failures due to one extra empty-scan reference. Narrowed PC11 and reran all 3 plus 3 related checks: 6 passed. No change to reference bytes.",
       "status": "No operational profile change here. Continue actual file and encoding measurements. Scope and rollback in D02."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:24:34+00:00",
+      "commit": "898a1e459bf130cce98039aa2faafa885478e597",
+      "tree": "b5337010946326825af22604f42c07800a91f482",
+      "check": "Sizing trial 4/4 exit 0, 8 byte-verified reports; 1118 jobs reconciled and W11-R14 decimal present. See D03 C3_full_measurement. V03 maximum 1963236008 units, 1983.519 seconds and 810368 KiB RSS. Markdown 67422242 breaks legacy cap by 313378 bytes.",
+      "open": "Choose 2400000000 units, 2700 seconds, 80 MiB Markdown under explicit large audit only. Default still unchanged. Validate actual product after exact C3 transition on new head."
     }
   ]
 }
