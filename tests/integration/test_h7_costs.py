@@ -1051,13 +1051,15 @@ def _public_cell(case, task, directory):
     assert json.loads(original) == source
     info = dict(case=case, task=task, seed=os.environ["PYTHONHASHSEED"], python=sys.version,
                 system=sys.platform, input_sha256=_digest(original))
-    start = time.monotonic_ns()
+    # On Windows 3.11 a file refusal can fit entirely inside one monotonic tick.
+    # Measure the operation at high resolution; keep the product deadline separate.
+    start = time.perf_counter_ns()
     if entry == "memory":
         value = determinism._p6_w08_dossier(original, variant)
         pair = public._p6_w08_public_memory(value)
     else:
         pair = profile._p6_w08_file_pair(original, entry, digest)
-    info["invocation_ns"] = time.monotonic_ns() - start
+    info["invocation_ns"] = time.perf_counter_ns() - start
     if pair is None:
         assert sys.platform == "win32" and entry != "memory"
         return dict(info, state="unsupported", publication="not_published",
@@ -1073,6 +1075,34 @@ def _public_cell(case, task, directory):
     reviewed = delivery._w08_review(doc, source, oracle, markdown)
     return dict(info, state="completed", publication="memory" if entry == "memory" else "published",
                 pair=[[_digest(b), len(b)] for b in pair], semantic=projected, reviewed=reviewed)
+
+
+def test_p6_w08_fast_refusal_records_sub_tick_elapsed_time(monkeypatch, tmp_path):
+    """Exercise the sampler with a coarse clock that never ticks during a refusal."""
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(ROOT / "tests/contract"))
+    import test_realization_profile as profile
+
+    monkeypatch.setenv("PYTHONHASHSEED", "801")
+    # Keep these synthetic inputs local to the probe; never patch a product clock.
+    probe = sys.modules[__name__]
+    monkeypatch.setattr(probe, "sys", SimpleNamespace(platform="win32", version=sys.version))
+    elapsed = [1_000_000_000]
+    clock = SimpleNamespace(monotonic_ns=lambda: 1_000_000_000, perf_counter_ns=lambda: elapsed[0])
+    monkeypatch.setattr(probe, "time", clock)
+
+    def refuse(raw, entry, digest):
+        assert entry == "api" and raw == _source("H7-01")
+        elapsed[0] += 221_100 if digest else 212_800
+        return None
+
+    monkeypatch.setattr(profile, "_p6_w08_file_pair", refuse)
+    for task, expected in (("api", 212_800), ("api-digest", 221_100)):
+        row = _public_cell("H7-01", task, tmp_path)
+        assert row["invocation_ns"] == expected
+        assert (row["state"], row["publication"]) == ("unsupported", "not_published")
+    assert not list(tmp_path.iterdir())
 
 
 def _run():

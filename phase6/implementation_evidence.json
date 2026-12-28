@@ -906,6 +906,16 @@
       "failure": "No dedicated hosted H7 results on this parent. The previous local receipts cannot certify another head or a hosted matrix. A workflow extension requires a fresh regular and H7 candidate.",
       "evidence": "P6-W08-regression-28312c8.zip SHA256 844f94706f0d646c3d0bbfa7a2e631c6bdfbd9defd545fa6442d5a3ded1b8980; P6-W08-local-H7-28312c8.zip SHA256 12ada07ee8a701c5139186f48cd3bfd1581a650505f12d5995d9735a281f63cd. D04 w08_batches.hosted_extension.",
       "next": "Rebind the local suite, 22 local cells and all four regular hosted jobs. Gate hosted expansion on four successful memory pilots. Reconcile all 88 actual results and preserve any failed attempts separately. W08 pending."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-28T20:17:07+00:00",
+      "commit": "68fef6281667b8c2125b72a7d25739e8a15f7005",
+      "tree": "a341e8e745d084f5e46c6194d2b5c98866415a7b",
+      "check": "Local and hosted regular run 52211834642: 11023 tests and 574 subtests in each environment. H7 run 52211862827 attempt 1 produced all 88 receipts (56 complete pairs, 32 expected refusals); 9/10 reviews covered 66 cells. Final reconciliation skipped. Previous local 22-cell final archive not available.",
+      "failure": "Windows Server 2025 CPython 3.11.9 job 161586379039: h7_wrong_observation. All eight quick API refusals in artifact 18030953739 measured zero ns despite matching status and nonzero outer durations. Reproduced with a fixed coarse tick (0 instead of 212800 ns). Owner approved fixing measurement precision only.",
+      "evidence": "All 68 original cloud ZIPs preserved in P6-W08-cloud-diagnostic-68fef62.zip SHA256 a98ac748e27f8b9b00ff69351d81feee00bdb1f6b9332f0a495a551d4b24d67a. N01 now uses perf_counter_ns across the same call. Six direct checks passed, including fast refusals with both digest options. No product clock, limits, acceptance threshold or workflow changes.",
+      "next": "Run fresh local full suite and 22 cells plus independent review; require four regular jobs, all 88 hosted cells, ten reviews and final reconciliation for the same new commit. Standard free execution only. Preserve failed attempts separately."
     }
   ]
 }
