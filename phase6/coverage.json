@@ -625,6 +625,21 @@
     "minors": [
       "3.11",
       "3.13"
-    ]
+    ],
+    "hosted_extension": {
+      "scope": "Owner-approved W08 extension: one pinned workflow, V01 and V02. V03, D04 and D05 remain in the original W08 scope.",
+      "proposal_sha256": "bf5d677f8bffb79c2656a205671b76d48f5642ac2ce710f9ba7b63b9454cc3e3",
+      "workflow": ".github/workflows/phase6-h7-batches.yml",
+      "sha256": "d0117d0c3cc2911fdbdc59c62f2b5ea0f82f63e812f312db7ccf3a1fc2b556ef",
+      "selection": "Owner labels same-repository draft or open PR #38 phase6-h7-verify. Public standard runners only. One run, first attempt, exact base, head, tree and event.",
+      "budgets": "At most four concurrent H7 jobs; 50 min each. No ordinary guard change. Large audit remains explicit with 2700 s ceiling. No paid runner or automatic retry.",
+      "stages": {
+        "pilot": 4,
+        "batches": 54,
+        "review": 10,
+        "reconcile": 1
+      },
+      "required": "22 per group; 56 full pairs plus 32 Windows Server file refusals. Require matching archive identities and digests. No Windows 11 file qualification."
+    }
   }
 }

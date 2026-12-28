@@ -1015,6 +1015,49 @@ def current_deliverables(root, stage):
             require(path.is_file() and path.read_bytes().strip(), "current_missing_deliverable:" + key)
 
 
+# Owner-approved P6-W08 exception. Preserve the original plan, its 57 slots,
+# and every pre-existing unit check. The dedicated workflow is not a slot.
+H7_PARENT = "28312c812eeff7dfa2620272e5977795f3d4a132"
+H7_WORKFLOW = ".github/workflows/phase6-h7-batches.yml"
+H7_DIGEST = "d0117d0c3cc2911fdbdc59c62f2b5ea0f82f63e812f312db7ccf3a1fc2b556ef"
+H7_CONTROLS = frozenset((P6_PATH_IDS["V01"], P6_PATH_IDS["V02"]))
+_H7_BEFORE = {"V01": "2f97e54c8dc312246c7d6dceb9f9c18a02926275",
+              "V02": "64b10f806117942d02a95040f0ed6cf944bc04ab"}
+_H7_TEST_SHA256 = "b5bdefc66461bfc6b8c8a22547ff063db8a931d13f0326d685746c2467696d0e"
+_H7_GUARD_SHA256 = "f7a544af85242491c5f4725942ca81df3266b8e91176160efe51b7e5e3fbfe13"
+
+
+def h7_workflow(raw):
+    require(hashlib.sha256(raw).hexdigest() == H7_DIGEST, "h7_workflow_changed")
+
+
+def _h7_controls(snapshot, read_blob):
+    # Normalize only the single self-digest, never a candidate-selected span.
+    raw = read_blob(snapshot[P6_PATH_IDS["V01"]][1])
+    literal = b'\n_H7_GUARD_SHA256 = "' + _H7_GUARD_SHA256.encode("ascii") + b'"\n'
+    require(raw.count(literal) == 1, "h7_guard_identity")
+    normalized = raw.replace(literal, b'\n_H7_GUARD_SHA256 = "' + b'0' * 64 + b'"\n')
+    require(hashlib.sha256(normalized).hexdigest() == _H7_GUARD_SHA256 and
+            hashlib.sha256(read_blob(snapshot[P6_PATH_IDS["V02"]][1])).hexdigest() == _H7_TEST_SHA256,
+            "h7_controls_changed")
+
+
+def _h7_edge(parent, before, after, changed, read_blob, owner, previous, parents):
+    """One activation edge. Withdrawal never permits removing another file."""
+    if H7_WORKFLOW not in changed:
+        return frozenset()
+    require(len(parents) == 1 and owner == previous == 8, "h7_wrong_transition")
+    if H7_WORKFLOW not in after:
+        require(set(changed) == {H7_WORKFLOW}, "h7_wrong_withdrawal")
+        h7_workflow(read_blob(before[H7_WORKFLOW][1]))
+        return frozenset((H7_WORKFLOW,))
+    require(parent == H7_PARENT and H7_WORKFLOW not in before and
+            all(before[P6_PATH_IDS[k]] == ("100644", oid) for k, oid in _H7_BEFORE.items()) and
+            H7_CONTROLS <= set(changed), "h7_wrong_transition")
+    _h7_controls(after, read_blob)
+    return H7_CONTROLS | {H7_WORKFLOW}
+
+
 def current_scope(baseline, actual, read_blob, stage=1):
     """Cumulative path/byte ceiling; per-commit ownership is checked separately."""
     _check_scope(baseline, actual, read_blob, stage, current_live_issues)
@@ -1024,7 +1067,14 @@ def _check_scope(baseline, actual, read_blob, stage, live_issues):
     current_active(stage)
     allowed = frozenset().union(*(P6_UNIT_PATHS[n] for n in range(1, stage + 1)))
     require(all(_current_path(p) for p in actual), "current_path_alias")
-    require(set(actual) - set(baseline) <= P6_PATHS, "current_unlisted_path")
+    extra = set(actual) - set(baseline)
+    if H7_WORKFLOW in extra:
+        require(stage >= 8, "h7_wrong_transition")
+        h7_workflow(read_blob(actual[H7_WORKFLOW][1]))
+        _h7_controls(actual, read_blob)
+        extra.remove(H7_WORKFLOW)
+        allowed = allowed | {H7_WORKFLOW}
+    require(extra <= P6_PATHS, "current_unlisted_path")
     require(not set(baseline) - set(actual), "current_forbidden_deletion")
     require(P6_PLAN in actual, "current_approved_plan_missing")
     if stage >= 5:
@@ -1096,12 +1146,21 @@ def current_history(root, base, head, authority=None):
         edges = []
         for parent in parents:
             before = snapshots[parent]
-            require(not set(before) - set(actual), "current_forbidden_deletion")
             changed = sorted(p for p in set(before) | set(actual) if before.get(p) != actual.get(p))
             inherited = []
+            # A main merge can inherit the verified workflow from its second
+            # parent. A merge can never introduce, edit or remove it itself.
+            carried = (len(parents) == 2 and parents[0] == P6_ACCEPTED_HEAD and
+                       owner == previous == 10 and H7_WORKFLOW in actual and
+                       actual == snapshots[parents[1]])
+            special = frozenset() if carried else _h7_edge(
+                parent, before, actual, changed, known_blobs.__getitem__, owner, previous, parents)
+            require(not (set(before) - set(actual) - special), "current_forbidden_deletion")
             transition = len(parents) == 1 and _c3_transition(
                 before, actual, known_blobs.__getitem__, owner, previous)
             for path in changed:
+                if path in special:
+                    continue
                 if transition and path.removeprefix("src/" + PACKAGE + "/") in _C3_PROFILE:
                     continue
                 if any(actual.get(path) == snapshots[other].get(path) for other in parents if other != parent):

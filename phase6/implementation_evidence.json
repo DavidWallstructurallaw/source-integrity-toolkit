@@ -896,6 +896,16 @@
       "failure": "Run 52180041085: T03 expected not_completed in processing_state. This belongs to input_validation_state; processing_state must be failed. Check both, plus reason and publication. Read Windows CLI lines in text mode. No product changes.",
       "evidence": "Windows 3.11 and 3.13 original archives 18005685393 and 18004897617. Retain failed and superseded attempts with their own commit. Local unsupported API diagnostic is not platform evidence.",
       "next": "Repeat regular verification on the corrected commit. Collect fresh independent cells bound to the new head. Separate hosted batch scheduling remains outside the W08 workflow and guard allowlist."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-28T02:44:42+00:00",
+      "commit": "28312c812eeff7dfa2620272e5977795f3d4a132",
+      "tree": "8bc929904cce1e6100c13213aa5be60fbbbd73ea",
+      "check": "Repaired the Windows refusal assertion. Local and hosted regular run 52184126527 (4/4) each passed 11018 tests and 574 subtest events. Local H7 22/22; rechecked 44 reports and 91 selections. Owner approved three additional paths for a dedicated hosted matrix, with the same caps and only free execution.",
+      "failure": "No dedicated hosted H7 results on this parent. The previous local receipts cannot certify another head or a hosted matrix. A workflow extension requires a fresh regular and H7 candidate.",
+      "evidence": "P6-W08-regression-28312c8.zip SHA256 844f94706f0d646c3d0bbfa7a2e631c6bdfbd9defd545fa6442d5a3ded1b8980; P6-W08-local-H7-28312c8.zip SHA256 12ada07ee8a701c5139186f48cd3bfd1581a650505f12d5995d9735a281f63cd. D04 w08_batches.hosted_extension.",
+      "next": "Rebind the local suite, 22 local cells and all four regular hosted jobs. Gate hosted expansion on four successful memory pilots. Reconcile all 88 actual results and preserve any failed attempts separately. W08 pending."
     }
   ]
 }

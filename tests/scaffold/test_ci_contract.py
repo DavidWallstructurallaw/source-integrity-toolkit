@@ -1625,6 +1625,9 @@ def h7_binding(hosted):
         require(binding["event"] == "pull_request" and binding["base"] == phase_guard.P6_ACCEPTED_HEAD,
                 "h7_hosted_event")
         phase_guard.current_checkout(ROOT, binding["head"])
+        phase_guard.h7_workflow((ROOT / phase_guard.H7_WORKFLOW).read_bytes())
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes(), object_pairs_hook=unique)
+        binding.update(h7_event(event, os.environ, binding))
     tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
     return dict(binding, tree=tree, system=sys.platform, implementation=platform.python_implementation(),
                 minor=f"{sys.version_info.major}.{sys.version_info.minor}")
@@ -1668,8 +1671,12 @@ def h7_invoke(case, task, directory, *, hosted=False):
 
 def h7_review(directory, binding):
     """Reject partial, duplicate, mixed-origin and cross-format inconsistencies."""
+    return _h7_verify(sorted(directory.iterdir()), binding, h7_tasks())
+
+
+def _h7_verify(paths, binding, tasks):
     rows, normalized, exact = {}, {}, {}
-    for path in sorted(directory.iterdir()):
+    for path in paths:
         require(path.is_dir() and not path.is_symlink(), "h7_invalid_directory")
 
         def read(name):
@@ -1714,7 +1721,7 @@ def h7_review(directory, binding):
             require(exact.setdefault(mode, row["pair"]) == row["pair"], "h7_byte_drift")
         require({x.name for x in path.iterdir()} == names and not any(x.is_symlink() for x in path.iterdir()),
                 "h7_extra_or_linked_file")
-    require(set(rows) == set(h7_tasks()), "h7_missing_cell")
+    require(set(rows) == set(tasks), "h7_missing_cell")
     return {"binding": binding, "reviewed_cells": len(rows), "semantic": normalized,
             "pairs": {case + "." + task: row["pair"] for (case, task), row in rows.items()
                       if row["state"] == "completed"}}
@@ -1746,6 +1753,205 @@ def h7_recheck(path, case, entry, digest, original, row):
         require(row["semantic"] == equivalence._p6_w08_projection(doc, original, entry, digest),
                 "h7_bad_projection")
         require(row["reviewed"] == delivery._w08_review(doc, source, oracle, md), "h7_logical_mismatch")
+
+
+# Only the pinned pull_request:labeled workflow can supply hosted H7 evidence.
+H7_LABEL = "phase6-h7-verify"
+H7_WORKFLOW_NAME = "Phase 6 H7 batches"
+H7_PR = 38
+H7_PROJECT = phase_guard.P6_REPOSITORY
+
+
+def h7_event(event, env, binding):
+    pr = event["pull_request"]
+    repo = event["repository"]
+    owner = H7_PROJECT.split("/")[0]
+    require(event.get("action") == "labeled" and event.get("number") == H7_PR and
+            pr.get("number") == H7_PR and pr["state"] == "open" and
+            event["label"]["name"] == H7_LABEL and event["sender"]["login"] == owner and
+            repo["full_name"] == H7_PROJECT and repo["private"] is False and
+            repo["visibility"] == "public", "h7_untrusted_trigger")
+    require(pr["head"]["repo"]["full_name"] == pr["base"]["repo"]["full_name"] == H7_PROJECT and
+            pr["head"]["ref"] == phase_guard.P6_BRANCH and pr["base"]["ref"] == "main" and
+            pr["head"]["sha"] == binding["head"] and
+            pr["base"]["sha"] == binding["base"] == phase_guard.P6_ACCEPTED_HEAD,
+            "h7_wrong_pr")
+    require(env["GITHUB_REPOSITORY"] == H7_PROJECT and env["GITHUB_ACTOR"] == owner and
+            env["GITHUB_EVENT_NAME"] == "pull_request" and env["GITHUB_WORKFLOW"] == H7_WORKFLOW_NAME and
+            env["GITHUB_REF"] == "refs/pull/38/merge" and
+            env["GITHUB_WORKFLOW_REF"] == H7_PROJECT + "/" + phase_guard.H7_WORKFLOW + "@" + env["GITHUB_REF"] and
+            env["GITHUB_WORKFLOW_SHA"] == env["GITHUB_SHA"] and
+            re.fullmatch("[0-9a-f]{40}", env["GITHUB_SHA"]) and
+            env["RUNNER_ENVIRONMENT"] == "github-hosted" and env["RUNNER_ARCH"] == "X64" and
+            binding["run_attempt"] == "1" and binding["event"] == "pull_request" and
+            binding["mode"] == "hosted" and binding["unit"] == "P6-W08" and
+            binding["activation_stage"] == 8, "h7_wrong_workflow")
+    return dict(repository=H7_PROJECT, pr=H7_PR, trigger=H7_LABEL, merge=env["GITHUB_SHA"],
+                workflow=phase_guard.H7_DIGEST)
+
+
+def h7_slots(system):
+    slots = {}
+    for case, task in h7_tasks():
+        name = ("refusals" if system == "win32" and task not in ("memory", *H7_REPLAYS)
+                else case + "." + task)
+        slots.setdefault(name, []).append((case, task))
+    return slots
+
+
+def h7_review_slots(system):
+    return ["all"] if system == "win32" else H7_CASES
+
+
+def h7_prefix(binding, kind, os_name, minor):
+    return f"h7-{kind}-{binding['run_id']}-{binding['run_attempt']}-{os_name}-py{minor}-"
+
+
+def h7_read(path):
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 1_048_576,
+            "h7_bad_record")
+    return json.loads(path.read_bytes(), object_pairs_hook=unique)
+
+
+def h7_inventory(root, names):
+    require(root.is_dir() and not root.is_symlink() and
+            {p.name for p in root.iterdir()} == set(names) and
+            all(p.is_dir() and not p.is_symlink() for p in root.iterdir()), "h7_incomplete_inventory")
+
+
+def h7_sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def h7_archive_cells(incoming, binding, slot):
+    """Choose the fixed shard only after checking the exact run inventory."""
+    win = binding["system"] == "win32"
+    expected = h7_slots(binding["system"])
+    require(slot in h7_review_slots(binding["system"]), "h7_bad_shard")
+    prefix = h7_prefix(binding, "cell", binding["matrix_os"], binding["minor"])
+    h7_inventory(incoming, [prefix + key for key in expected])
+    selected, cells, hashes = [], [], {}
+    for key, group in expected.items():
+        if not win and group[0][0] != slot:
+            continue
+        archive = incoming / (prefix + key)
+        require({p.name for p in archive.iterdir()} == {"cells", "manifest.json", "tools"} and
+                all(not p.is_symlink() for p in archive.iterdir()), "h7_archive_layout")
+        folder = archive / "cells"
+        h7_inventory(folder, [c + "." + t for c, t in group])
+        manifest = h7_read(archive / "manifest.json")
+        require(manifest == h7_manifest(binding, key, archive), "h7_archive_tampered")
+        hashes[archive.name] = h7_sha(archive / "manifest.json")
+        cells.extend(sorted(folder.iterdir()))
+        selected.extend(group)
+    return dict(_h7_verify(cells, binding, selected), manifests=hashes, slot=slot)
+
+
+def h7_manifest(binding, slot, archive):
+    records = {}
+    for root in ("tools", "cells"):
+        folder = archive / root
+        require(folder.is_dir() and not folder.is_symlink(), "h7_missing_directory")
+        for item in sorted(folder.rglob("*")):
+            require(not item.is_symlink(), "h7_linked_record")
+            if not item.is_dir():
+                require(item.is_file() and item.stat().st_size <= 96 * 1024 * 1024, "h7_bad_file")
+                records[item.relative_to(archive).as_posix()] = h7_sha(item)
+    return dict(binding=binding, slot=slot, files=records)
+
+
+def h7_reconcile(incoming, binding):
+    shards = {}
+    for system, minor in sorted(H7_MATRIX):
+        prefix = h7_prefix(binding, "report", system, minor)
+        family = "win32" if system == "windows-2025" else "linux"
+        for slot in h7_review_slots(family):
+            shards[prefix + slot] = system, minor, family, slot
+    h7_inventory(incoming, shards)
+    groups, normalized, exact, checked = {}, {}, {}, {}
+    for name, (system, minor, family, slot) in shards.items():
+        path = incoming / name
+        require({x.name for x in path.iterdir()} == {"review.json", "tools"} and
+                all(not x.is_symlink() for x in path.iterdir()), "h7_archive_layout")
+        row = h7_read(path / "review.json")
+        source = row["binding"]
+        expected = dict(binding, matrix_os=system, matrix_python=minor, system=family, minor=minor,
+                        python=source["python"], event_sha256=source["event_sha256"])
+        require(source == expected and source["python"].startswith(minor + ".") and
+                re.fullmatch("[0-9a-f]{64}", source["event_sha256"]) and row["slot"] == slot,
+                "h7_wrong_origin")
+        key = system + "-py" + minor
+        group = groups.setdefault(key, dict(binding=source, manifests={}, cells=0))
+        require(group["binding"] == source, "h7_mixed_bindings")
+        tasks = [(c, t) for c, t in h7_tasks() if slot in ("all", c)]
+        success = {c + "." + t for c, t in tasks if family == "linux" or t in ("memory", *H7_REPLAYS)}
+        require(row["reviewed_cells"] == len(tasks) and set(row["pairs"]) == success and
+                set(row["semantic"]) == {c for c, _ in tasks}, "h7_partial_review")
+        prefix = h7_prefix(binding, "cell", system, minor)
+        names = {prefix + k for k, members in h7_slots(family).items() if slot in ("all", members[0][0])}
+        require(set(row["manifests"]) == names and
+                all(re.fullmatch("[0-9a-f]{64}", d) for d in row["manifests"].values()) and
+                not names.intersection(group["manifests"]), "h7_bad_manifest_set")
+        group["manifests"].update(row["manifests"])
+        group["cells"] += len(tasks)
+        for case, value in row["semantic"].items():
+            require(len(value[1]["selected"]) == (22 if case == "H7-V02" else 23) and
+                    re.fullmatch("[0-9a-f]{64}", value[0]) and normalized.setdefault(case, value) == value,
+                    "h7_semantic_drift")
+        for task, pair in row["pairs"].items():
+            case, mode = task.split(".")
+            kind = "memory" if mode in ("memory", *H7_REPLAYS) else (
+                "digest" if mode.endswith("-digest") else "file")
+            require(len(pair) == 2 and all(re.fullmatch("[0-9a-f]{64}", h) and type(n) is int and
+                    0 < n <= limit for (h, n), limit in zip(pair, (67108864, 83886080), strict=True)) and
+                    exact.setdefault(case + "." + kind, pair) == pair, "h7_byte_drift")
+        checked[name] = h7_sha(path / "review.json")
+    require(len(groups) == 4 and all(g["cells"] == 22 for g in groups.values()) and
+            len(exact) == 12 and len(checked) == 10, "h7_incomplete_matrix")
+    return dict(binding=binding, groups=groups, reviewed=checked, semantic=normalized, pairs=exact,
+                cells=88, completed=56, refused=32)
+
+
+def h7_batch(role):
+    """Bootstrap in a clean runner; verify and execute with its pinned virtualenv."""
+    require(os.environ.get("GITHUB_ACTIONS") == "true", "h7_actions_only")
+    base = Path(os.environ["RUNNER_TEMP"]).resolve() / "sit-h7"
+    require(not base.is_relative_to(ROOT), "h7_external_directory")
+    out = base / "out"
+    logs = out / "tools"
+    incoming = base / "incoming"
+    job, slot = os.environ["GITHUB_JOB"], os.environ["SIT_H7_SLOT"]
+    if role == "prepare":
+        logs.mkdir(parents=True, exist_ok=False)
+        binding = h7_binding(True)
+        save(logs / "binding.json", binding)
+        prepare_tools(base, logs)
+        return
+    require(role == job and role in ("pilot", "batches", "review", "reconcile"), "h7_bad_job")
+    if sys.prefix == sys.base_prefix:
+        command = [tool_python(base), "-B", str(Path(__file__).resolve()), "--h7-batch", role]
+        env = dict(os.environ, PIP_NO_INDEX="1", PYTHONNOUSERSITE="1")
+        subprocess.run(command, check=True, cwd=ROOT, env=env)
+        return
+    require(Path(sys.prefix).resolve() == (base / "tools").resolve(), "h7_wrong_tools")
+    binding = h7_binding(True)
+    require(binding == h7_read(logs / "binding.json"), "h7_changed_checkout")
+    if job in ("pilot", "batches"):
+        slots = h7_slots(binding["system"])
+        require(slot in slots and (slot == "H7-01.memory") == (job == "pilot"), "h7_bad_slot")
+        cells = out / "cells"
+        for case, task in slots[slot]:
+            h7_invoke(case, task, cells / (case + "." + task), hosted=True)
+        if job == "pilot":
+            _h7_verify(list(cells.iterdir()), binding, slots[slot])
+        save(out / "manifest.json", h7_manifest(binding, slot, out))
+    elif job == "review":
+        save(out / "review.json", h7_archive_cells(incoming, binding, slot))
+    else:
+        require(slot == "all" and binding["matrix_os"] == "ubuntu-24.04" and binding["minor"] == "3.11",
+                "h7_wrong_summary_job")
+        save(out / "matrix.json", h7_reconcile(incoming, binding))
+    require(binding == h7_binding(True), "h7_changed_checkout")
 
 
 class H7EvidenceTests(unittest.TestCase):
@@ -1821,7 +2027,9 @@ def h7_entry():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] in (["--h7-cell"], ["--h7-review"]):
+    if sys.argv[1:2] == ["--h7-batch"] and len(sys.argv) == 3:
+        h7_batch(sys.argv[2])
+    elif sys.argv[1:2] in (["--h7-cell"], ["--h7-review"]):
         h7_entry()
     elif "--ci-stage" in sys.argv or "--local" in sys.argv:
         parser = argparse.ArgumentParser(description="Current verification entry and evidence driver")

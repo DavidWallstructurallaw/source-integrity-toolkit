@@ -1,0 +1,421 @@
+{
+  "name": "Phase 6 H7 batches",
+  "on": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "types": [
+        "labeled"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "phase6-h7-pr38",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "pilot": {
+      "name": "pilot (${{ matrix.os }}-py${{ matrix.python }}, ${{ matrix.slot }})",
+      "if": "github.repository == 'DavidWallstructurallaw/source-integrity-toolkit' && github.event.repository.private == false && github.event.repository.visibility == 'public' && github.event.number == 38 && github.event.label.name == 'phase6-h7-verify' && github.actor == github.repository_owner && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase6/h7-delivery' && github.base_ref == 'main' && github.event.pull_request.base.sha == '42a7cfe8743afbc95795040384aa93c7a5573207' && github.run_attempt == 1",
+      "runs-on": "${{ matrix.os }}",
+      "timeout-minutes": 50,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 4,
+        "matrix": {
+          "os": [
+            "ubuntu-24.04",
+            "windows-2025"
+          ],
+          "python": [
+            "3.11",
+            "3.13"
+          ],
+          "slot": [
+            "H7-01.memory"
+          ]
+        }
+      },
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        "PIP_NO_INPUT": "1",
+        "PYTHONUTF8": "1",
+        "SIT_REVIEW_HEAD": "${{ github.event.pull_request.head.sha }}",
+        "SIT_MATRIX_OS": "${{ matrix.os }}",
+        "SIT_MATRIX_PYTHON": "${{ matrix.python }}",
+        "SIT_H7_SLOT": "${{ matrix.slot }}"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Checkout exact candidate without stored credentials",
+          "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}",
+            "fetch-depth": 0,
+            "persist-credentials": false,
+            "submodules": false,
+            "lfs": false
+          }
+        },
+        {
+          "name": "Select reviewed CPython minor",
+          "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+          "with": {
+            "python-version": "${{ matrix.python }}",
+            "architecture": "x64",
+            "check-latest": false,
+            "allow-prereleases": false
+          }
+        },
+        {
+          "name": "Verify the event, checkout and pinned environment",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch prepare"
+        },
+        {
+          "name": "Run fixed pilot",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch pilot"
+        },
+        {
+          "name": "Preserve evidence even on failure",
+          "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+          "if": "${{ always() }}",
+          "with": {
+            "name": "h7-cell-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.os }}-py${{ matrix.python }}-${{ matrix.slot }}",
+            "path": "${{ runner.temp }}/sit-h7/out",
+            "if-no-files-found": "error",
+            "include-hidden-files": false,
+            "overwrite": false,
+            "retention-days": 14
+          }
+        }
+      ]
+    },
+    "batches": {
+      "name": "batches (${{ matrix.os }}-py${{ matrix.python }}, ${{ matrix.slot }})",
+      "if": "github.repository == 'DavidWallstructurallaw/source-integrity-toolkit' && github.event.repository.private == false && github.event.repository.visibility == 'public' && github.event.number == 38 && github.event.label.name == 'phase6-h7-verify' && github.actor == github.repository_owner && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase6/h7-delivery' && github.base_ref == 'main' && github.event.pull_request.base.sha == '42a7cfe8743afbc95795040384aa93c7a5573207' && github.run_attempt == 1",
+      "runs-on": "${{ matrix.os }}",
+      "timeout-minutes": 50,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 4,
+        "matrix": {
+          "include": [
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-01.repeat"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-01.repeat"},
+            {"os": "windows-2025", "python": "3.11", "slot": "H7-01.repeat"},
+            {"os": "windows-2025", "python": "3.13", "slot": "H7-01.repeat"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-01.permuted"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-01.permuted"},
+            {"os": "windows-2025", "python": "3.11", "slot": "H7-01.permuted"},
+            {"os": "windows-2025", "python": "3.13", "slot": "H7-01.permuted"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-01.api"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-01.api"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-01.cli"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-01.cli"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-01.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-01.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-01.cli-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-01.cli-digest"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V01.memory"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V01.memory"},
+            {"os": "windows-2025", "python": "3.11", "slot": "H7-V01.memory"},
+            {"os": "windows-2025", "python": "3.13", "slot": "H7-V01.memory"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V01.api"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V01.api"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V01.cli"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V01.cli"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V01.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V01.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V01.cli-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V01.cli-digest"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V02.memory"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V02.memory"},
+            {"os": "windows-2025", "python": "3.11", "slot": "H7-V02.memory"},
+            {"os": "windows-2025", "python": "3.13", "slot": "H7-V02.memory"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V02.api"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V02.api"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V02.cli"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V02.cli"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V02.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V02.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V02.cli-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V02.cli-digest"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V03.memory"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V03.memory"},
+            {"os": "windows-2025", "python": "3.11", "slot": "H7-V03.memory"},
+            {"os": "windows-2025", "python": "3.13", "slot": "H7-V03.memory"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V03.api"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V03.api"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V03.cli"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V03.cli"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V03.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V03.api-digest"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V03.cli-digest"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V03.cli-digest"},
+            {"os": "windows-2025", "python": "3.11", "slot": "refusals"},
+            {"os": "windows-2025", "python": "3.13", "slot": "refusals"}
+          ]
+        }
+      },
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        "PIP_NO_INPUT": "1",
+        "PYTHONUTF8": "1",
+        "SIT_REVIEW_HEAD": "${{ github.event.pull_request.head.sha }}",
+        "SIT_MATRIX_OS": "${{ matrix.os }}",
+        "SIT_MATRIX_PYTHON": "${{ matrix.python }}",
+        "SIT_H7_SLOT": "${{ matrix.slot }}"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "needs": "pilot",
+      "steps": [
+        {
+          "name": "Checkout exact candidate without stored credentials",
+          "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}",
+            "fetch-depth": 0,
+            "persist-credentials": false,
+            "submodules": false,
+            "lfs": false
+          }
+        },
+        {
+          "name": "Select reviewed CPython minor",
+          "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+          "with": {
+            "python-version": "${{ matrix.python }}",
+            "architecture": "x64",
+            "check-latest": false,
+            "allow-prereleases": false
+          }
+        },
+        {
+          "name": "Verify the event, checkout and pinned environment",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch prepare"
+        },
+        {
+          "name": "Run fixed batches",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch batches"
+        },
+        {
+          "name": "Preserve evidence even on failure",
+          "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+          "if": "${{ always() }}",
+          "with": {
+            "name": "h7-cell-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.os }}-py${{ matrix.python }}-${{ matrix.slot }}",
+            "path": "${{ runner.temp }}/sit-h7/out",
+            "if-no-files-found": "error",
+            "include-hidden-files": false,
+            "overwrite": false,
+            "retention-days": 14
+          }
+        }
+      ]
+    },
+    "review": {
+      "name": "review (${{ matrix.os }}-py${{ matrix.python }}, ${{ matrix.slot }})",
+      "if": "github.repository == 'DavidWallstructurallaw/source-integrity-toolkit' && github.event.repository.private == false && github.event.repository.visibility == 'public' && github.event.number == 38 && github.event.label.name == 'phase6-h7-verify' && github.actor == github.repository_owner && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase6/h7-delivery' && github.base_ref == 'main' && github.event.pull_request.base.sha == '42a7cfe8743afbc95795040384aa93c7a5573207' && github.run_attempt == 1",
+      "runs-on": "${{ matrix.os }}",
+      "timeout-minutes": 50,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 4,
+        "matrix": {
+          "include": [
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-01"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-01"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V01"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V01"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V02"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V02"},
+            {"os": "ubuntu-24.04", "python": "3.11", "slot": "H7-V03"},
+            {"os": "ubuntu-24.04", "python": "3.13", "slot": "H7-V03"},
+            {"os": "windows-2025", "python": "3.11", "slot": "all"},
+            {"os": "windows-2025", "python": "3.13", "slot": "all"}
+          ]
+        }
+      },
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        "PIP_NO_INPUT": "1",
+        "PYTHONUTF8": "1",
+        "SIT_REVIEW_HEAD": "${{ github.event.pull_request.head.sha }}",
+        "SIT_MATRIX_OS": "${{ matrix.os }}",
+        "SIT_MATRIX_PYTHON": "${{ matrix.python }}",
+        "SIT_H7_SLOT": "${{ matrix.slot }}"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "needs": "batches",
+      "steps": [
+        {
+          "name": "Checkout exact candidate without stored credentials",
+          "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}",
+            "fetch-depth": 0,
+            "persist-credentials": false,
+            "submodules": false,
+            "lfs": false
+          }
+        },
+        {
+          "name": "Select reviewed CPython minor",
+          "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+          "with": {
+            "python-version": "${{ matrix.python }}",
+            "architecture": "x64",
+            "check-latest": false,
+            "allow-prereleases": false
+          }
+        },
+        {
+          "name": "Verify the event, checkout and pinned environment",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch prepare"
+        },
+        {
+          "name": "Download only this attempt and verify digests",
+          "uses": "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+          "with": {
+            "pattern": "h7-cell-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.os }}-py${{ matrix.python }}-*",
+            "path": "${{ runner.temp }}/sit-h7/incoming",
+            "merge-multiple": false,
+            "digest-mismatch": "error"
+          }
+        },
+        {
+          "name": "Run fixed review",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch review"
+        },
+        {
+          "name": "Preserve evidence even on failure",
+          "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+          "if": "${{ always() }}",
+          "with": {
+            "name": "h7-report-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.os }}-py${{ matrix.python }}-${{ matrix.slot }}",
+            "path": "${{ runner.temp }}/sit-h7/out",
+            "if-no-files-found": "error",
+            "include-hidden-files": false,
+            "overwrite": false,
+            "retention-days": 14
+          }
+        }
+      ]
+    },
+    "reconcile": {
+      "name": "reconcile (${{ matrix.os }}-py${{ matrix.python }}, ${{ matrix.slot }})",
+      "if": "github.repository == 'DavidWallstructurallaw/source-integrity-toolkit' && github.event.repository.private == false && github.event.repository.visibility == 'public' && github.event.number == 38 && github.event.label.name == 'phase6-h7-verify' && github.actor == github.repository_owner && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'phase6/h7-delivery' && github.base_ref == 'main' && github.event.pull_request.base.sha == '42a7cfe8743afbc95795040384aa93c7a5573207' && github.run_attempt == 1",
+      "runs-on": "${{ matrix.os }}",
+      "timeout-minutes": 50,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 4,
+        "matrix": {
+          "os": [
+            "ubuntu-24.04"
+          ],
+          "python": [
+            "3.11"
+          ],
+          "slot": [
+            "all"
+          ]
+        }
+      },
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        "PIP_NO_INPUT": "1",
+        "PYTHONUTF8": "1",
+        "SIT_REVIEW_HEAD": "${{ github.event.pull_request.head.sha }}",
+        "SIT_MATRIX_OS": "${{ matrix.os }}",
+        "SIT_MATRIX_PYTHON": "${{ matrix.python }}",
+        "SIT_H7_SLOT": "${{ matrix.slot }}"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "needs": "review",
+      "steps": [
+        {
+          "name": "Checkout exact candidate without stored credentials",
+          "uses": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "with": {
+            "ref": "${{ github.event.pull_request.head.sha || github.sha }}",
+            "fetch-depth": 0,
+            "persist-credentials": false,
+            "submodules": false,
+            "lfs": false
+          }
+        },
+        {
+          "name": "Select reviewed CPython minor",
+          "uses": "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
+          "with": {
+            "python-version": "${{ matrix.python }}",
+            "architecture": "x64",
+            "check-latest": false,
+            "allow-prereleases": false
+          }
+        },
+        {
+          "name": "Verify the event, checkout and pinned environment",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch prepare"
+        },
+        {
+          "name": "Download only this attempt and verify digests",
+          "uses": "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+          "with": {
+            "pattern": "h7-report-${{ github.run_id }}-${{ github.run_attempt }}-*",
+            "path": "${{ runner.temp }}/sit-h7/incoming",
+            "merge-multiple": false,
+            "digest-mismatch": "error"
+          }
+        },
+        {
+          "name": "Run fixed reconcile",
+          "run": "python -B tests/scaffold/test_ci_contract.py --h7-batch reconcile"
+        },
+        {
+          "name": "Preserve evidence even on failure",
+          "uses": "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+          "if": "${{ always() }}",
+          "with": {
+            "name": "h7-matrix-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/sit-h7/out",
+            "if-no-files-found": "error",
+            "include-hidden-files": false,
+            "overwrite": false,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}

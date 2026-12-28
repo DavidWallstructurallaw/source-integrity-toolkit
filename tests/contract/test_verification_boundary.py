@@ -1627,3 +1627,194 @@ def test_c3_requires_the_complete_pinned_transition_and_keeps_the_old_anchor():
         oid = guard.git_blob(changed)
         blobs[oid] = changed
         assert not guard._c3_member(name, ('100644', oid), blobs.__getitem__, 5)
+
+
+# Independently specified owner-approved W08 extension. No generated acceptance
+# from coverage.json, a workflow matrix, or other self-reported results.
+_H7_PATH = ".github/workflows/phase6-h7-batches.yml"
+_H7_COMMIT = "28312c812eeff7dfa2620272e5977795f3d4a132"
+_H7_SHA = "d0117d0c3cc2911fdbdc59c62f2b5ea0f82f63e812f312db7ccf3a1fc2b556ef"
+
+
+def _h7_driver():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("batch_driver", ROOT / "tests/scaffold/test_ci_contract.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_h7_workflow_scope_and_runner_controls():
+    raw = (ROOT / _H7_PATH).read_bytes()
+    guard.h7_workflow(raw)
+    assert hashlib.sha256(raw).hexdigest() == _H7_SHA
+    assert guard.H7_PARENT == _H7_COMMIT and guard.H7_WORKFLOW == _H7_PATH
+    doc = json.loads(raw, object_pairs_hook=guard.unique)
+    assert doc["permissions"] == {"contents": "read"}
+    assert doc["on"] == {"pull_request": {"branches": ["main"], "types": ["labeled"]}}
+    assert list(doc["jobs"]) == ["pilot", "batches", "review", "reconcile"]
+    expected = set()
+    driver = _h7_driver()
+    for os_name in ("ubuntu-24.04", "windows-2025"):
+        for minor in ("3.11", "3.13"):
+            for slot in driver.h7_slots("linux" if os_name == "ubuntu-24.04" else "win32"):
+                if slot != "H7-01.memory":
+                    expected.add((os_name, minor, slot))
+    jobs = doc["jobs"]
+    rows = jobs["batches"]["strategy"]["matrix"]["include"]
+    assert len(rows) == len(expected) == 54
+    assert {(r["os"], r["python"], r["slot"]) for r in rows} == expected
+    assert len(jobs["review"]["strategy"]["matrix"]["include"]) == 10
+    for job in jobs.values():
+        assert job["timeout-minutes"] == 50 and job["strategy"]["max-parallel"] == 4
+        assert job["runs-on"] == "${{ matrix.os }}" and "github.event.repository.private == false" in job["if"]
+        assert job["steps"][0]["with"]["persist-credentials"] is False
+        assert job["steps"][0]["with"]["fetch-depth"] == 0
+        assert job["steps"][-1]["if"] == "${{ always() }}"
+        assert job["steps"][-1]["with"]["retention-days"] == 14
+        assert all(len(s["uses"].split("@")[1]) == 40 for s in job["steps"] if "uses" in s)
+    for old, new in ((b'"read"', b'"write"'), (b'"labeled"', b'"opened"'),
+                     (b'ubuntu-24.04', b'self-hosted'), (b'50,', b'55,'),
+                     (b'phase6-h7-verify', b'bug'), (b'"max-parallel": 4', b'"max-parallel": 8'),
+                     (b'actions/download-artifact@', b'other/download-artifact@')):
+        changed = raw.replace(old, new, 1)
+        assert changed != raw
+        with pytest.raises(ValueError, match="h7_workflow_changed"):
+            guard.h7_workflow(changed)
+
+
+def test_h7_only_one_pinned_edge_and_no_intermediate_drift(repo):
+    git(repo, "checkout", "--quiet", "--detach", _H7_COMMIT)
+    for name in (_H7_PATH, PATH_IDS["V01"], PATH_IDS["V02"]):
+        (repo / name).write_bytes((ROOT / name).read_bytes())
+    enabled = commit(repo, "Enable single exact workflow", unit=8)
+    assert guard.current_history(repo, ANCHOR, enabled)[-1]["activation_stage"] == 8
+    saved = (repo / _H7_PATH).read_bytes()
+    (repo / _H7_PATH).write_bytes(saved.replace(b'"contents": "read"', b'"contents": "write"'))
+    commit(repo, "Alter permissions", unit=8)
+    (repo / _H7_PATH).write_bytes(saved)
+    restored = commit(repo, "Restore", unit=8)
+    with pytest.raises(ValueError, match="h7_workflow_changed"):
+        guard.current_history(repo, ANCHOR, restored)
+    git(repo, "checkout", "--quiet", "--detach", enabled)
+    (repo / _H7_PATH).unlink()
+    withdrawn = commit(repo, "Withdraw one pinned workflow", unit=8)
+    assert guard.current_history(repo, ANCHOR, withdrawn)[-1]["activation_stage"] == 8
+    restored_merge = git(repo, "commit-tree", enabled + "^{tree}", "-p", withdrawn, "-p", enabled,
+                         "-m", "Restore via merge\n\nSIT-Phase-Unit: P6-W08").decode().strip()
+    with pytest.raises(ValueError, match="h7_wrong_transition"):
+        guard.current_history(repo, ANCHOR, restored_merge)
+    (repo / _H7_PATH).write_bytes(saved)
+    with pytest.raises(ValueError, match="h7_wrong_transition"):
+        guard.current_history(repo, ANCHOR, commit(repo, "Reenable unapproved", unit=8))
+    git(repo, "checkout", "--quiet", "--detach", enabled)
+    (repo / _H7_PATH).rename(repo / ".github/workflows/other.yml")
+    with pytest.raises(ValueError, match="current_unlisted_path"):
+        guard.current_history(repo, ANCHOR, commit(repo, "Rename", unit=8))
+
+
+def _h7_trigger():
+    head = "b" * 40
+    trigger = event(head)
+    trigger["repository"].update(private=False, visibility="public")
+    trigger.update(action="labeled", label={"name": "phase6-h7-verify"}, number=38,
+                   sender={"login": PROJECT.split("/")[0]})
+    trigger["pull_request"].update(number=38, state="open")
+    env = dict(GITHUB_ACTOR=PROJECT.split("/")[0], GITHUB_REPOSITORY=PROJECT, GITHUB_EVENT_NAME="pull_request",
+               GITHUB_WORKFLOW="Phase 6 H7 batches", GITHUB_REF="refs/pull/38/merge",
+               GITHUB_WORKFLOW_REF=PROJECT + "/" + _H7_PATH + "@refs/pull/38/merge",
+               GITHUB_WORKFLOW_SHA="c"*40, GITHUB_SHA="c"*40, RUNNER_ENVIRONMENT="github-hosted", RUNNER_ARCH="X64")
+    binding = dict(head=head, base=ANCHOR, mode="hosted", event="pull_request", activation_stage=8,
+                   unit="P6-W08", run_id="1234", run_attempt="1", matrix_os="ubuntu-24.04", minor="3.11",
+                   system="linux", python="3.11.9", matrix_python="3.11", event_sha256="e"*64)
+    return trigger, env, binding
+
+
+def test_h7_event_and_runner_cannot_substitute_for_the_labeled_pr():
+    d = _h7_driver()
+    trigger, env, binding = _h7_trigger()
+    assert d.h7_event(trigger, env, binding)["pr"] == 38
+    for field, value in (("GITHUB_EVENT_NAME", "push"), ("GITHUB_WORKFLOW_REF", "other"),
+                         ("GITHUB_ACTOR", "guest"), ("GITHUB_SHA", "0"*40),
+                         ("RUNNER_ENVIRONMENT", "self-hosted"), ("RUNNER_ARCH", "ARM64")):
+        with pytest.raises(ValueError):
+            d.h7_event(trigger, dict(env, **{field: value}), binding)
+    for field, value in (("number", 39), ("label", {"name": "bug"}), ("action", "unlabeled"),
+                         ("repository", dict(trigger["repository"], private=True))):
+        with pytest.raises(ValueError):
+            d.h7_event(dict(trigger, **{field: value}), env, binding)
+    for field, value in (("head", "a"*40), ("base", "b"*40), ("run_attempt", "2"), ("mode", "local")):
+        with pytest.raises(ValueError):
+            d.h7_event(trigger, env, dict(binding, **{field: value}))
+
+
+def test_h7_cross_matrix_rejects_missing_receipts_and_mixed_attempts(tmp_path):
+    d = _h7_driver()
+    _, _, binding = _h7_trigger()
+    linux = ("H7-01", "H7-V01", "H7-V02", "H7-V03")
+    for platform, label in (("linux", "ubuntu-24.04"), ("win32", "windows-2025")):
+        for py in ("3.11", "3.13"):
+            source = dict(binding, matrix_os=label, minor=py, system=platform, python=py+".9", matrix_python=py)
+            for slot in (linux if platform == "linux" else ("all",)):
+                name = f"h7-report-1234-1-{label}-py{py}-{slot}"
+                path = tmp_path / name
+                (path / "tools").mkdir(parents=True)
+                cases = linux if slot == "all" else (slot,)
+                semantic, pairs = {}, {}
+                for case in cases:
+                    semantic[case] = ["1"*64, {"selected": {str(i): i for i in range(
+                        22 if case == "H7-V02" else 23)}}]
+                    tasks = ["memory"]
+                    if platform == "linux":
+                        tasks.extend(["api", "cli", "api-digest", "cli-digest"])
+                    if case == "H7-01":
+                        tasks.extend(["repeat", "permuted"])
+                    for task in tasks:
+                        pairs[case + "." + task] = [["a"*64, 100], ["2"*64, 200]]
+                names = list(pairs) + (["refusals"] if platform == "win32" else [])
+                manifests = {f"h7-cell-1234-1-{label}-py{py}-{k}": "d"*64 for k in names}
+                d.save(path / "review.json", dict(binding=source, slot=slot, manifests=manifests,
+                       reviewed_cells=(22 if slot == "all" else len(tasks)), semantic=semantic, pairs=pairs))
+    assert d.h7_reconcile(tmp_path, binding)["cells"] == 88
+    file = tmp_path / "h7-report-1234-1-windows-2025-py3.13-all/review.json"
+    original = d.h7_read(file)
+    for change in ("event", "attempt", "digest", "dropped", "extra", "wrong_origin"):
+        row = copy.deepcopy(original)
+        if change == "event":
+            row["binding"]["head"] = "9"*40
+        if change == "attempt":
+            row["binding"]["run_attempt"] = "3"
+        if change == "digest":
+            row["pairs"]["H7-01.memory"][0][0] = "f"*64
+        if change == "dropped":
+            row["manifests"].popitem()
+        if change == "extra":
+            row["pairs"]["H7-01.cli"] = row["pairs"]["H7-01.memory"]
+        if change == "wrong_origin":
+            row["binding"]["system"] = "linux"
+        d.save(file, row)
+        with pytest.raises(ValueError):
+            d.h7_reconcile(tmp_path, binding)
+    d.save(file, original)
+    file.parent.rename(tmp_path / "wrong")
+    with pytest.raises(ValueError, match="h7_incomplete_inventory"):
+        d.h7_reconcile(tmp_path, binding)
+
+
+def test_h7_archive_identity_checks_files_before_parsing_reports(tmp_path):
+    d = _h7_driver()
+    _, _, binding = _h7_trigger()
+    incoming = tmp_path / "incoming"
+    for slot, tasks in d.h7_slots("linux").items():
+        archive = incoming / ("h7-cell-1234-1-ubuntu-24.04-py3.11-" + slot)
+        (archive / "tools").mkdir(parents=True)
+        for case, task in tasks:
+            cell = archive / "cells" / (case + "." + task)
+            cell.mkdir(parents=True)
+            (cell / "stdout.log").write_bytes(b"original")
+        d.save(archive / "manifest.json", d.h7_manifest(binding, slot, archive))
+    victim = incoming / "h7-cell-1234-1-ubuntu-24.04-py3.11-H7-V01.api"
+    (victim / "cells/H7-V01.api/stdout.log").write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="h7_archive_tampered"):
+        d.h7_archive_cells(incoming, binding, "H7-V01")
