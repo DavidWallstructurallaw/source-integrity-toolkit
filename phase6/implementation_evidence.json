@@ -916,6 +916,16 @@
       "failure": "Windows Server 2025 CPython 3.11.9 job 161586379039: h7_wrong_observation. All eight quick API refusals in artifact 18030953739 measured zero ns despite matching status and nonzero outer durations. Reproduced with a fixed coarse tick (0 instead of 212800 ns). Owner approved fixing measurement precision only.",
       "evidence": "All 68 original cloud ZIPs preserved in P6-W08-cloud-diagnostic-68fef62.zip SHA256 a98ac748e27f8b9b00ff69351d81feee00bdb1f6b9332f0a495a551d4b24d67a. N01 now uses perf_counter_ns across the same call. Six direct checks passed, including fast refusals with both digest options. No product clock, limits, acceptance threshold or workflow changes.",
       "next": "Run fresh local full suite and 22 cells plus independent review; require four regular jobs, all 88 hosted cells, ten reviews and final reconciliation for the same new commit. Standard free execution only. Preserve failed attempts separately."
+    },
+    {
+      "unit": "P6-W09",
+      "observed_utc": "2026-12-29T23:23:19+00:00",
+      "commit": "5a5ca07194c66c7e3c885ccf0c742f3f0ce7e3a5",
+      "tree": "4ab134465e8aea19c0f26234acc6ea62384913bb",
+      "check": "W08 checkpoint: local and run 52377390507 (4/4) each 11024 tests plus 574 subtest events. Local 22/22; hosted 52377422720 attempt 1: 69/69 jobs, 88/88 cells, 10 reviews and final reconciliation. Matched 112 uncompressed report lengths and SHA256 values to local evidence. 32 expected Windows Server file refusals.",
+      "failure": "Previous Windows Server 3.11 zero-tick observations resolved. All eight API calls now measured 170100 through 210000 ns. No exception to the positive-duration check.",
+      "evidence": "P6-W08-hosted-5a5ca07.zip SHA256 f29dff0f0b097e8f1027db8016452f641b7bfa1ed3be70b60362b317fdd7e1c9 and P6-W08-local-all-5a5ca07.zip. W09 direct1.xml: six new first-cause and atomic delivery tests, 11.56 s, Linux CPython 3.12.",
+      "next": "Check original H7-01 in three independent installs. Repeat the ordinary suite on the new head and reconcile the regression batches. Hosted H7 authorization covers W08 only. No change in resources or native support."
     }
   ]
 }
