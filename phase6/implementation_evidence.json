@@ -926,6 +926,16 @@
       "failure": "Previous Windows Server 3.11 zero-tick observations resolved. All eight API calls now measured 170100 through 210000 ns. No exception to the positive-duration check.",
       "evidence": "P6-W08-hosted-5a5ca07.zip SHA256 f29dff0f0b097e8f1027db8016452f641b7bfa1ed3be70b60362b317fdd7e1c9 and P6-W08-local-all-5a5ca07.zip. W09 direct1.xml: six new first-cause and atomic delivery tests, 11.56 s, Linux CPython 3.12.",
       "next": "Check original H7-01 in three independent installs. Repeat the ordinary suite on the new head and reconcile the regression batches. Hosted H7 authorization covers W08 only. No change in resources or native support."
+    },
+    {
+      "unit": "P6-W09",
+      "observed_utc": "2026-12-29T23:28:27+00:00",
+      "commit": "c6da8ef66970d5674bafefa7e71bbb9f51733144",
+      "tree": "ebeb7be35dfecc9248e491e69f15bdf67c22369c",
+      "check": "First W09 checkpoint passed local unit, history and scope validation. Added offline installation matrix using existing fixtures. Three clean installations and nine finite smoke operations verified with matching bytes by mode (3.56 to 4.90 s per invocation); seven direct tests and 54 subtest events in 2.83 s.",
+      "failure": "Initial development probe blocked its own metadata version read after activating the memory no-open hook. Moved that lookup to setup; all nine finite calls repeated with the hook active during public operations. No product or resource change.",
+      "evidence": "W09 direct1.xml and direct2.xml, smoke/*/stderr.log and smoke/retry-*/result.json. Finite smoke calls do not certify originals.",
+      "next": "Run local installed H7-01 and ordinary local and hosted suites. Collect exact timings, preserve raw bytes and reconcile the regression inventory. A separate hosted installation matrix would require additional workflow and guard scope."
     }
   ]
 }

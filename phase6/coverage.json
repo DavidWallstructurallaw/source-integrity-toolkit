@@ -641,5 +641,32 @@
       },
       "required": "22 per group; 56 full pairs plus 32 Windows Server file refusals. Require matching archive identities and digests. No Windows 11 file qualification."
     }
+  },
+  "w09_installations": {
+    "entry": "python -B tests/scaffold/test_ci_contract.py --installed-h7 --evidence-dir <fresh external directory>",
+    "scope": "Separate local development evidence only. Requires the ordinary suite independently. No hosted receipt.",
+    "case": "H7-01",
+    "modes": [
+      "direct_wheel",
+      "sdist",
+      "rebuilt_wheel"
+    ],
+    "entries": [
+      "memory",
+      "api",
+      "cli"
+    ],
+    "binding": "binding.json",
+    "sources": "build.json#/archives",
+    "finite": "w14-installed-runtime.json#/public_installations",
+    "operation": "cells/{mode}.{entry}/receipt.json",
+    "bytes": "cells/{mode}.{entry}/report.{json,md}.gz",
+    "review": "installed-h7.json#/reviews",
+    "rules": "Require all nine cells, each archive and all 48 modules. Match entire encodings within each source mode. Compare reviewed semantics, including exact 26/36, across modes. Windows file requests must fail without reports.",
+    "faults": [
+      "test_p6_large_delivery_first_stop_survives_other_limits",
+      "test_p6_large_publication_faults",
+      "test_installed_h7_rejects_missing_mixed_or_tampered_evidence"
+    ]
   }
 }

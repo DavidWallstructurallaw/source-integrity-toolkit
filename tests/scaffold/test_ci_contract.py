@@ -1955,6 +1955,43 @@ def h7_batch(role):
 
 
 class H7EvidenceTests(unittest.TestCase):
+    def test_installed_h7_rejects_missing_mixed_or_tampered_evidence(self):
+        import gzip
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(sys, "path", [
+                str(ROOT / p) for p in ("tests/contract", "tests/integration", "src")] + sys.path):
+            cells = Path(tmp)
+            modes = ("direct_wheel", "sdist", "rebuilt_wheel")
+            modules = {str(i): "b" * 64 for i in range(48)}
+            binding = {"head": "d" * 40, "system": "linux"}
+            installs = [dict(mode=m, runtime=dict(modules=modules), source_archive_sha256="a" * 64)
+                        for m in modes]
+            record = dict(ok=True, head=binding["head"], public_installations=installs)
+            with self.assertRaisesRegex(ValueError, "h7_incomplete_inventory"):
+                installed_h7_review(cells, binding, record)
+            for mode in modes:
+                for entry in ("memory", "api", "cli"):
+                    (cells / (mode + "." + entry)).mkdir()
+            path = cells / "direct_wheel.memory"
+            row = dict(binding=binding, mode="direct_wheel", entry="memory", modules=modules,
+                       input_sha256=h7_sha(ROOT / "tests/fixtures/hero/H7-01.bundle.json"),
+                       archive_sha256="a" * 64, invocation_ns=1, process_ns=2, exit_code=0,
+                       pair=[[hashlib.sha256(b"expected").hexdigest(), 8]] * 2)
+            for change in (dict(binding=dict(binding, head="e" * 40)), dict(mode="sdist"),
+                           dict(archive_sha256="e" * 64), dict(modules={}), dict(invocation_ns=0)):
+                save(path / "receipt.json", dict(row, **change))
+                with self.assertRaisesRegex(ValueError, "installed_h7_identity"):
+                    installed_h7_review(cells, binding, record)
+            save(path / "receipt.json", row)
+            save(path / "stdout.log", row)
+            (path / "stderr.log").touch()
+            (path / "report.json.gz").write_bytes(gzip.compress(b"expected"))
+            with self.assertRaisesRegex(ValueError, "installed_h7_files"):
+                installed_h7_review(cells, binding, record)
+            (path / "report.md.gz").write_bytes(gzip.compress(b"tampered"))
+            with self.assertRaisesRegex(ValueError, "installed_h7_bytes"):
+                installed_h7_review(cells, binding, record)
+
     def test_review_rejects_wrong_candidate_partial_or_invalid_receipts(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
@@ -2006,17 +2043,148 @@ class H7EvidenceTests(unittest.TestCase):
                 cell.rmdir()
 
 
+def installed_h7_review(cells, binding, record):
+    """Re-read every report. Parse identical encodings once per source mode after byte comparison."""
+    import gzip
+    import test_file_equivalence as equivalence
+    import test_h7_delivery as delivery
+
+    original = (ROOT / "tests/fixtures/hero/H7-01.bundle.json").read_bytes()
+    source, oracle = delivery._originals("H7-01")
+    require(json.loads(original) == source, "installed_h7_input")
+    modes = ("direct_wheel", "sdist", "rebuilt_wheel")
+    entries = ("memory", "api", "cli")
+    h7_inventory(cells, [m + "." + e for m in modes for e in entries])
+    require(record["head"] == binding["head"] and record["ok"] is True and
+            [i["mode"] for i in record["public_installations"]] == list(modes), "installed_h7_target")
+    receipts, reviews = {}, {}
+    for kind, group in (("memory", ("memory",)), ("file", ("api", "cli"))):
+        reference = None
+        for mode, install in zip(modes, record["public_installations"], strict=True):
+            for entry in group:
+                key = mode + "." + entry
+                path = cells / key
+                row = h7_read(path / "receipt.json")
+                require(row["binding"] == binding and row["mode"] == mode and row["entry"] == entry and
+                        row["input_sha256"] == hashlib.sha256(original).hexdigest() and
+                        row["archive_sha256"] == install["source_archive_sha256"] and
+                        row["modules"] == install["runtime"]["modules"] and len(row["modules"]) == 48 and
+                        all(type(row[k]) is int for k in ("invocation_ns", "process_ns", "exit_code")) and
+                        0 < row["invocation_ns"] <= row["process_ns"] <= 2_800_000_000_000,
+                        "installed_h7_identity")
+                receipts[key] = row
+                unsupported = kind == "file" and binding["system"] == "win32"
+                names = {"receipt.json", "stdout.log", "stderr.log"}
+                if not unsupported:
+                    names.update(("report.json.gz", "report.md.gz"))
+                require({p.name for p in path.iterdir()} == names and
+                        all(p.is_file() and not p.is_symlink() for p in path.iterdir()), "installed_h7_files")
+                if entry == "cli":
+                    expected = (4, b"", b"Audit failed.\n") if unsupported else (0, b"Audit completed.\n", b"")
+                    require((row["exit_code"], (path / "stdout.log").read_bytes(),
+                             (path / "stderr.log").read_bytes().replace(b"\r\n", b"\n")) == expected,
+                            "installed_h7_launcher")
+                else:
+                    child = h7_read(path / "stdout.log")
+                    require(row["exit_code"] == 0 and (path / "stderr.log").read_bytes() == b"" and
+                            all(row.get(k) == child.get(k) for k in
+                                ("entry", "modules", "invocation_ns", "pair", "refusal")),
+                            "installed_h7_child")
+                if unsupported:
+                    refusal = [4, 64] if entry == "cli" else [
+                        "execution_failed", "failed", "not_completed", "not_published", "AuditUsageError"]
+                    require("pair" not in row and row["refusal"] == refusal, "installed_h7_refusal")
+                    continue
+                pair = []
+                for name, limit in (("report.json.gz", 67_108_864), ("report.md.gz", 83_886_080)):
+                    with gzip.open(path / name, "rb") as stream:
+                        data = stream.read(limit + 1)
+                    require(0 < len(data) <= limit, "installed_h7_size")
+                    pair.append(data)
+                require("refusal" not in row and row["pair"] == [
+                    [hashlib.sha256(b).hexdigest(), len(b)] for b in pair], "installed_h7_bytes")
+                if reference is None:
+                    reference = pair
+                    doc = delivery._formats(*pair, source)
+                    reviews[kind] = (equivalence._p6_w08_projection(doc, original, entry, False),
+                                     delivery._w08_review(doc, source, oracle, pair[1]))
+                    del doc
+                require(pair == reference, "installed_h7_mixed_outputs")
+    require(all(review == reviews["memory"] for review in reviews.values()), "installed_h7_semantics")
+    return dict(binding=binding, cells=receipts, reviews=reviews)
+
+
+def installed_h7_local(directory):
+    """Development-only fresh install and main-case matrix. No hosted attestation or ordinary test credit."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    require(not directory.is_relative_to(ROOT) and os.environ.get("GITHUB_ACTIONS") != "true",
+            "installed_h7_local_only")
+    binding = h7_binding(False)
+    require(binding["activation_stage"] >= 9, "installed_h7_stage")
+    directory.mkdir(mode=0o700, parents=True)
+    start = time.perf_counter_ns()
+    save(directory / "binding.json", binding)
+    with mock.patch.object(sys, "path", [str(ROOT / p) for p in (
+            "tests/contract", "tests/integration", "src")] + sys.path):
+        import test_analytical_installed_runtime as analysis
+        import test_file_installed_runtime as files
+        import test_file_report_obligations as observations
+        import test_h7_delivery as delivery
+        import test_public_installed_runtime as public
+
+        original = (ROOT / "tests/fixtures/hero/H7-01.bundle.json").read_bytes()
+        source, oracle = delivery._originals("H7-01")
+        delivery._check("H7-01", source, oracle)
+        require(json.loads(original) == source, "installed_h7_original")
+        targets = analysis._p6_fresh_installations(directory)
+        archives = archive_inventories(directory)
+        require(len(archives) == 3, "installed_h7_archives")
+        installed_receipts(directory, directory, binding, archives, local=True)
+        record = h7_read(directory / "w14-installed-runtime.json")
+        save(directory / "build.json", dict(archives=archives, elapsed_ns=time.perf_counter_ns() - start))
+        cells = directory / "cells"
+        cells.mkdir()
+        script = public._p6_installed_script()
+
+        def run_cell(task):
+            install, entry = task
+            mode = install["mode"]
+            dest = cells / (mode + "." + entry)
+            modules = install["runtime"]["modules"]
+            row = files._p6_run_installed(targets[mode], mode, entry, original, modules,
+                                           script, observations, dest)
+            save(dest / "receipt.json", dict(row, binding=binding, modules=modules,
+                 archive_sha256=install["source_archive_sha256"]))
+            print(mode, entry, row["invocation_ns"], flush=True)
+
+        tasks = [(i, e) for i in record["public_installations"] for e in ("memory", "api", "cli")]
+        with ThreadPoolExecutor(max_workers=min(len(tasks), os.cpu_count() or 1)) as pool:
+            list(pool.map(run_cell, tasks))
+        started = time.perf_counter_ns()
+        result = installed_h7_review(cells, binding, record)
+        result["review_ns"] = time.perf_counter_ns() - started
+        require(h7_binding(False) == binding and archive_inventories(directory) == archives,
+                "installed_h7_changed")
+        result["elapsed_ns"] = time.perf_counter_ns() - start
+        save(directory / "installed-h7.json", result)
+
+
 def h7_entry():
     parser = argparse.ArgumentParser(description="Offline H7 verification, separate from the regular suite")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--h7-cell", nargs=2, metavar=("CASE", "TASK"))
     group.add_argument("--h7-review", action="store_true")
+    group.add_argument("--installed-h7", action="store_true")
     parser.add_argument("--hosted", action="store_true")
     parser.add_argument("--evidence-dir", type=Path, required=True)
     args = parser.parse_args()
     destination = args.evidence_dir.resolve()
     require(not destination.is_relative_to(ROOT), "h7_external_directory")
-    if args.h7_cell:
+    if args.installed_h7:
+        require(not args.hosted, "installed_h7_local_only")
+        installed_h7_local(destination)
+    elif args.h7_cell:
         case, task = args.h7_cell
         h7_invoke(case, task, destination / (case + "." + task), hosted=args.hosted)
     else:
@@ -2029,7 +2197,7 @@ def h7_entry():
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--h7-batch"] and len(sys.argv) == 3:
         h7_batch(sys.argv[2])
-    elif sys.argv[1:2] in (["--h7-cell"], ["--h7-review"]):
+    elif sys.argv[1:2] in (["--h7-cell"], ["--h7-review"], ["--installed-h7"]):
         h7_entry()
     elif "--ci-stage" in sys.argv or "--local" in sys.argv:
         parser = argparse.ArgumentParser(description="Current verification entry and evidence driver")
