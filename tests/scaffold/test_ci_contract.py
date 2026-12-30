@@ -2158,9 +2158,11 @@ def installed_h7_local(directory):
                  archive_sha256=install["source_archive_sha256"]))
             print(mode, entry, row["invocation_ns"], flush=True)
 
-        tasks = [(i, e) for i in record["public_installations"] for e in ("memory", "api", "cli")]
-        with ThreadPoolExecutor(max_workers=min(len(tasks), os.cpu_count() or 1)) as pool:
-            list(pool.map(run_cell, tasks))
+        # One distribution at a time. A visible vCPU count is not a capacity
+        # guarantee. Stop before starting another batch if any entry failed.
+        with ThreadPoolExecutor(max_workers=min(3, os.cpu_count() or 1)) as pool:
+            for install in record["public_installations"]:
+                list(pool.map(run_cell, [(install, e) for e in ("memory", "api", "cli")]))
         started = time.perf_counter_ns()
         result = installed_h7_review(cells, binding, record)
         result["review_ns"] = time.perf_counter_ns() - started

@@ -171,8 +171,14 @@ def _p6_run_installed(python, mode, entry, raw, modules, script, observations, d
         row["command"] = [arg if arg != script else "sha256:" + hashlib.sha256(
             script.encode()).hexdigest() for arg in command]
         start = time.perf_counter_ns()
-        proc = subprocess.run(command, cwd=directory, env=env, input=data, capture_output=True,
-                              text=False, timeout=2800)
+        try:
+            proc = subprocess.run(command, cwd=directory, env=env, input=data, capture_output=True,
+                                  text=False, timeout=2800)
+        except subprocess.TimeoutExpired as exc:
+            row.update(process_ns=time.perf_counter_ns() - start, timed_out=True, exit_code=None)
+            (directory / "stdout.log").write_bytes(exc.stdout or b"")
+            (directory / "stderr.log").write_bytes(exc.stderr or b"")
+            raise
         elapsed = time.perf_counter_ns() - start
         row.update(exit_code=proc.returncode, process_ns=elapsed)
         (directory / "stdout.log").write_bytes(proc.stdout)
@@ -213,19 +219,24 @@ def _p6_run_installed(python, mode, entry, raw, modules, script, observations, d
         if entry != "cli":
             assert child["pair"] == row["pair"]
 
-    if entry == "memory":
-        import tempfile
-        with tempfile.TemporaryDirectory(dir=directory) as scratch:
-            invoke("", Path(scratch) / "reports")
-    elif sys.platform == "win32":
-        invoke(r"C:\synthetic\source", r"C:\synthetic\out")
-    else:
-        assert sys.platform == "linux"
-        with observations.profiles._private_root({}) as held:
-            assert held is not None
-            with observations._paths(held[0], raw) as (source, api, cli):
-                target = api if entry == "api" else cli
-                assert not target.exists()
-                invoke(source, target)
-                assert set(held[0].iterdir()) == {source, target}
+    try:
+        if entry == "memory":
+            import tempfile
+            with tempfile.TemporaryDirectory(dir=directory) as scratch:
+                invoke("", Path(scratch) / "reports")
+        elif sys.platform == "win32":
+            invoke(r"C:\synthetic\source", r"C:\synthetic\out")
+        else:
+            assert sys.platform == "linux"
+            with observations.profiles._private_root({}) as held:
+                assert held is not None
+                with observations._paths(held[0], raw) as (source, api, cli):
+                    target = api if entry == "api" else cli
+                    assert not target.exists()
+                    invoke(source, target)
+                    assert set(held[0].iterdir()) == {source, target}
+    except (Exception, KeyboardInterrupt) as exc:
+        row["failure"] = type(exc).__name__
+        (directory / "failure.json").write_text(json.dumps(row, indent=2) + "\n", encoding="utf-8")
+        raise
     return row

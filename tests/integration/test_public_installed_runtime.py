@@ -358,12 +358,26 @@ def _p6_installed_child():
     result = {"modules": modules, "version": dist.version, "entry": entry}
     sys.addaudithook(guard)
     options = {"large_audit": True}
+
+    def timed(call, *args):
+        start = time.perf_counter_ns()
+        try:
+            return call(*args, options=options)
+        except (sit.AuditAbort, sit.AuditCancelled) as failure:
+            result.update(error=type(failure).__name__, publication=failure.publication_state,
+                          validation=failure.input_validation_state)
+            if isinstance(failure, sit.AuditAbort):
+                result.update(reason=failure.reason_code, processing=failure.processing_state)
+            raise
+        finally:
+            result["invocation_ns"] = time.perf_counter_ns() - start
+            if "error" in result:
+                print(json.dumps(result), flush=True)
+
     if entry == "memory":
         value = payload["source"]
         before = copy.deepcopy(value)
-        start = time.perf_counter_ns()
-        report = sit.audit_bundle(value, options=options)
-        result["invocation_ns"] = time.perf_counter_ns() - start
+        report = timed(sit.audit_bundle, value)
         assert value == before
         try:
             report.run["processing_state"] = "interrupted"
@@ -393,9 +407,7 @@ def _p6_installed_child():
         return
     else:
         assert entry == "api" and sys.platform == "linux"
-        start = time.perf_counter_ns()
-        summary = sit.audit_file(source, target, options=options)
-        result["invocation_ns"] = time.perf_counter_ns() - start
+        summary = timed(sit.audit_file, source, target)
         assert type(summary) is sit.AuditReportSummary
         assert (summary.exit_code, summary.publication_state) == (0, "published")
         report = summary.document

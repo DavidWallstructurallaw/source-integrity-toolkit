@@ -936,6 +936,16 @@
       "failure": "Initial development probe blocked its own metadata version read after activating the memory no-open hook. Moved that lookup to setup; all nine finite calls repeated with the hook active during public operations. No product or resource change.",
       "evidence": "W09 direct1.xml and direct2.xml, smoke/*/stderr.log and smoke/retry-*/result.json. Finite smoke calls do not certify originals.",
       "next": "Run local installed H7-01 and ordinary local and hosted suites. Collect exact timings, preserve raw bytes and reconcile the regression inventory. A separate hosted installation matrix would require additional workflow and guard scope."
+    },
+    {
+      "unit": "P6-W09",
+      "observed_utc": "2026-12-30T00:23:52+00:00",
+      "commit": "2d22b56b3f6630e8d96ce8c320382f99dd2382b2",
+      "tree": "3ebb9b77a0484c1a0f9876e2bbf4e99fdd02be57",
+      "check": "Regular hosted run 52637031332: 4/4, 11031 tests plus 574 subtest events per group. All 11024 old nodes retained, seven added. Verified 228 fields, 92 registry items and two denials; 74 finite Linux API/CLI pairs matched across both Python versions. Windows Server file refusals only. Local full suite collected the same nodes; final results separate.",
+      "failure": "Nine simultaneous installed H7-01 calls on shared local capacity: 0/9. Three CLI interruptions, six AuditAbort exceptions; stderr observed 2707 to 2712 s after build. No report pairs, no harness timeout. Exact child timings and stop identifiers unavailable in the old failure path. Separate real closed-pipe probe after a successful publish returned 120 with a shutdown error instead of 4; both report files intact. CLI is frozen, needs a separate decision.",
+      "evidence": "P6-W09-checkpoint-2d22b56.zip SHA256 870205aeb8012a8f1f69e2c0281a2b874c7d280a6f37448e24eb3a234538d1cf. P6-W09-terminal-2d22b56.zip SHA256 19b2ba85b456d61b54a8cf97d48180699256406ec08b36547cc996b6c7f1fbc5. Retain raw failed cells in external evidence. Three-at-a-time finite probes plus controlled abort checked separately.",
+      "next": "Preserve exact process outcomes before assertions and run one installation at a time (three entries maximum). No product or timeout change. Recheck the installed originals under the same limits. Hosted special scheduling and the terminal failure need separate scope decisions. W09 remains open."
     }
   ]
 }
