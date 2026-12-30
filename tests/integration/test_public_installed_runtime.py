@@ -316,3 +316,119 @@ print(json.dumps({'modules':loaded,'runtime_distributions':['source-integrity-to
             'file_audit': files.witness(python, directory, public_payload(),
                                           purelib if mode == 'sdist' else None)})
     return results
+
+
+def _p6_installed_child():
+    """Sent to the isolated interpreter; all imports here are stdlib or the installed distribution."""
+    import copy
+    import ctypes
+    import encodings.idna
+    import hashlib
+    import importlib.metadata
+    import json
+    from pathlib import Path
+    import socket
+    import sys
+    import time
+
+    entry, source, target = sys.argv[1:]
+    payload = json.loads(sys.stdin.buffer.read())
+    prefix = Path(sys.prefix).resolve()
+    assert sys.flags.isolated and sys.prefix != sys.base_prefix and __debug__
+    dist, = importlib.metadata.distributions()
+    assert dist.metadata["Name"] == "source-integrity-toolkit" and not dist.requires
+    modules = {}
+    for name in payload["modules"]:
+        path = Path(importlib.import_module(name).__file__).resolve()
+        assert path.is_relative_to(prefix)
+        modules[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert len(modules) == 48 and modules == payload["modules"]
+    import source_integrity_toolkit as sit
+
+    active = True
+    events = []
+
+    def guard(event, args):
+        if active and (event.startswith("socket.") or
+                       ((entry == "memory" or sys.platform == "win32") and
+                        event in ("open", "ctypes.dlopen"))):
+            events.append(event)
+            raise RuntimeError("unexpected installed effect")
+
+    result = {"modules": modules, "version": dist.version, "entry": entry}
+    sys.addaudithook(guard)
+    options = {"large_audit": True}
+
+    def timed(call, *args):
+        start = time.perf_counter_ns()
+        try:
+            return call(*args, options=options)
+        except (sit.AuditAbort, sit.AuditCancelled) as failure:
+            result.update(error=type(failure).__name__, publication=failure.publication_state,
+                          validation=failure.input_validation_state)
+            if isinstance(failure, sit.AuditAbort):
+                result.update(reason=failure.reason_code, processing=failure.processing_state)
+            raise
+        finally:
+            result["invocation_ns"] = time.perf_counter_ns() - start
+            if "error" in result:
+                print(json.dumps(result), flush=True)
+
+    if entry == "memory":
+        value = payload["source"]
+        before = copy.deepcopy(value)
+        report = timed(sit.audit_bundle, value)
+        assert value == before
+        try:
+            report.run["processing_state"] = "interrupted"
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("mutable report")
+    elif entry == "api" and sys.platform == "win32":
+        start = time.perf_counter_ns()
+        try:
+            sit.audit_file(source, target, options=options)
+        except sit.AuditAbort as exc:
+            result["invocation_ns"] = time.perf_counter_ns() - start
+            status = [exc.reason_code, exc.processing_state,
+                      exc.input_validation_state, exc.publication_state]
+            assert status == ["execution_failed", "failed", "not_completed", "not_published"]
+        else:
+            raise AssertionError("unexpected file support")
+        try:
+            sit.audit_file(source, target, options={"invalid": True})
+        except sit.AuditUsageError:
+            result["refusal"] = status + ["AuditUsageError"]
+        else:
+            raise AssertionError("invalid options accepted")
+        assert not events
+        print(json.dumps(result))
+        return
+    else:
+        assert entry == "api" and sys.platform == "linux"
+        summary = timed(sit.audit_file, source, target)
+        assert type(summary) is sit.AuditReportSummary
+        assert (summary.exit_code, summary.publication_state) == (0, "published")
+        report = summary.document
+    assert report.run["processing_state"] == "completed"
+    assert report.input_validation["state"] == "accepted"
+    raw, md = report.to_json_bytes(), report.to_markdown_bytes()
+    assert raw is report.to_json_bytes() and md is report.to_markdown_bytes()
+    assert not events
+    active = False
+    destination = Path(target)
+    if entry == "memory":
+        destination.mkdir()
+    for name, data in (("report.json", raw), ("report.md", md)):
+        path = destination / name
+        if entry == "memory":
+            path.write_bytes(data)
+        else:
+            assert path.read_bytes() == data
+    result["pair"] = [[hashlib.sha256(b).hexdigest(), len(b)] for b in (raw, md)]
+    print(json.dumps(result))
+
+
+def _p6_installed_script():
+    return inspect.getsource(_p6_installed_child) + "\n_p6_installed_child()\n"

@@ -292,15 +292,30 @@ def _shape_walk(tree, ledger, *, count=True):
                 owner, prefix = value, ""
                 collection = {"Inquiry": "inquiries", "Record": "records",
                               "Assertion": "assertions", "EvidenceReference": "evidence_references"}[shape]
-            for key, unused in value.items:
+            # Capture guarantees unique keys. Keep the exact frozen pair at
+            # its declaration position while checking for unknown fields.
+            # Width comes only from the schema. A present null still has a
+            # pair, so it cannot be mistaken for an absent required field.
+            port.charge(len(fields) + 1)
+            matched = [None] * len(fields)
+            port.check()
+            for pair in value.items:
                 port.charge(1)
-                # Every comparison is charged even for an unexpected long key.
-                if not any(_compare_text(key, f[0], port) == 0 for f in fields):
+                for index, field in enumerate(fields):
+                    port.charge(1)
+                    if _compare_text(pair[0], field[0], port) == 0:
+                        port.charge(1)
+                        matched[index] = pair
+                        break
+                else:
                     port.reject("type_or_enum_violation")
             port.charge(1)
             occurrences.append((shape, value, owner, collection, prefix))
-            for name, dtype, required in fields:
-                pair = _lookup_pair(value.items, name, port)
+            # Only after the full key pass may we reject missing fields or
+            # descend into children. Consume slots in declaration order.
+            for index, (name, dtype, required) in enumerate(fields):
+                port.charge(2)
+                pair = matched[index]
                 if pair is None:
                     if required:
                         port.reject("missing_required_field")

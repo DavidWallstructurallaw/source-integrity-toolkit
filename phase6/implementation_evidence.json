@@ -1,0 +1,951 @@
+{
+  "phase": 6,
+  "records": [
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T07:18:37Z",
+      "commit": "42a7cfe8743afbc95795040384aa93c7a5573207",
+      "tree": "e4df5963c3d55aa679c1b2b501595eab1b055b4d",
+      "scope": "Accepted baseline and pre-commit controls only",
+      "evidence": [
+        "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51893227094",
+        "phase6/boundary_review.md"
+      ],
+      "checks": {
+        "git fsck --full --no-dangling": "pass",
+        "phase0_stored_files": 20,
+        "entry_modules_pinned": 48,
+        "linux_cpython_3_13_pip_check": "pass",
+        "approved_plan_sha256": "58121348020be92746c9d215f1743e67af136ea27778826b4f0616281412043c"
+      },
+      "failure": null,
+      "next": "Check W01 history and synthetic negatives; run full local and hosted checks on the pushed head."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T07:28:39+00:00",
+      "commit": "a51d3a5b9b27584561c231f4cfa4fe501c0afd0d",
+      "tree": "32a5f0392778b39ec7fdb76c1df868f0d61a061f",
+      "scope": "First checkpoint and focused repair; full results pending on a new head",
+      "checks": {
+        "local_tree_equivalent_commit": "eb1350aa027468d466617ebbdafd359ca8d5eec2",
+        "initial_five_files": {
+          "passed": 378,
+          "failed": 3,
+          "successful_subtest_events": 165,
+          "seconds": 534.05
+        },
+        "reproduction_on_pushed_head": {
+          "passed": 7,
+          "failed": 3
+        },
+        "precommit_repair": {
+          "passed": 25,
+          "failed": 0,
+          "seconds": 88.98,
+          "V02_sha256": "f2a2a0c6cc7965088239f77661425423169b1c2d988107303a53e80acd5fdf63"
+        },
+        "collection_on_pushed_head": {
+          "test_files": 100,
+          "tests": 10938,
+          "delta_from_51893227094": 24
+        }
+      },
+      "failure": "Two dependency negatives still rejected accepted runtime file edges. The pre-anchor side also created D05, conflicting before the guard could inspect its ancestry.",
+      "repair": "Exercise forbidden publication and output-directory imports in analysis, retain positive runtime controls, and isolate an empty commit with an unanchored parent.",
+      "evidence": {
+        "local_junit_sha256": {
+          "p6w01-targeted-01.xml": "146801f8f9eddc3e235ee31f4e929fc291fca0a953668ccdc5135552d902dabb",
+          "p6w01-targeted-02.xml": "1a2a91843c371a507bb4f5e86798a813ab4d25e9a6fc58a13544517178d2e684",
+          "p6w01-targeted-03.xml": "7064df97cfde2149493d2d1e7125036e71ace6867ec395666119d801cc4a4b79"
+        },
+        "superseded_local": "sit-p6-local-001",
+        "superseded_hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51914724533/attempts/1"
+      },
+      "next": "Reconcile the exact repaired head locally and across all four hosted profiles. Superseded runs do not count toward acceptance."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T09:15:55+00:00",
+      "commit": "390877e5b6fc396a2b121ccd246d484fc9011d15",
+      "tree": "10318bf8f1c70a8045cc4f067239d332484c85f3",
+      "scope": "Second checkpoint; hosted and local results are separate.",
+      "checks": {
+        "hosted_each": {
+          "tests": 10938,
+          "successful_subtest_events": 574,
+          "passed_profiles": 4
+        },
+        "local": {
+          "collected": 10938,
+          "other_passed": 2201,
+          "successful_subtest_events": 574,
+          "contract_collected": 8737,
+          "contract_progress_markers_only": 8345,
+          "elapsed_seconds": 2400.005,
+          "full_pass": false
+        },
+        "local_timing_probe": {
+          "passed": 3,
+          "seconds": 45.18
+        },
+        "local_precommit_driver": {
+          "passed": 51,
+          "successful_subtest_events": 154,
+          "seconds": 4.3
+        }
+      },
+      "failure": "Local Linux 3.13 reached 2400 seconds before contract completion. No contract JUnit; the progress log cannot supply a verdict. Two slow cases took about 2.2 times the hosted Ubuntu 3.13 durations.",
+      "repair": "Use two concurrent contiguous file lists within the local contract group and reconcile the raw worker records under the same deadline.",
+      "evidence": {
+        "hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51915642578/attempts/1",
+        "local": "sit-p6-local-002",
+        "retained": "P6-W01-evidence-390877e.zip",
+        "sha256": "7fb2f7cc92a7b3a7dd21f6dcd6ae93435cf5fea3aca6f8aa4a2ed7271f3f0bee",
+        "local_junit_sha256": {
+          "w01-local-probe.xml": "635045d34d004abe7459321dab167e366f51c735e9296981e7397131df000201",
+          "p6w01-targeted-04.xml": "e54453d830f951d8bd0853f5b4e90de5ea7cd7000e3d41edf39610ea69570671"
+        }
+      },
+      "next": "Run full local and four hosted checks on the same repaired commit and compare the complete collections with the previous head."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T09:21:02+00:00",
+      "commit": "dd664527d7bc7a3c23e8e621c629c511b6e894e6",
+      "tree": "b77fffa1a8ceba8501bfb9f406d46697962bc474",
+      "scope": "Local scheduling repair; coverage reconciliation before promoting a candidate.",
+      "checks": {
+        "collected": 10940,
+        "preserved_previous_nodes_in_order": 10938,
+        "driver_additions": 2,
+        "full_verification": "In progress at record time, not counted as acceptance.",
+        "precommit_repair": {
+          "passed": 12,
+          "seconds": 21.21,
+          "collected": 10952,
+          "baseline": 10914,
+          "identical": 10862,
+          "distinct_migrations": 52,
+          "additional": 38
+        }
+      },
+      "failure": "The original cross-phase index reused 12 occupied destinations. Ten retired activation cases shared one module test, and two former units reused existing W09/W10 cases. This failed the one-to-one migration check.",
+      "repair": "Check each formerly activatable but now frozen module independently at every stage. At W10 exercise the two former paths in real commits claiming W11 and W12 and reject those claims.",
+      "evidence": {
+        "hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51927016219/attempts/1",
+        "local": "sit-p6-local-003",
+        "precommit_sha256": {
+          "p6w01-targeted-05.xml": "1547c3a6efd5c7c0f32dad5c801bc5faed9878cba485ff50dd440717357e9abf",
+          "precommit-delta.json": "74616abd50caa8a0531bfdfa3cac5983e767cb99b63289a0db7f8162837d2200"
+        }
+      },
+      "next": "Keep the scheduling run, then verify the new head in full locally and on all hosted profiles. Confirm all 52 destinations are distinct and disjoint from unchanged nodes."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-26T09:24:50+00:00",
+      "commit": "7ed57a1bfc1757b95718b4e2e6a1ba3e3b52b33c",
+      "tree": "8f3f5030c463a68497da373a7f3b7ca1aa06b27c",
+      "scope": "One-to-one migration checkpoint prepared for fast-forward together with the local scheduling follow-up.",
+      "checks": {
+        "previous_boundary_additions": 12,
+        "driver_checks": 51,
+        "successful_subtest_events": 154,
+        "seconds": 6.57
+      },
+      "failure": null,
+      "observation": "On dd66452 local-003 at 431 seconds, 728 progress markers from the non-contract directories represented about 305 seconds on local-002. The prior non-contract run used 1883.56 seconds. This is a timing risk, not a verdict.",
+      "repair": "Run integration separately within the local non-contract group. Local-002 recorded 1198 seconds in scaffold, security and unit, and 680 in integration. Reconcile both ordered pairs and all four exits. Hosted scheduling and the common wall-clock budget stay fixed.",
+      "evidence": {
+        "local_probe": "sit-p6-local-003",
+        "driver_junit_sha256": "c8838d3aa0296371f47c9443d5ba9e9be247b84ca4a9c8718f1a926f475c1aa6"
+      },
+      "next": "Push the contiguous checkpoints after the preceding hosted run finishes. Verify the final head without using intermediate results as passing evidence."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:15:51+00:00",
+      "commit": "c7854332278e9b0c058dbdace730bfdf6d03fe89",
+      "tree": "a56f8bf26296c63ca83e8a3356f8c565022adea8",
+      "scope": "Verified W01 and direct W02 stop controls before the first checkpoint.",
+      "checks": {
+        "per_profile": {
+          "tests": 10952,
+          "successful_subtest_events": 574,
+          "modules": 48,
+          "profiles": 5,
+          "ordered_nodes_identical": true
+        },
+        "local_seconds": 1650.43,
+        "hosted_seconds": [
+          1495.57,
+          1649.94,
+          1585.38,
+          1183.42
+        ],
+        "migrations": {
+          "unchanged": 10862,
+          "distinct": 52,
+          "additional": 38
+        },
+        "direct": {
+          "stops_passed": 10,
+          "seconds": 74.41,
+          "previous_installed_mode_receipts_rechecked": 40,
+          "retained_section_checks": 4
+        }
+      },
+      "failure": "Earlier local-003 and local-004 sessions lost execution before a verdict. No partial results reused; local-005 exited zero.",
+      "evidence": {
+        "hosted": "https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51929330050",
+        "archive": "P6-W01-evidence-c785433.zip",
+        "sha256": "49e8c2bcf57b09f0c9a0896b9a685b21391dd12591e5fd8ba8a11c1be2f3ea6c",
+        "direct": "w02-stops.xml"
+      },
+      "next": "Complete the W02 observational driver, forced controls, reference index and cost model before official verification."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:19:55+00:00",
+      "commit": "af7e955d4ed1ca5e53590b655d66f238a9f798c1",
+      "tree": "c5fd6284ee7cfa1eb49c2b88886ba853fa6c150c",
+      "scope": "W02 natural stops and installed receipt assertions; targeted controls before checkpoint.",
+      "checks": {
+        "linux_cpython_3_13_5": {
+          "passed": 10,
+          "seconds": 113.56,
+          "original_memory_and_file": 8,
+          "forced": 2,
+          "controlled_first_total": 1074717,
+          "controlled_second_total": 10000000,
+          "independent_cli_input_bytes": 16777217,
+          "exit": 3,
+          "published": false
+        }
+      },
+      "failure": null,
+      "next": "Save independent expectation checks and the coverage index. Official verification requires the complete W02 file set.",
+      "evidence": {
+        "w02-controls.xml": "2e4d66903405cbba9d59eedaaf876883307294828724ceb716f59d0c5cd4a5bb"
+      }
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:20:05+00:00",
+      "commit": "dc6ebfb17d8f1d56a64df32f6cbd83411056f964",
+      "tree": "1cb4ae0b0e7212812e2e105f2ef0a961c02abbe3",
+      "scope": "W02 file and memory control checkpoint; independent oracle checks and historical index.",
+      "checks": {
+        "inputs": 4,
+        "selected_logical_expectations": 91,
+        "single_attribute_mutations_rejected": 8,
+        "passed": 12,
+        "seconds": 0.22,
+        "obligations": 228,
+        "registration_entries": 92,
+        "denied_routes": 2,
+        "historical_collections": 5
+      },
+      "failure": null,
+      "next": "Finish measurement and determine whether a restricted W03 prototype is justified. The index cannot attest delivery.",
+      "evidence": {
+        "w02-coverage.xml": "2a1b084b036932e99c69f9f33bb919ae6ca19920d0a8080b34be47b663fcaabf",
+        "baseline": "P6-W01-evidence-c785433.zip"
+      }
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:21:07+00:00",
+      "commit": "6372b763cdadd754411747e59ef624c76b02089e",
+      "tree": "e626a8f1a4a353cf2a1d9e34127f327a57508af5",
+      "scope": "W02 original byte and oracle checkpoint. Direct meter replay with frozen product and limits.",
+      "checks": {
+        "linux_cpython_3_13_5": {
+          "calibration_pytest": 1,
+          "seconds": 25.76,
+          "observations_exit": 0,
+          "observations": 13,
+          "complete_controls": 4,
+          "complete_file_pairs": 1,
+          "natural_calls": 20,
+          "isolated_jobs": 7,
+          "isolated_job_stops": 6
+        },
+        "independent_oracles_rechecked": 12
+      },
+      "failure": "Pre-commit whitespace check found a trailing blank line in the oracle test; removed it and repeated the twelve checks before saving the oracle commit.",
+      "next": "Reconcile measurements, independent lower bounds and timing, record the W02 decision and verify the full candidate.",
+      "evidence": {
+        "w02-probe.xml": "3d3737aba6b11a581aa140bba0d6e3c58f2e9c21814df0c7ce8162e03a3af03f",
+        "w02-observations.jsonl": "cfe0324e8d8cb46eb379be34700c234ce18815e5fa0f7cd2637afef68e7f7a99",
+        "repeat": "w02-coverage-final.xml"
+      }
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-26T10:26:01+00:00",
+      "commit": "f80e53213f8a10ded974c1dd86d538b67fb87f2e",
+      "tree": "77e9e608b1bcd27d572f7ad8331cecc018f1d83d",
+      "scope": "W02 replay at the meter checkpoint with all 48 product modules pinned. Reconcile W01 and calculate conditional structural minimum.",
+      "checks": {
+        "ordered_job_keys": 1118,
+        "matched_natural_ledgers": 16,
+        "independent_cli_refusals": 4,
+        "matched_isolated_jobs": 7,
+        "calibration_units": 3730634,
+        "small_file_units": 3742511,
+        "completed_originals": 0,
+        "minimum_global_units": [
+          1374291,
+          1374289,
+          1453605,
+          1525187
+        ],
+        "decision": "Restricted W03 prototype only. Full delivery cost and actual margins are unknown."
+      },
+      "failure": "Original M002 job refusal then global refusal in interrupted assembly as expected. External preflight helper initially indexed an integer module count; corrected the external assertion and verified all 48.",
+      "evidence": {
+        "w02-observations-check.json": "26ba3879243cd9bc85505bd03f6430f6fae23cd88c75452e30ea0013beb524ed",
+        "phase6/h7_costs.json": "ee10d94403b13061faca2b2d69fd5386c0119ae785e9bcdfd492210f5e200123",
+        "decision": "phase6/boundary_review.md",
+        "replay": "w02-cost-model.py CHECKOUT -check"
+      },
+      "next": "Verify the full W02 candidate locally and on four hosted profiles. Preserve linked external receipts. Reassess measured W03 savings before considering W04."
+    },
+    {
+      "unit": "P6-W03",
+      "observed_utc": "2026-12-26T17:31:37+00:00",
+      "commit": "2334579b753728b5a04ab9bc5090bfc9d8822e1c",
+      "tree": "bbf47091a0f91780ced3d7f63a8659977b3ffe5f",
+      "scope": "W02 head and W03 pre-change comparison. Approved W03 restricted prototype only.",
+      "checks": {
+        "head_and_main_verified": true,
+        "approved_plan_sha256": "58121348020be92746c9d215f1743e67af136ea27778826b4f0616281412043c",
+        "full_W02": {
+          "profiles": 5,
+          "tests_each": 10967,
+          "subtests_each": 574,
+          "hosted_run": 51934518712
+        },
+        "original_preparations": 8,
+        "plan_and_admission_match_W02": true,
+        "repeat_identical": true,
+        "declaration_lookup_units": [
+          339392,
+          339392,
+          355246,
+          353350
+        ],
+        "security_baseline": 6
+      },
+      "failure": "W02 local-006 lost its environment. The complete local-007 and four hosted profiles passed on this commit. No incomplete results reused.",
+      "evidence": {
+        "P6-W02-evidence-2334579.zip": "b52bce19875679d67b802121196002c9b5574f266125f96ba7a8f733aaa6816f",
+        "w03-before-cli.log": "f06767e86100144449471ee0d8a654cfedfe96aa91031292a9dfb5a758ca493f",
+        "w03-security-01.xml": "b3c50fff61a9ff7e5045fac05da00ab141b506a845bb4380d8ee3d14c7b5941f"
+      },
+      "next": "Keep the two structural passes and pay for retaining the matched pairs only until each object visit returns. Compare equivalent work and replay the original stops."
+    },
+    {
+      "unit": "P6-W03",
+      "observed_utc": "2026-12-26T17:32:52+00:00",
+      "commit": "6c6bb34a7d2f3625944a6046c49f04b245bb85a9",
+      "tree": "23ee2cc7addfa3ed393d4f530ac37941078fd142",
+      "scope": "W03 N01 and N03 baseline checkpoint; direct comparison of a single P03 change against this commit.",
+      "checks": {
+        "linux_cpython_3_13_5": {
+          "targeted_passed": 138,
+          "seconds": 39.52
+        },
+        "matched_value_and_utf8_preparations": 8,
+        "plans_snapshots_job_contexts_and_binding_members_identical": true,
+        "net_admission_reduction": [
+          282916,
+          282916,
+          296158,
+          294574
+        ],
+        "replacement_cost_included": [
+          56476,
+          56476,
+          59088,
+          58776
+        ],
+        "planning_delta": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "failure": null,
+      "evidence": {
+        "w03-after.log": "7c1d04b852c2bd2a946a6ce1d3c622e6c249f9b7db321809ec3a3cccd4075f2f",
+        "w03-compared.json": "337c10596fa75acf11ec85821e9fe7dd03d8bb2ef658ee8a91fb33017a29ad35",
+        "w03-security-02.xml": "5b2a626f0f819b08ec7276f43f00141d68a2b4f31c52595d73d2197726774da7"
+      },
+      "next": "Compare both natural refusals, complete small controls, unreachable jobs and full-report pressure. Stop if no defensible path remains."
+    },
+    {
+      "unit": "P6-W03",
+      "observed_utc": "2026-12-26T17:36:30+00:00",
+      "commit": "cad9e5959f2b3dc36cb36884d9394db7d2c9de47",
+      "tree": "f774119b4c8150f034c97133e7fee9bcc1b65b5a",
+      "scope": "W03 structural prototype checkpoint, direct checks on the same product and test bytes.",
+      "checks": {
+        "natural_calls": 20,
+        "matched_in_process_first_causes": 16,
+        "independent_cli_refusals": 4,
+        "ordered_keys": 1118,
+        "isolated_jobs": 7,
+        "isolated_stops": 6,
+        "small_control_savings": 6026,
+        "peak_declaration_slots_per_case": 37,
+        "original_deliveries": 0,
+        "targeted_entries": 18,
+        "seconds": 160.39,
+        "decision": "Keep measured preparation savings. No demonstrated whole-run route. Pause before W04."
+      },
+      "failure": "Expected natural M002 and interrupted-assembly refusals persist. External cost checker initially requested noncaptured job detail on owner-only calibration; corrected to compare the captured ledger and outcomes. Detailed samples still check jobs.",
+      "evidence": {
+        "w03-entries.xml": "6924f2a09e1ec23ec40d79c85964f3b67bd32691ea3d71a71df6fbf5aa916f08",
+        "w03-natural.log": "526fe9445f8c24a31f69870757ba3c85b6601fcec158c974e00c018664b712e4",
+        "phase6/h7_costs.json": "cd46c867114288b9b957e66c485a93282bf3cfa2c810f314189714d44aedba82"
+      },
+      "next": "Full local and four hosted profiles for this complete candidate. Evidence outside the tree. A separate decision is needed for any further trial."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T02:29:37+00:00",
+      "commit": "234e1e78cd572ae74c5c04254f2a9d00b67fce45",
+      "tree": "52732cdcae460d73c65ca9e9b01f1be6931a1263",
+      "scope": "Owner-approved bounded W04 trial after W03. Only P05: reject a relation on first unequal field, still scan every candidate; charge the structural decision and requalify every dispute in its own context. No changes to ledgers, schedule, graph, outputs or platform policy.",
+      "checks": {
+        "previous_candidate": "W03 local + 4 hosted profiles, 10973 tests and 574 subtests each, run 51983637421",
+        "direct": "767 passed in 64.25 s: analytical basis, graph views / traversal / cycles / witnesses / limits, origins",
+        "natural_value_first_M002_units": [
+          724925,
+          663204,
+          959781,
+          845826
+        ],
+        "first_refused_ordinals": [
+          16,
+          17,
+          12,
+          15
+        ]
+      },
+      "failure": "W03 all stop at job 2. W04 value runs still interrupt: global, global, job then global on finalization, global. Former natural stop assertions need migration at the owning units.",
+      "evidence": {
+        "w04-direct.xml": "474a0b380c2d20c7166f1e4228e46a854af55a09487ae57aa25fa4c74f71a0b7",
+        "w04-baseline.log": "4866db8deb84a3e78bb7436676d530576e4d2e43283774eed424a5c839566884",
+        "w04-optimized.log": "8d08b2f57ffaac3727961c1eb5b568e1f88b26b3442de8857cdcf15f91a9d8a8",
+        "w04-first.log": "44357cdd503f87e56a7d8e0795f2a260cd61620cd2510401d36c82fd310ebe58"
+      },
+      "next": "Check late counterevidence; bind value, bytes, public and file to their exact natural prefixes; retain forced refusals. No W05 or H7 delivery claim."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T02:31:53+00:00",
+      "commit": "d4fb9008835376deffd44a6d30797484e9c5fdd4",
+      "tree": "7717eb27e83ce0dd8467557b44007b33dbe41b8f",
+      "scope": "W04 regression and source/installed oracle. Keep indivisible origin cells separate from finish_job. Compare acquisition counts, membership and disclosures to frozen goldens.",
+      "checks": {
+        "source_modes": "8 passed in 44.99 s, including all five M002 contexts each",
+        "direct": "11 passed in 8.49 s including late contradiction, ordering, exact payment, shortfall, original interruption and unchanged T05 double-stage stop",
+        "first_refused_value_utf8": [
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            15,
+            14
+          ]
+        ]
+      },
+      "failure": "The W02 M002 refusal no longer occurs. Only H7-V02 retains the job-first / finalization-second stop. No original deliveries.",
+      "evidence": {
+        "w04-hero.xml": "30c169ce59be92c52156d96fc4dc0d4cb247fbe5b34d8eb139c079e4ae402340",
+        "w04-controls-local.xml": "f017a3264e6098d60b8b0827627bf5ed273382a8dfacc1f4f404ae68e1a9a7ea",
+        "w04-modes.log": "b348ec2f021df3c6ba246e943622fbd7bed858753258174dcf485d7653a998f7"
+      },
+      "next": "Reconcile the public/file controls under their original owner. Quantify the still-unfunded suffix using unmodified limits."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-27T02:33:47+00:00",
+      "commit": "d3748006093cf6f75db813aac194142d31c97937",
+      "tree": "4c855f4bec546a792d315edbd969e7d618532326",
+      "scope": "W02-owned T02/T03 natural stop migration at activation 4. Retain independent forced job/finalization and CLI oversize controls. Enforce exact inquiry, operation, ordered fields, commitment versus completion, original cause and nondelivery.",
+      "checks": {
+        "direct": "10 passed in 78.75 s: public memory, native Linux file and real command, forced controls",
+        "first_refused_memory_file": [
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            15,
+            14
+          ]
+        ],
+        "completed_M002_per_entry": 5,
+        "partial_last_result_commit": [
+          "H7-01",
+          "H7-V02"
+        ],
+        "deliveries": 0
+      },
+      "failure": "H7-V02 exceeds the M004 job allowance before finalization fails. Other originals exhaust the overall ledger in M004/M005. Work controls and no-output behavior remain mandatory.",
+      "evidence": {
+        "w04-controls.xml": "9c57c7e6b0f61667a03b5901b8091965545eab41166858dcea906486bcf5593a",
+        "w04-control-probe.log": "fe5b16914bc3c103685a692af46f7af0610429695cf1b596a8a993597b6827c2"
+      },
+      "next": "Retain stage 4. Finish the W04 measured comparison and run the complete candidate."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T02:36:27+00:00",
+      "commit": "13cb4ec0b11c511abbc2f94bbc9d436e41cc3cbc",
+      "tree": "25533e63952453cd5f22ad1973f5fa61de1a1e91",
+      "scope": "One-task feasibility checkpoint. W04 is incomplete. Reproduced via N01, W03 reference plus W04 section in D03, and independently recorded receipts.",
+      "checks": {
+        "product_modules": 48,
+        "natural_calls": 20,
+        "unchanged_plan_keys": 1118,
+        "natural_M002_finishes": 80,
+        "equal_projections": 4,
+        "equal_conflict_qualifications": 72,
+        "isolated_M001_M007_anchors": 124,
+        "isolated_finished": 122,
+        "isolated_hhi": [
+          "26/36",
+          "25/25",
+          "unknown_endpoint + upstream_coverage_incomplete",
+          "multi_origin_unallocated"
+        ],
+        "small_case": "Identical JSON and Markdown digests and successful real CLI",
+        "original_deliveries": 0
+      },
+      "failure": "V02 M004 and M007 acquisition still stop in isolated diagnosis. The natural M004/M005 prefix exhausts one or both ledgers; the separate H7-01 M014 tail sample still stops. The external reconciliation initially compared a full typed spec fingerprint to an ordered operation-key digest. Recorded both separately and verified every plan key against W03.",
+      "evidence": {
+        "h7_costs.json": "ba5cbc9635c3344dbaf1557f3225648af2d916fe0b8eb1280c057c596f4d20e8",
+        "w04-model.py": "9fc3ef0d31d8af7679bab4db5214f9a8ca93e145d9ce38ea68f67d73e34796ca",
+        "w04-natural.log": "b246ab5158a45486a5033f9e77d6b22dbb1818466b2d30488e4a2afb39d737d4",
+        "w04-common.log": "f066d491ca7bde78d4a8a5de45fcdf32220d14074c7837cb2ee59caf562a5191",
+        "w04-anchors.log": "e605b4e12d6cb8684d6fc2d66a1a050a5f3d998c1d87f3ef30c502e4c014ad2d"
+      },
+      "next": "Run the full local and four hosted profiles, retain their receipts separately. Pause before further optimization. No automatic W05, merge, release or resource change."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T03:13:28+00:00",
+      "commit": "620a56f8d68ccda3c2c241494321857dbd4a4e49",
+      "tree": "a73a71129c7ace451ee88bc3051290e1c8f09942",
+      "scope": "Second bounded W04 trial authorized after 620a56f (run 52045365591: five profiles including local, 10976 tests and 574 subtests each). Only P05 production code. Retain both identity endpoints, qualify matching candidates afresh, keep the full membership pass including unresolved records. Check current/scope/time for outward affirmed edges, with explicit charges. No cross-job state.",
+      "checks": {
+        "V02_origin_facts_before_after": [
+          678621,
+          553468
+        ],
+        "V02_isolated_completed": {
+          "M004": 905972,
+          "M007": 884523
+        },
+        "equivalence": "40 independent M004/M007 operations; all 78 pre-existing atomic commits equal across all fields. 108 qualification outputs agree with same-context reference replay.",
+        "security": "12 passed in 2.51 s including three new regressions: scope changes, late outgoing counterexample, unresolved in-area target.",
+        "acquisition_and_other_dimensions": "124/124 independent M001 through M007 jobs finished, measured peak 905972, no increases. Natural paths verified separately."
+      },
+      "failure": "On 620a56f, V02 slots 12 and 27 retained partial work at 1000000 each. Both finish independently now. Natural schedules still hit global limits before H7 delivery. Prior natural stop assertions require exact migration.",
+      "evidence": {
+        "w04b-before.log": "6ba511f11bf1cc19f42bc7f0d40e05188ce3567e5768a26a0d5526b8bdcb3290",
+        "w04b-final.log": "0e95e379a032a90f856ffdf2d29a0bf3360df6fd7c56c7aeadb6394565c6c1a2",
+        "w04b-accounting.xml": "9bc0b1023368a1f3cdd7f0076c55a9654a30a7007c48f575c55526bf5d952553",
+        "w04b-anchors.log": "aba2fe8101424b522f85f5e073dd03315138425b7c6110984e32e10eb7cca76b",
+        "w04b-diff.log": "0d743204c21070af6340feb0ade9cb8d04042db721a44bfc1a1335ed44ff48f9",
+        "w04b-diff.py": "952b7120c51fdb41714a5109cab2c7958b6712e8bc6ae451141121302df6c996"
+      },
+      "next": "Bind the natural schedules to the newly observed completions, preserve forced limits, measure cumulative cost and run full verification. No advance to W05."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T03:15:28+00:00",
+      "commit": "700e480799a0ec5f235d2ed349c7392c7968bdfa",
+      "tree": "82bf46619c04c6d8d6cbc5994942d526cc430781",
+      "scope": "Second W04 trial. Check all four acquisition membership maps and resolution fractions against frozen oracles, including missing and shared parents. Require exact HHI only where its acquisition job completed. The partial result in V01 never counts as a finished job.",
+      "checks": {
+        "direct": "9 passed in 64.98 s: eight original input runs and fixed-clock global refusal.",
+        "value_utf8_first_refused": [
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            16,
+            15
+          ]
+        ],
+        "natural_HHI": "26/36 H7-01 value; 25/25 H7-V01 value and UTF-8."
+      },
+      "failure": "All first refusals are global during analysis. No report returned, no job-first event or second finalization refusal on these originals.",
+      "evidence": {
+        "w04b-hero.xml": "fc0416b2529dc0a9177aee7065a364d25341af1e1db558376c0c3c4c2cd9ff9f",
+        "w04b-first.log": "d16dbcaa19916cbe178c5916dafac8cd616338d2080faeb8ef3cd1da947eb921",
+        "w04b-bytes.log": "75543721a45b64648c5419ca3f7913e749e88b49135b676966668973d8863b46"
+      },
+      "next": "Migrate the paired public controls at W02 ownership, then complete the W04 natural cost ledger."
+    },
+    {
+      "unit": "P6-W02",
+      "observed_utc": "2026-12-27T03:17:49+00:00",
+      "commit": "34c5c1429757034186a6f9b4c3908617e2ef8d7f",
+      "tree": "af2624bf713e471b29d76067da83f28c6480aef9",
+      "scope": "W02-owned T02/T03 and T05 repair under Phase 6 section 3. Activation stays at W04. No authorization for W05. Preserve the original T05 node, both six-member stage oracles, all nine links and atomic one-unit shortfall, no continuation.",
+      "failure": "Initial targeted run: 331 passed, T05 alone failed DID NOT RAISE. At 620a56f the second stage requested 1 after 1000000. New same-request profile completes at 853099. No limits changed.",
+      "checks": {
+        "public_file": "10 passed in 106.42 s; forced first job and finalization refusal, CLI oversize, exact global stops, native Linux and CLI.",
+        "original_forced_work": [
+          1000000,
+          1068691,
+          10000000
+        ],
+        "paired_equivalence": "All 24 qualifications match including 21 identity calls saving 298515. All 317072 non-qualification charges through old stop identical. Additional work paid: 151614. Both old stage result and witness sets reproduced independently.",
+        "T05": "32 context tests passed in 13.11 s after migration, exact partitions, fractions and interval plus independent terminal refusal."
+      },
+      "evidence": {
+        "w04b-direct.xml": "6df64540f9f61fd37267c63a42b483ebbb7b8fdf2f3df065c826d317e79723e8",
+        "w04b-pair-check.xml": "ad330296326007d45d9fcda7321aced4045b9f631c705410db0a7cdd3cdd25aa",
+        "w04b-pair.log": "7b260f561abb4091a2e358de631bfe34727fb7331c5991513238e2802e508558",
+        "w04b-pair.py": "8cdab70802b097593aa069a603e680b3afa7248a0a49dd7c822933d4b9b7424a",
+        "w04b-controls.xml": "b68e6a1a7c9ef3bb881935cea3a9bb80598f27765a4617635d3693fa53c9a56f",
+        "w04b-control-probe.log": "66658eb1c2110f01fbb1faa9acd2ea3562c72857855ce2654be6a53f620e89c0"
+      },
+      "next": "Close the W04 second trial ledger and run full local and hosted checks."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T03:18:16+00:00",
+      "commit": "9477e3d1fc7f1e49ed8fd2e2fc72348d2ecd43f1",
+      "tree": "615db1c51e3d269ee87ab867b34bb74716c79273",
+      "scope": "Second W04 trial under original resources. N01 measures the natural scheduled prefix at every observable entry. D03 W04_second_trial compares identical completed prefixes, checks all independent anchors and separates the forced T05 control from the tail_stage job.",
+      "checks": {
+        "all_ordered_keys_unchanged": 1118,
+        "original_calls": 20,
+        "completed_in_memory": [
+          17,
+          18,
+          14,
+          15
+        ],
+        "completed_in_file": [
+          16,
+          17,
+          13,
+          14
+        ],
+        "savings_through_11": [
+          417692,
+          417692,
+          496432,
+          429550
+        ],
+        "isolated_anchors_finished": 124,
+        "isolated_increases": 0,
+        "small_report": "Identical JSON and Markdown. CLI 0.",
+        "modules": 48
+      },
+      "failure": "Original reports 0/4. All four schedules now stop on first global refusal within M004 or M005. Separate H7-01 tail_stage diagnostic still refused. External model serialized stop pairs as lists for exact JSON equality.",
+      "evidence": {
+        "h7_costs.json": "8cfeccc5894e879e7ecca511ee6adaa5557faa2947767877dc3f33dc0e7eb81e",
+        "w04b-model.py": "c3e713cbd3e1cf3be0a2899eec3b6f5ffd7961aea71a16f10181667d8aa675ee",
+        "w04b-natural.log": "eb3c9d874c6737a920aebebbc85d26d491c72380be91c8f00626945f77860185",
+        "w04b-anchors.log": "aba2fe8101424b522f85f5e073dd03315138425b7c6110984e32e10eb7cca76b",
+        "w04b-pair.log": "7b260f561abb4091a2e358de631bfe34727fb7331c5991513238e2802e508558"
+      },
+      "next": "Run full verification on this exact candidate and inspect local and hosted receipts. Pause for a decision on the aggregate cost path; no resource amendments, W05, merge or release."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T04:35:48+00:00",
+      "commit": "78c7d187210d89e4f6c792f39d986d5c04be7ea8",
+      "tree": "611719857c04c4cafbb26aa853a3d73a51d631a3",
+      "evidence": "Run 52049669720 passed all four profiles and the local gate on this W04 head. P6-W04-R2-evidence-78c7d18.zip SHA256 2d010991ead4a06070ed48969546caf643a7b161d98985aec0f9936089a72bbd. Under the old ceilings the four files still interrupt.",
+      "decision": "Owner approved option C, including the resource review and W05. See h7_costs.json C3_diagnostic_prefix; 1118/1118 expected keys, no late assembly evidence in this checkpoint.",
+      "next": "Measure the entire report pipeline before selecting product ceilings. Preserve refusal controls and no partial publication."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T04:47:37+00:00",
+      "commit": "ec5c440013f94bf14133156e52454b383fa380d6",
+      "tree": "4826416ba91e1fe7c17891431bc75b1ce12ad2a0",
+      "check": "205 passed: context preservation, cohorts, lineage, graph witnesses, findings, H7 accounting. Reconciled 1118 diagnostic jobs against W02 order and C3 run 1; D03 W05_context_diagnostic.",
+      "scope": "Owner approved C3 measurement, bounded resource adjustment and W05. Product change here is P17 only, no capacity change. Empty sets avoid indexing; admitted identities and native order are retained per job. One inquiry-context regression per case, net M014 savings 26208971 to 29621999.",
+      "open": "Diagnostic only: after preserving missing PC03/PC11 search inputs off-tree, graph proof assembly rejects a view. Locate and verify full downstream resource needs before setting any new ceiling. Prior head run 52058129231 pending."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T04:53:59+00:00",
+      "commit": "52bc9cfacc59415ae3e2e723672f9a9b9cc4a3c6",
+      "tree": "430279af007184596359c1bc2d7f1a752bbd4583",
+      "check": "Ran _w05_results on all four diagnostic analytical outcomes, 934 jobs, 96 native stage entries, 96 stage result links and 16 ordered ancestry paths. See W05_result_reconciliation.",
+      "open": "C3 continuous measurement in progress. Keep the native/snapshot vs requested-time distinction and the W02 schedule in review; no delivery or acceptance claim."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T04:58:50+00:00",
+      "commit": "a9e990cc162237e35b6676ab3fbd100aa437b1e9",
+      "tree": "6adfd62835d4ff70c407c372981de51f53be58fa",
+      "check": "H7 missing-assessment reproducer and cost probe: 2 passed. Original PC03 selector refs remain; whole examined input is now also retained. All three counts stay unavailable. Original route and field order preserved.",
+      "scope": "P13 prerequisite repair from W05 diagnostics. Four no-assessment jobs per case, 3600 extra work units per case, included in W05_context_diagnostic. No change to time, plan, counts, denominator or assessment qualification.",
+      "open": "PC11 and routing proof assembly repairs under test in C3 lab. No increase to product budgets yet."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-27T05:08:15+00:00",
+      "commit": "f8cb8bec09b17c03897f803b2732b707a012a74d",
+      "tree": "2b6783604af89180b1f5ba12a6eb556af8d95991",
+      "review": "Bounded C3 pre-encoding review. Third continuous diagnostic passed witness accounting and shape on all 4 cases. Totals, platform acceptance and publication not yet established.",
+      "verification": "Draft profile: 13 isolated small checks passed with diagnostic ceilings. First review/assembly compatibility pass: 211 passed, 3 failures due to one extra empty-scan reference. Narrowed PC11 and reran all 3 plus 3 related checks: 6 passed. No change to reference bytes.",
+      "status": "No operational profile change here. Continue actual file and encoding measurements. Scope and rollback in D02."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:24:34+00:00",
+      "commit": "898a1e459bf130cce98039aa2faafa885478e597",
+      "tree": "b5337010946326825af22604f42c07800a91f482",
+      "check": "Sizing trial 4/4 exit 0, 8 byte-verified reports; 1118 jobs reconciled and W11-R14 decimal present. See D03 C3_full_measurement. V03 maximum 1963236008 units, 1983.519 seconds and 810368 KiB RSS. Markdown 67422242 breaks legacy cap by 313378 bytes.",
+      "open": "Choose 2400000000 units, 2700 seconds, 80 MiB Markdown under explicit large audit only. Default still unchanged. Validate actual product after exact C3 transition on new head."
+    },
+    {
+      "unit": "P6-W01",
+      "observed_utc": "2026-12-27T05:26:53+00:00",
+      "commit": "54576c60fac94a2ca240ff10cb0b1a2be2d9b4b7",
+      "tree": "fb7dcd6d5fd50134ed9ea84b6ee5dc2fc2297e3e",
+      "check": "All 27 parent records validated; reviewed module inventory 48, no source/import errors. V01/V02 exact six-file C3 predecessor/successor pairs are fixed, with no authorization by candidate records. Controls and product tested together on next commit.",
+      "trace": "An observer path collision overwrote the raw V03 log after measurement validation. Its aggregate, historical original digest and both measured output files were retained. Fresh run has separate names. Prior head ec5c440: hosted 52058129231 passed 4/4. 898a1e4: hosted 52061341447 in progress."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:27:55+00:00",
+      "commit": "0b8cd032280831c78de5ad70bdbdde377e34057c",
+      "tree": "f0a2b57df3557439e42f582e1c08a892840fbcec",
+      "check": "13 focused checks passed on actual repository files: prospective limits, rights, cancellation, single clock, legacy report, digest, CLI flags and atomic publication. Product hashes match the six-file transition. Probe --large-audit CASE enables a full guarded file run with post-return W05 checks.",
+      "limits": "Explicit large_audit only. Admission unchanged. 260000000 through analysis; 2400000000 work and 2700 seconds total; only M014/M015 job ceilings changed; 80 MiB Markdown; retain JSON and witness limits. No per-source profile selection.",
+      "open": "All four original files rerunning in a copy with the same product bytes; verify before reporting product delivery. No phase acceptance or merge."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:31:33+00:00",
+      "commit": "6f95d9d903bf197779f31eb8f43b220ea997f4b2",
+      "tree": "01196cda86bca6417a10e7279ff6613a3b36d0c7",
+      "check": "40 focused controls passed: real large CLI with raw digest, atomic file/API byte identity, C3 exact transition, positive and negative activation history. Non-Linux now requires the explicit execution_failed / not_published branch without a skip.",
+      "scope": "All 48 source modules byte matched the running probes. 275/275/284/284 jobs have identical order, keys, operations, row counts and execution/result states to the second diagnostic. Recompute work including the new per-commit controls.",
+      "open": "Full verification and four opt-in file deliveries still pending. Retain original eligibility, time scope and all publication protections."
+    },
+    {
+      "unit": "P6-W04",
+      "observed_utc": "2026-12-27T05:38:49+00:00",
+      "commit": "211bf71e80281c7423306a841ac8c7a9b297a89d",
+      "tree": "c1c0d24dad7a5efbacb5379c4ba39157c2efd4ab",
+      "check": "After 211bf71: 21/21 interruption controls passed in the targeted run. The same assertion failed on 898a1e4 hosted run 52061341447 (artifacts 17956563960, 17957311881, 17957596402) and local full 011 on 211bf71. Preserve failed runs; the old test assumed every unit was consumed.",
+      "repair": "Replayed the ordinary value path. The full P13 absence search moved the last paid operation. Exactly 9,999,999 used; request 3 with 1 left stopped globally before debit, pending job 18 uncommitted. Bind the first exception, unchanged 1M/10M caps, all 17 completed jobs, HHI 26/36 and no recovered report. Product unchanged.",
+      "open": "Original H7 value and UTF-8 controls and new full regressions to reconcile. W05 large-file work in progress."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T05:41:29+00:00",
+      "commit": "ed880464fb2caec7b962be5c39a5a487c76fd157",
+      "tree": "de153ef22939e80b4c010adb81f050573d819d0c",
+      "check": "29 passed (interruption and 4 original cases x 2 paths). Independent and checked-in scope probes produced the same 24 observations including actual per-job units with finish. Correct a test-only remaining-work readout to use the selected family ceiling.",
+      "scope": "D03 W05_scope_review: 2 upstream members retained yet counts null; all 6 influence subjects unresolved at a different instant. Isolated snapshot yields 2 and 1, and [3/6,4/6]. See lineage spec 24.1, Definitions 20,25,26. Keep both controls. The owner approved resources, not changing a public judgement.",
+      "open": "C2 evaluation required on scope selection; preserve explicit time checks on historical questions. Do not claim H7 acceptance. Recheck the default-mode interruption on fresh complete suites."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T06:07:20+00:00",
+      "commit": "7380d04e8df4c7c0b07c40e3c6bbb973a0aa3366",
+      "tree": "5a3b0128beb5bc93aa683ed55549e28954124e07",
+      "check": "W05_large_file_replay in D03: all four guarded Linux file calls completed, exit 0 and published. Independently reopened eight outputs, 401605524 total bytes, exact match to sizing measurements. 1118 keys, 934 W05 jobs, 96 native stage records, 96 tail links and 16 original paths reconciled. All four fresh observer logs preserved; no claim of recovering the separate original V03 diagnostic log.",
+      "measure": "Observed 2173.500 to 2484.876 seconds, at most 817156 KiB RSS, 1963238877 work and 67422242 Markdown bytes; peak headroom 215.124 s and 436761123 work on a concurrent host. W11-R14 H7-01 26/36 rendered; unavailable V02/V03 reasons retained.",
+      "regression": "Full 011 on 211bf71: 10991 passed, 574 successful subtests and exactly one assertion failed. All four 898a1e4 hosted jobs also hit that same old test. ed88046 corrects it. On 7380d04 both Ubuntu profiles and Windows 3.11 receipts passed; hosted run 52064240506 still under review when saved. 10979 old nodes retained, 13 added.",
+      "open": "File execution and bounded accounting verified, not all H7 judgements. C2 review in W05_scope_review required before changing time selection. W06 and subsequent acceptance remain open. Recheck this evidence commit locally and on all four hosted profiles."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T07:47:24+00:00",
+      "commit": "2c7083afc2ca34867fa23c3bd2b2d718fe28f37c",
+      "tree": "04b4e6787aa6c86202f4a6d1daa91176a38b009f",
+      "check": "W05_C2_decision in D03: owner approval, eight byte-verified inputs and expectations, all 16 native cohorts and their three partitions independently checked.",
+      "measure": "Exactly four extra stage members, each after the six covered members. EU and EG remain seeds. No change to any fixture, oracle or runtime.",
+      "regression": "2c7083a local 012 and hosted 52066996005: 10992 tests and 574 subtests per profile, 4/4 hosted.",
+      "open": "Implement the time selection repair, remeasure and qualify; retain route investigation separately for W06."
+    },
+    {
+      "unit": "P6-W05",
+      "observed_utc": "2026-12-27T08:12:30+00:00",
+      "commit": "15032fb92860114b7195ec419d68797f2af693cc",
+      "tree": "4d6032214a12106675be63b1ac1bd31155f461d5",
+      "check": "W05_C2_analysis: 1118/1118 ordered keys and 934 W05 jobs across four raw file calls. All 3706 planned slots plus 224 helper results checked during the loop. Six targeted reference and time tests passed on the repaired tree.",
+      "measure": "Highest loop entry 208870077/260000000. Max ordinary job 898611; M014 944633; M015 6282209. No quota or first-cause override. Forecast from the prior post-dispatch costs, not delivery evidence.",
+      "regression": "Retain three earlier witness binding failures without publication and the earlier frozen PC10 mismatch. Compare all eight real assessments across the no-assessment fix. Product module and history guards passed.",
+      "open": "Reconcile final report bytes, fields, witnesses and costs; final-tree reference, full regression and hosted checks pending. R1-V1 route scope remains separate for W06. N02 belongs to W07/W08."
+    },
+    {
+      "unit": "P6-W06",
+      "observed_utc": "2026-12-27T09:41:21+00:00",
+      "commit": "812856f4e5e18bb5c2294fbd18c77b23366b0b14",
+      "tree": "e2ba0ec9ad88256c719faaf98c4df24656b645bf",
+      "check": "W05 closure: 10994 local tests and 574 subtests, four hosted groups run 52082463902 attempt 1. All four paired file replays and 16 root comparisons checked. Three cases began on 38c0372; PC10 compatibility equivalence checked across all eight M009 jobs. V03, stopped under contention during Markdown verification, passed alone at 812856f in 2087.13 s, same ceilings.",
+      "failure": "M011 missed a system-bound correction target and used inquiry time for actions. Isolated routing probes: 44 baseline, 9 controls. C2 approved; estimates exclude planning and delivery.",
+      "evidence": "D03 W06_C2_decision; P6-W05-C2-evidence-812856f.zip, c2-route-decision.md, c2-routes.log.",
+      "next": "W03 scoped planner follow-up, then W06 raw/value, interruption, paired replay and full verification."
+    },
+    {
+      "unit": "P6-W06",
+      "observed_utc": "2026-12-27T09:55:56+00:00",
+      "commit": "3ff558d8089dd938e0c335ff63d79a7576555301",
+      "tree": "acd059214427b52eb4dead7217108cda82ef80d5",
+      "check": "W06_event_schedule: 1122 jobs, 3718 primary field slots, 224 M010 helpers. Same 1118 earlier keys in order; extra key on each case. All four interruption checkpoints pass. W06 isolated H7-01 44 result checks, 41 route tests, 8 new route cases, cutoff and exact refusal checks passed.",
+      "failure": "Local candidate 4f72782 changed a frozen helper signature; history guard rejected it before push. Four exploratory file calls cancelled; no success credited. Rebuilt from cfd60b7 within the permitted W03 planner body. Candidate changed first refused request; pinned measured debit, balance and stop without changing any limit.",
+      "evidence": "phase6/h7_costs.json W06_event_schedule; w6file/<case>.log, w6file-rejected/, w6loops/. Independent controls in test_h7_accounting and test_analytical_interruption.",
+      "next": "Reconcile eight internal loops, paired files, regression and hosted receipts before W06 closure."
+    },
+    {
+      "unit": "P6-W06",
+      "observed_utc": "2026-12-27T10:23:55+00:00",
+      "commit": "45719f5ebfc1232d773310284c990b4f3ef72c88",
+      "tree": "221f2388df5bff56677dd45177c269d39b073024",
+      "check": "W06_undated_followup: 14 targeted passes including the two unchanged all-family tests and nine public field regressions, then 10 temporal, scope and exact default debit controls. No changes to the public assertions. All 1122 jobs measured on the revised tree at unchanged per-job charges.",
+      "failure": "Supersedes candidate 49dcd32, hosted run 52091295912 attempt 1. Missing event times suppressed a structural path; repeated undated changes multiplied one public query. First failing receipt: Windows Server 2025 Python 3.13, 2 integration plus 9 public field cases. Earlier local full suite and replays stopped after reproduction; their partial logs are diagnostic only.",
+      "evidence": "D03 W06_undated_followup; w6-failures.json; w6-fix-11.log; w6-fix-control.log; w6file, w6loops and prior candidate traces archived separately.",
+      "next": "Require the repaired candidate's eight full internal schedules, four complete paired file calls, local suite and four hosted receipts. Keep the default invocation and every C3 ceiling unchanged."
+    },
+    {
+      "unit": "P6-W07",
+      "observed_utc": "2026-12-27T17:57:35+00:00",
+      "commit": "bda37b2900e761fa0d76b0a57ecc80d0f74ac67b",
+      "tree": "82c79daeb197ed418e3d0ca6c84188eb0f9da562",
+      "check": "Verified W06 tree, protected plan, four hosted jobs (52095177965), local full suite, 11007 tests and 574 events each. Rechecked the 213-entry evidence manifest. Eight internal schedules, four paired file replays and 45 decimal displays passed.",
+      "failure": "The original plan predates C3. Keep default refusal checks separate from full offline delivery. The prior file calls took 2232 to 2553 s; a 2400 s suite is not evidence for a full multi-entry large replay.",
+      "evidence": "P6-W06-evidence-bda37b2.zip; D03 W07_delivery_baseline. Approved C3 profile and W06 route decision retained.",
+      "next": "Check independent public memory delivery, internal value and original UTF-8 schedules, fault cases and a realistic suite forecast on this source tree."
+    },
+    {
+      "unit": "P6-W07",
+      "observed_utc": "2026-12-27T18:14:27+00:00",
+      "commit": "3ea2a84d394531ab94e8fe5238183bbe2135c884",
+      "tree": "070a09060eff32eea3dc60508475b157d26e666e",
+      "check": "C3 public memory 4/4. Value and original UTF-8 schedules 8/8, 1122 jobs per mode. Verified 16 roots, 3718 results, 91 selections, 45 decimal displays, 28 rejected mutations and eight cross-mode comparisons. Seven public failure paths and independent reference pair passed.",
+      "failure": "No delivery failure. The first offline comparison expected the same wrapper timing name; normalized only elapsed vs seconds and repeated. Serial W08/W09 large calls exceed the existing shared 2400 s test budget on this host. Ordinary defaults still stop as expected.",
+      "evidence": "D03 W07_public_delivery; private w7pub logs, output pairs and review records, w7loops receipts, independent scripts and exact candidate verification in W07 archive.",
+      "next": "Verify this candidate locally and in all four hosted jobs. Before W08, decide how to schedule mandatory large calls outside the existing full suite without changing product guards or dropping previous checks."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-27T22:05:37+00:00",
+      "commit": "7518ca99a4938b2cc060e99cd1e62e26e24f4a66",
+      "tree": "2ded7407d85ce70dae3b9bd0fb8d2bdf6d437318",
+      "check": "Owner approved W08 split verification: preserve the regular 2400 s suite and make each large batch independently mandatory. Rechecked W07 base, parents, plan, 62 commits and the evidence archive including all five full-suite summaries.",
+      "failure": "W07 serial projection 43014.58 s per Linux interpreter before repeats. Current workflow and its guard are read-only in W08. No new matrix results yet.",
+      "evidence": "W07 archive b98722f3d07c63df17aaa6f6325d436d307f1cb367e871aeab181e8b7824edea; run 52150820458. C3 opt-in only. Ordinary refusals retained separately.",
+      "next": "Implement an exact-commit batch runner and strict reconciliation, then verify locally. A missing hosted combination blocks W08. Resolve scheduling separately without editing the frozen workflow."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-27T22:17:28+00:00",
+      "commit": "58171d0cb6a35780e39cf6dec8a29448eb8fbbe6",
+      "tree": "65e73e04ab5e4f8261807c7c4cbec7d66ea19626",
+      "check": "Batch driver, per-entry checks and independent review: 16 focused tests passed. Exercised both file paths with and without a digest and preserved initial refusals; replayed logical checks on all four prior pairs.",
+      "failure": "An isolated import and then a test-helper naming boundary rejected the early local draft. Preserved locally. Fixed the test path and used the approved Phase 6 test namespace. All committed parent edges checked. Hosted split matrix still required.",
+      "evidence": "T02/03/10/11, N01/02, V03. D04 W08 batch index. Historical inputs and reports are controls only. The four W05 errata apply exclusively to admission and preservation positive lists.",
+      "next": "Run the pinned candidate. No mixed commits or unstated retries. Preserve complete CI separately and withhold W08 until four hosted matrix reviews pass."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-27T22:44:53+00:00",
+      "commit": "892e9ed1b42ccf49ba6e0ab262188c12c16ef2c3",
+      "tree": "942853364f6651363e0d9ec14950caa96d3f264d",
+      "check": "First split candidate: local full 11018 tests, 574 subtests. First five H7-01 entry and digest cells completed. Both Windows Server JUnit failures isolated to the same new assertion. Linux digest regression passed again after correction.",
+      "failure": "Run 52180041085: T03 expected not_completed in processing_state. This belongs to input_validation_state; processing_state must be failed. Check both, plus reason and publication. Read Windows CLI lines in text mode. No product changes.",
+      "evidence": "Windows 3.11 and 3.13 original archives 18005685393 and 18004897617. Retain failed and superseded attempts with their own commit. Local unsupported API diagnostic is not platform evidence.",
+      "next": "Repeat regular verification on the corrected commit. Collect fresh independent cells bound to the new head. Separate hosted batch scheduling remains outside the W08 workflow and guard allowlist."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-28T02:44:42+00:00",
+      "commit": "28312c812eeff7dfa2620272e5977795f3d4a132",
+      "tree": "8bc929904cce1e6100c13213aa5be60fbbbd73ea",
+      "check": "Repaired the Windows refusal assertion. Local and hosted regular run 52184126527 (4/4) each passed 11018 tests and 574 subtest events. Local H7 22/22; rechecked 44 reports and 91 selections. Owner approved three additional paths for a dedicated hosted matrix, with the same caps and only free execution.",
+      "failure": "No dedicated hosted H7 results on this parent. The previous local receipts cannot certify another head or a hosted matrix. A workflow extension requires a fresh regular and H7 candidate.",
+      "evidence": "P6-W08-regression-28312c8.zip SHA256 844f94706f0d646c3d0bbfa7a2e631c6bdfbd9defd545fa6442d5a3ded1b8980; P6-W08-local-H7-28312c8.zip SHA256 12ada07ee8a701c5139186f48cd3bfd1581a650505f12d5995d9735a281f63cd. D04 w08_batches.hosted_extension.",
+      "next": "Rebind the local suite, 22 local cells and all four regular hosted jobs. Gate hosted expansion on four successful memory pilots. Reconcile all 88 actual results and preserve any failed attempts separately. W08 pending."
+    },
+    {
+      "unit": "P6-W08",
+      "observed_utc": "2026-12-28T20:17:07+00:00",
+      "commit": "68fef6281667b8c2125b72a7d25739e8a15f7005",
+      "tree": "a341e8e745d084f5e46c6194d2b5c98866415a7b",
+      "check": "Local and hosted regular run 52211834642: 11023 tests and 574 subtests in each environment. H7 run 52211862827 attempt 1 produced all 88 receipts (56 complete pairs, 32 expected refusals); 9/10 reviews covered 66 cells. Final reconciliation skipped. Previous local 22-cell final archive not available.",
+      "failure": "Windows Server 2025 CPython 3.11.9 job 161586379039: h7_wrong_observation. All eight quick API refusals in artifact 18030953739 measured zero ns despite matching status and nonzero outer durations. Reproduced with a fixed coarse tick (0 instead of 212800 ns). Owner approved fixing measurement precision only.",
+      "evidence": "All 68 original cloud ZIPs preserved in P6-W08-cloud-diagnostic-68fef62.zip SHA256 a98ac748e27f8b9b00ff69351d81feee00bdb1f6b9332f0a495a551d4b24d67a. N01 now uses perf_counter_ns across the same call. Six direct checks passed, including fast refusals with both digest options. No product clock, limits, acceptance threshold or workflow changes.",
+      "next": "Run fresh local full suite and 22 cells plus independent review; require four regular jobs, all 88 hosted cells, ten reviews and final reconciliation for the same new commit. Standard free execution only. Preserve failed attempts separately."
+    },
+    {
+      "unit": "P6-W09",
+      "observed_utc": "2026-12-29T23:23:19+00:00",
+      "commit": "5a5ca07194c66c7e3c885ccf0c742f3f0ce7e3a5",
+      "tree": "4ab134465e8aea19c0f26234acc6ea62384913bb",
+      "check": "W08 checkpoint: local and run 52377390507 (4/4) each 11024 tests plus 574 subtest events. Local 22/22; hosted 52377422720 attempt 1: 69/69 jobs, 88/88 cells, 10 reviews and final reconciliation. Matched 112 uncompressed report lengths and SHA256 values to local evidence. 32 expected Windows Server file refusals.",
+      "failure": "Previous Windows Server 3.11 zero-tick observations resolved. All eight API calls now measured 170100 through 210000 ns. No exception to the positive-duration check.",
+      "evidence": "P6-W08-hosted-5a5ca07.zip SHA256 f29dff0f0b097e8f1027db8016452f641b7bfa1ed3be70b60362b317fdd7e1c9 and P6-W08-local-all-5a5ca07.zip. W09 direct1.xml: six new first-cause and atomic delivery tests, 11.56 s, Linux CPython 3.12.",
+      "next": "Check original H7-01 in three independent installs. Repeat the ordinary suite on the new head and reconcile the regression batches. Hosted H7 authorization covers W08 only. No change in resources or native support."
+    },
+    {
+      "unit": "P6-W09",
+      "observed_utc": "2026-12-29T23:28:27+00:00",
+      "commit": "c6da8ef66970d5674bafefa7e71bbb9f51733144",
+      "tree": "ebeb7be35dfecc9248e491e69f15bdf67c22369c",
+      "check": "First W09 checkpoint passed local unit, history and scope validation. Added offline installation matrix using existing fixtures. Three clean installations and nine finite smoke operations verified with matching bytes by mode (3.56 to 4.90 s per invocation); seven direct tests and 54 subtest events in 2.83 s.",
+      "failure": "Initial development probe blocked its own metadata version read after activating the memory no-open hook. Moved that lookup to setup; all nine finite calls repeated with the hook active during public operations. No product or resource change.",
+      "evidence": "W09 direct1.xml and direct2.xml, smoke/*/stderr.log and smoke/retry-*/result.json. Finite smoke calls do not certify originals.",
+      "next": "Run local installed H7-01 and ordinary local and hosted suites. Collect exact timings, preserve raw bytes and reconcile the regression inventory. A separate hosted installation matrix would require additional workflow and guard scope."
+    },
+    {
+      "unit": "P6-W09",
+      "observed_utc": "2026-12-30T00:23:52+00:00",
+      "commit": "2d22b56b3f6630e8d96ce8c320382f99dd2382b2",
+      "tree": "3ebb9b77a0484c1a0f9876e2bbf4e99fdd02be57",
+      "check": "Regular hosted run 52637031332: 4/4, 11031 tests plus 574 subtest events per group. All 11024 old nodes retained, seven added. Verified 228 fields, 92 registry items and two denials; 74 finite Linux API/CLI pairs matched across both Python versions. Windows Server file refusals only. Local full suite collected the same nodes; final results separate.",
+      "failure": "Nine simultaneous installed H7-01 calls on shared local capacity: 0/9. Three CLI interruptions, six AuditAbort exceptions; stderr observed 2707 to 2712 s after build. No report pairs, no harness timeout. Exact child timings and stop identifiers unavailable in the old failure path. Separate real closed-pipe probe after a successful publish returned 120 with a shutdown error instead of 4; both report files intact. CLI is frozen, needs a separate decision.",
+      "evidence": "P6-W09-checkpoint-2d22b56.zip SHA256 870205aeb8012a8f1f69e2c0281a2b874c7d280a6f37448e24eb3a234538d1cf. P6-W09-terminal-2d22b56.zip SHA256 19b2ba85b456d61b54a8cf97d48180699256406ec08b36547cc996b6c7f1fbc5. Retain raw failed cells in external evidence. Three-at-a-time finite probes plus controlled abort checked separately.",
+      "next": "Preserve exact process outcomes before assertions and run one installation at a time (three entries maximum). No product or timeout change. Recheck the installed originals under the same limits. Hosted special scheduling and the terminal failure need separate scope decisions. W09 remains open."
+    }
+  ]
+}

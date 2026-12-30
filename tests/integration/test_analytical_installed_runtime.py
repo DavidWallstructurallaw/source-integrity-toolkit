@@ -174,6 +174,11 @@ def test_clean_installed_analysis_original_heroes_and_completed_finite_case(inst
     assert run.stderr == b''
     actual = json.loads(run.stdout)
     assert actual['modules'] == modules and len(actual['hero_modes']) == 8
+    assert [(r['case'], r['mode']) for r in actual['hero_modes']] == [
+        (case, mode) for case in hero.HEROES for mode in ('value', 'utf8')]
+    for row in actual['hero_modes']:
+        hero._p6_check_original_stops(row)
+        assert row['completed_inventory_fields'] == sorted(hero._hero_expectation(row['case'])['fields'])
     assert len(actual['completed_finite_modes']) == 2
     assert actual['normal_effects'] == []
     public_installs = [{'mode': 'direct_wheel', 'source_archive': distribution_paths[1].name,
@@ -206,3 +211,27 @@ def test_clean_installed_analysis_original_heroes_and_completed_finite_case(inst
     destination.mkdir(parents=True, exist_ok=True)
     (destination / 'w14-installed-runtime.json').write_text(
         json.dumps(record, sort_keys=True, indent=2) + '\n', encoding='utf-8')
+
+
+def _p6_fresh_installations(base):
+    """Create all three offline targets using the existing W14 fixture, never from a supplied venv."""
+    from types import SimpleNamespace
+
+    assert os.environ.get("GITHUB_ACTIONS") != "true"
+    scratch = base / "pytest"
+    scratch.mkdir(mode=0o700)
+
+    def create(name):
+        path = scratch / name
+        path.mkdir(mode=0o700)
+        return path
+
+    runtime = installed_runtime.__wrapped__(SimpleNamespace(mktemp=create))
+    test_clean_installed_analysis_original_heroes_and_completed_finite_case(runtime)
+    work, python, records, archives = runtime
+    assert [_inventory(p) for p in archives] == records
+    interpreters = {"direct_wheel": python}
+    for mode in ("sdist", "rebuilt_wheel"):
+        interpreters[mode] = work / ("public-" + mode) / python.relative_to(work)
+    assert all(p.is_file() for p in interpreters.values())
+    return interpreters

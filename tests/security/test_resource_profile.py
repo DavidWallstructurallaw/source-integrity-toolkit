@@ -77,3 +77,35 @@ def test_entry_stop_has_no_native_payload(monkeypatch, fault, expected):
     assert error.publication_state == "not_published"
     assert error.__context__ is error.__cause__ is None
     assert "private" not in str(error) + repr(error)
+
+
+@pytest.mark.parametrize("first", ["cancel", "time", "global"])
+def test_p6_large_delivery_first_stop_survives_other_limits(monkeypatch, first):
+    from source_integrity_toolkit.contracts.execution import _AuditCancelled
+
+    now = 123
+    monkeypatch.setattr(resources, "monotonic_ns", lambda: now)
+    owner = resources._new_analysis_budget()
+    owner.request_large_audit()
+    owner.record_input_acceptance()
+    port = owner.begin_report_encoding(owner.begin_finalization())
+    port.charge(owner.remaining - 1)
+    now += 2_700_000_000_000
+    port.charge(1)
+    assert owner.used == 2_400_000_000 and owner.remaining == 0
+    if first == "time":
+        now += 1
+    exception = _AuditCancelled if first == "cancel" else _AnalysisAborted
+    with pytest.raises(exception) as stop:
+        if first == "cancel":
+            owner.cancel()
+        else:
+            port.charge(1)
+    if first != "cancel":
+        assert stop.value.limit_id == {"time": "WU9-L12", "global": "WU9-L11"}[first]
+    now += 1
+    for retry in (owner.cancel, port.check, lambda: port.charge(1)):
+        with pytest.raises(exception) as again:
+            retry()
+        assert again.value is stop.value and owner._stop_kind == first
+        assert owner.used == 2_400_000_000 and owner.remaining == 0

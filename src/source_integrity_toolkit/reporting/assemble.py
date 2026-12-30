@@ -1185,6 +1185,13 @@ def _proof_metadata(component, view, port, *, terminal_comparison=False):
             'outside-world absence or independence and does not supply a nonzero ratio denominator.')
     if kind == 'path':
         _require(bool(component['edges']) and all(edge['eligible'] is True for edge in component['edges']))
+        if view == 'correction_routing':
+            # Preserve a supplied channel declaration, with no inference
+            # about authority, handling, effective change or threat status.
+            return 'attributed_external_observation', 'attributed_observation', (), (
+                'The supplied channel records a route to this target for the scoped action.'), (
+                'Only the separate authorization Result addresses applicable grants. '
+                'A recorded route does not establish handling or effective change.')
         _require(view in ('citation', 'material_transformation', 'claim_origin'))
         code = 'citation_path_witness' if view == 'citation' else 'transformation_path_witness'
         return code, 'positive_witness', ('SIT-TH002',), (
@@ -1216,7 +1223,13 @@ def _assemble_witnesses(assembly):
     """Bind retained witnesses to their exact public homes and Finding IDs."""
     outcome, port = assembly.outcome, assembly.port
     selected_records, paths, consumed = [], [], {}
-    for finding in outcome.findings:
+    # Narrow candidate searches by exact immutable Scope anchors. Keep
+    # original Finding order and still compare full bodies on every match.
+    port.charge(1)
+    entries = []
+    for position, finding in enumerate(outcome.findings):
+        port.charge(4)
+        entries.append((assembly.keys.anchor(finding.scope_ref), position))
         chosen = assembly.choose('finding', finding)
         components = _field(chosen, 'components', port)
         for component in components:
@@ -1226,6 +1239,9 @@ def _assemble_witnesses(assembly):
                 if row['kind'] == 'path':
                     paths.append((row, _field(chosen, 'input_refs', port),
                         _proof_context(finding.scope_ref, assembly), finding.basis_refs))
+    grouped = _groups(entries, port)
+    port.charge(2 * len(grouped) + 1)
+    scopes = tuple(key for key, unused in grouped)
     for record in outcome.witnesses:
         port.charge(len(record.refs) + 2)
         # Typed private links may retain another immutable instance of an
@@ -1235,9 +1251,21 @@ def _assemble_witnesses(assembly):
         related = _related(record, assembly)
         targets = []
         consumed[id(record)] = set()
-        for finding in outcome.findings:
-            if not any(_scope_equal(ref.scope, finding.scope_ref, assembly) for ref in record.refs):
-                continue
+        port.charge(1)
+        positions = set()
+        for ref in record.refs:
+            port.charge(3)
+            key = assembly.keys.anchor(ref.scope)
+            i = _lower_bound(scopes, key, port)
+            if i < len(scopes) and _compare_key(scopes[i], key, port) == 0:
+                for pos in grouped[i][1]:
+                    port.charge(3)
+                    if _scope_equal(ref.scope, outcome.findings[pos].scope_ref, assembly):
+                        port.charge(1)
+                        positions.add(pos)
+        for pos in _sort(positions, port):
+            port.charge(2)
+            finding = outcome.findings[pos]
             for index, payload in enumerate(record.payload):
                 if any(_c._semantic_key(payload, port) == _c._semantic_key(part, port)
                        for part in finding.witness.owner_witnesses):
@@ -1353,6 +1381,13 @@ def _assemble_witnesses(assembly):
                     related.extend(result_links)
                     input_rows.extend(_field(selected, 'input_refs', port))
             _require(bool(supporting))
+            if scope.graph_view == 'correction_routing' and primary['kind'] == 'path':
+                port.charge(4 + 3 * len(related))
+                _require(bool(related) and all(row.ref.diagnostic_id == 'SIT-M011'
+                         for row in related))
+                _require(any(row.ref.field_key in ('declared_correction_route_witnesses',
+                             'applicable_authorized_route_witnesses') and
+                             row.result_state == 'available' for row in related))
             selected_components = _dedup_components(selected_components, assembly)
             for record, actual in supporting:
                 port.charge(2 + len(actual))
@@ -1375,7 +1410,9 @@ def _assemble_witnesses(assembly):
             # Results. Observations (including excluded roles) remain explicit
             # witness inputs; they are not new documentary basis assertions.
             port.charge(2)
-            if id(primary) not in terminal:
+            # A route selector describes the path, not an independent
+            # documentary basis. Only its actual M011 Results supply basis.
+            if id(primary) not in terminal and scope.graph_view != 'correction_routing':
                 for ref in inputs:
                     port.charge(2)
                     basis.append(_r._BasisRef(ref))

@@ -350,6 +350,23 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
     value = json.loads((ROOT / 'tests/fixtures/hero/H7-01.bundle.json').read_bytes())
     budgets = []
     factory = boundary._new_analysis_budget
+    execute = boundary._execute_job
+    started, completed = [], []
+    charge = resources._AnalysisBudget.charge
+    denied = []
+
+    def observe_charge(owner, units):
+        try:
+            charge(owner, units)
+        except resources._AnalysisAborted as exc:
+            denied.append((owner, owner.used, owner.remaining, units, exc))
+            raise
+
+    def observe(prepared, spec, ledger, port):
+        started.append(spec.family)
+        result = execute(prepared, spec, ledger, port)
+        completed.append(result[0])
+        return result
 
     def tracked():
         budget = factory()
@@ -357,23 +374,119 @@ def test_full_original_h7_keeps_fixed_quotas_and_only_completed_atomic_inventory
         return budget
 
     monkeypatch.setattr(boundary, '_new_analysis_budget', tracked)
+    monkeypatch.setattr(boundary, '_execute_job', observe)
+    monkeypatch.setattr(resources._AnalysisBudget, 'charge', observe_charge)
     out = boundary._analyze_value(value)
-    assert len(budgets) == 1 and budgets[0].used <= 10_000_000
+    # After classifying undated events the 18th job reaches the
+    # global boundary. The next two-unit operation is refused in full.
+    assert len(budgets) == 1 and budgets[0].used == 10_000_000
+    assert denied == [(budgets[0], 10_000_000, 0, 2, budgets[0]._cause)]
+    assert budgets[0].remaining == 0
     assert resources._JOB_WORK_LIMIT == 1_000_000 and resources._WORK_LIMIT == 10_000_000
-    assert out.input_state == 'accepted'
-    if type(out) is _AnalyticalDiagnostic:
-        safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
-        assert out.qualifications == ('WU9-L11',)
-        return
-    assert out.execution_state in ('completed', 'interrupted')
-    inventory = {row.ref.field_key: row for row in out.results if row.ref.diagnostic_id == 'SIT-M001'}
+    safe_stop(out, 'accepted', 'interrupted', 'resource_limit_reached')
+    assert out.qualifications == ('WU9-L11',)
+    assert budgets[0]._stop_kind == 'global' and budgets[0]._finalization_blocked
+    assert budgets[0]._cause.limit_id == 'WU9-L11' and budgets[0]._emergency_taken
+    assert started == (['SIT-M001'] + ['SIT-M002'] * 5 + ['SIT-M003'] * 5 +
+                       ['SIT-M004'] * 5 + ['SIT-M005'] * 2)
+    assert len(completed) == 17
+    hhi, = completed[-1]
+    assert hhi.ref.field_key == 'single_origin_contribution_hhi'
+    assert hhi.ref.scope.dependency_dimension == 'acquisition'
+    assert (hhi.value.numerator, hhi.value.denominator) == (26, 36)
+    inventory = {row.ref.field_key: row for row in completed[0] if row.ref.diagnostic_id == 'SIT-M001'}
     assert inventory['nominal_seed_artifact_record_count'].value.value == 6
     assert inventory['seed_evidence_item_count'].value.value == 6
+    for cells in completed:
+        for row in cells:
+            assert row.execution_state == 'completed'
+            if row.result_state == 'available':
+                checks = {check.check_id: check.state for check in row.check_refs}
+                assert checks['PC24'] == 'met'
+
+
+@pytest.mark.parametrize('phase', ('before_commit', 'after_commit', 'findings', 'last_job'))
+def test_p6_exact_stop_and_immutable_commit_boundary(monkeypatch, fixed_clock, phase):
+    """Interrupt a real owner, keeping only cells that already crossed the commit point."""
+    control = complete()
+    family = 'SIT-M015' if phase == 'last_job' else 'SIT-M013'
+    index, = [i for i, j in enumerate(control.jobs) if j.job.family == family]
+    assert control.jobs[-1].job.family == 'SIT-M015'
+    commit = boundary._commit_job
+    execute = boundary._execute_job
+    findings = boundary._finding_owner._findings
+    selection = boundary._provenance_selection
+    seen, stopped = [], []
+
+    def interrupt(port):
+        assert not stopped
+        owner = port._owner
+        before = (owner.used, port.used, port._committed)
+        with pytest.raises(resources._AnalysisAborted) as error:
+            port.charge(port._ceiling - port.used + 1)
+        assert (owner.used, port.used, port._committed) == before
+        assert owner._cause is error.value and owner._stop_kind == 'job'
+        stopped.append((owner, error.value, port._committed))
+        port.charge(1)
+        pytest.fail('stopped job resumed')
+
+    def call(prepared, spec, ledger, port):
+        seen.append((spec.family, spec.operation_key))
+        return execute(prepared, spec, ledger, port)
+
+    def publish(port, results, additions, witnesses):
+        current = results and results[0].ref.diagnostic_id == family
+        if current and phase == 'before_commit':
+            assert port._committed is None
+            interrupt(port)
+        commit(port, results, additions, witnesses)
+        if current and phase == 'after_commit':
+            assert port._committed[0] == results
+            interrupt(port)
+
+    def build(prepared, context, ledger, port, **kwargs):
+        profile, = kwargs['stage_profiles']
+        if phase == 'findings' and profile.results[0].ref.diagnostic_id == family:
+            assert port._committed[0] == profile.results and not port._committed[1]
+            interrupt(port)
+        return findings(prepared, context, ledger, port, **kwargs)
+
+    def provenance(prepared, context, port):
+        selected = selection(prepared, context, port)
+        if phase == 'last_job':
+            assert selected[0] and port._committed is None
+            interrupt(port)
+        return selected
+
+    monkeypatch.setattr(boundary, '_execute_job', call)
+    monkeypatch.setattr(boundary, '_commit_job', publish)
+    monkeypatch.setattr(boundary._finding_owner, '_findings', build)
+    monkeypatch.setattr(boundary, '_provenance_selection', provenance)
+    out = boundary._analyze_value(source())
+    assert (out.input_state, out.execution_state) == ('accepted', 'interrupted')
+    (owner, cause, committed), = stopped
+    assert owner._cause is cause and owner._stop_kind == 'job' and cause.limit_id == 'WU9-L11'
+    assert seen == [(j.job.family, j.job.operation_key) for j in control.jobs[:index + 1]]
+    assert [j.execution_state for j in out.jobs] == (
+        ['completed'] * index + ['interrupted'] + ['not_performed'] * (len(control.jobs) - index - 1))
+    assert all(j.job is spec for j, spec in zip(out.jobs, out.plan.jobs, strict=True))
+    assert not any(family in f.diagnostic_refs for f in out.findings)
+    assert bool(committed) == (phase in ('after_commit', 'findings'))
+    expected = {r.ref._key(): r for r in control.results}
+    assert len(out.results) == len(expected)
+    assert {r.ref._key() for r in out.results} == {ref._key() for job in out.jobs for ref in job.result_refs}
+    if committed:
+        assert all(any(r.ref is old.ref and r.value is old.value for r in out.results) for old in committed[0])
+    inspector = resources._new_analysis_budget()
     for row in out.results:
-        if row.execution_state != 'completed':
-            assert row.result_state == 'not_evaluated' and row.value is None
-        elif row.result_state == 'available':
-            checks = {check.check_id: check.state for check in row.check_refs}
-            assert checks['PC24'] == 'met'
-    if out.execution_state == 'interrupted':
-        assert any(row.result_state == 'not_evaluated' for row in out.results)
+        before = row.ref.diagnostic_id < family
+        if before or row.ref.diagnostic_id == family and committed:
+            original = expected[row.ref._key()]
+            assert row.execution_state == 'completed' and row.result_state == original.result_state
+            assert report._semantic_key(row, inspector) == report._semantic_key(original, inspector)
+        else:
+            state = 'interrupted' if row.ref.diagnostic_id == family else 'not_performed'
+            assert row.execution_state == state and row.result_state == 'not_evaluated'
+            assert row.value is None and not row.witness_refs
+            assert 'resource_limit_reached' in {r.code for r in row.reason_refs}
+            assert not any(c.check_id == 'PC24' and c.state == 'met' for c in row.check_refs)

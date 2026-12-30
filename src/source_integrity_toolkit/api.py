@@ -16,19 +16,24 @@ from .runtime.boundary import _audit_value, _file_transaction
 def audit_bundle(bundle: object, *, options: object = None) -> AuditReport:
     """Audit an in-memory dossier and return its complete immutable report.
 
-    Options are limited to an exact dict containing raw_file_digest=False.
-    None and an empty dict select the same fixed in-process behavior. Invalid
-    options fail before input access and cannot supply a budget or callback.
+    The optional exact dict accepts large_audit (bool) and raw_file_digest
+    (False only). No caller-supplied limits or callbacks. The fixed larger
+    profile applies only after successful admission and planning.
     """
+    large = False
     if options is not None:
-        if type(options) is not dict or len(options) > 1:
+        if type(options) is not dict or len(options) > 2:
             raise AuditUsageError() from None
-        # Native iteration over at most one pair avoids dictionary lookup:
-        # an untrusted key must never participate in a hash or equality call.
+        # Do not look up untrusted keys, even for a two-option request.
         for key, value in options.items():
-            if (type(key) is not str or key != "raw_file_digest" or
-                    type(value) is not bool or value):
+            if type(key) is not str or type(value) is not bool:
                 raise AuditUsageError() from None
+            if key == "large_audit":
+                large = value
+            elif key != "raw_file_digest" or value:
+                raise AuditUsageError() from None
+    if large:
+        return _audit_value(bundle, large_audit=True)
     return _audit_value(bundle)
 
 

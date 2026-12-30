@@ -532,8 +532,30 @@ def _analysis_scope(entity, context, port, *, subjects=True, relation_types=True
 
 
 def _analysis_temporal(entity, context, port):
-    if entity.collection != 'assertions' or context.temporal_basis == 'snapshot_structural':
+    if entity.collection != 'assertions':
         port.charge(1)
+        return None
+    if context.temporal_basis == 'snapshot_structural':
+        port.charge(2)
+        cutoff = context.requested_time
+        if cutoff is None:
+            return None
+        # The snapshot need not still be effective at the cutoff. Do not
+        # count a later assertion or a not-yet-started or inverted window.
+        obj = entity.node.fields
+        scope = _field(obj, 'scope', port)
+        window = _field(scope, 'effective_window', port)
+        port.charge(12)
+        start = _Node('TimeValue', _field(window, 'start', port))
+        end = _Node('TimeValue', _field(window, 'end', port))
+        asserted = _Node('TimeValue', _field(obj, 'asserted_at', port))
+        times = (start, end, asserted, cutoff)
+        if _compare_times(start, end, port).comparison == 'after':
+            return _TimeQualification('unmet', ('temporal_inconsistency',), None, times)
+        for when in (start, asserted):
+            port.charge(2)
+            if _compare_times(when, cutoff, port).comparison == 'after':
+                return _TimeQualification('unmet', ('time_applicability_unknown',), None, times)
         return None
     scope = _field(entity.node.fields, 'scope', port)
     window = _Node('TimeWindow', _field(scope, 'effective_window', port))
@@ -731,12 +753,8 @@ def _qualify_conflicts(prepared, record_ref, context, port):
         if candidate.collection != 'assertions' or candidate is root:
             continue
         obj = candidate.node.fields
-        current, status_uncertain = _analysis_current(prepared, candidate, port)
-        if not current or not _analysis_scope(candidate, context, port, subjects=False):
-            continue
-        timing = _analysis_temporal(candidate, context, port)
-        if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
-            continue
+        # Only a structural dispute can contribute reasons or support. Keep
+        # scanning every assertion, including conflicts after a matching pair.
         data = _field(obj, 'data', port)
         kind = _field(obj, 'assertion_kind', port)
         disputed = False
@@ -747,10 +765,18 @@ def _qualify_conflicts(prepared, record_ref, context, port):
                 port.charge(1)
                 if (left is None) != (right is None) or left is not None and _compare_text(left, right, port) != 0:
                     same = False
+                    break
             disputed = same and _field(root_data, 'polarity', port) != _field(data, 'polarity', port)
         elif kind == 'assessment' and _field(data, 'assessment_kind', port) == 'conflict':
             disputed = _analysis_contains(_field(data, 'subject_refs', port).items, root.identifier, port)
+        port.charge(1)
         if disputed:
+            current, status_uncertain = _analysis_current(prepared, candidate, port)
+            if not current or not _analysis_scope(candidate, context, port, subjects=False):
+                continue
+            timing = _analysis_temporal(candidate, context, port)
+            if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
+                continue
             port.charge(2)
             codes.append('premise_disputed')
             if status_uncertain:
@@ -778,8 +804,14 @@ def _qualify_identity(prepared, subject_refs, context, port):
             codes.append('identity_unresolved')
             supports.append(_analysis_address(entity, port))
     for entity in prepared.entities:
+        # Only an explicit identity relation can add support here. A match
+        # still belongs to this inquiry, scope and time, in either direction.
+        port.charge(2)
+        if entity.collection != 'assertions' or _field(entity.node.fields, 'assertion_kind', port) != 'relation':
+            continue
+        data = _field(entity.node.fields, 'data', port)
         port.charge(1)
-        if entity.collection != 'assertions':
+        if _field(data, 'predicate', port) != 'same_identity_as':
             continue
         current, status_uncertain = _analysis_current(prepared, entity, port)
         if not current:
@@ -789,18 +821,15 @@ def _qualify_identity(prepared, subject_refs, context, port):
         timing = _analysis_temporal(entity, context, port)
         if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
             continue
-        data = _field(entity.node.fields, 'data', port)
-        if (_field(entity.node.fields, 'assertion_kind', port) == 'relation' and
-                _field(data, 'predicate', port) == 'same_identity_as'):
-            for name in ('from_ref', 'to_ref'):
-                if _is_member(subjects, _field(data, name, port), port):
-                    codes.append('identity_unresolved')
-                    if status_uncertain:
-                        codes.append('documentary_basis_incomplete')
-                    if timing is not None and timing.state != 'met':
-                        codes.extend(timing.reason_codes)
-                    supports.append(_analysis_address(entity, port))
-                    break
+        for name in ('from_ref', 'to_ref'):
+            if _is_member(subjects, _field(data, name, port), port):
+                codes.append('identity_unresolved')
+                if status_uncertain:
+                    codes.append('documentary_basis_incomplete')
+                if timing is not None and timing.state != 'met':
+                    codes.extend(timing.reason_codes)
+                supports.append(_analysis_address(entity, port))
+                break
     source = _analysis_lookup(prepared, subjects[0][0] if subjects else context.inquiry_ref, port)
     reasons = _analysis_codes(codes, port)
     port.charge(14)
@@ -858,19 +887,25 @@ def _qualify_coverage(prepared, coverage_refs, context, port):
             port.charge(1)
             if candidate.collection != 'assertions' or _field(candidate.node.fields, 'assertion_kind', port) != 'relation':
                 continue
+            # Every member, including any unresolved target, was checked
+            # above. Only affirmed edges leaving the declared area can now
+            # add a gap. Qualify each such edge in this context.
+            relation = _field(candidate.node.fields, 'data', port)
+            port.charge(1)
+            if (_field(relation, 'polarity', port) != 'affirmed' or
+                    not _analysis_contains(members, _field(relation, 'from_ref', port), port)):
+                continue
+            target = _field(relation, 'to_ref', port)
+            port.charge(1)
+            if _analysis_contains(members, target, port):
+                continue
             current, uncertain = _analysis_current(prepared, candidate, port)
             if not current or not _analysis_scope(candidate, context, port, subjects=False):
                 continue
             timing = _analysis_temporal(candidate, context, port)
             if timing is not None and timing.state == 'unmet' and 'temporal_inconsistency' not in timing.reason_codes:
                 continue
-            relation = _field(candidate.node.fields, 'data', port)
-            if (_field(relation, 'polarity', port) == 'affirmed' and
-                    _analysis_contains(members, _field(relation, 'from_ref', port), port)):
-                target = _field(relation, 'to_ref', port)
-                if (not _analysis_contains(members, target, port) or
-                        _analysis_lookup(prepared, target, port).kind == 'unresolved_reference'):
-                    incomplete = True
+            incomplete = True
         if incomplete:
             codes.append('upstream_coverage_incomplete')
         reasons = _analysis_codes(codes, port)

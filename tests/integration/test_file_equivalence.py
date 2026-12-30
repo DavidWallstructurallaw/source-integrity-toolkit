@@ -130,3 +130,27 @@ def test_public_file_delivery(record_testsuite_property):
                 (dest / "report.json").unlink()
                 (dest / "report.md").unlink()
                 dest.rmdir()
+
+
+def _p6_w08_projection(doc, original, entry, digest):
+    """Exact source identity first. Compare every other value including run metadata."""
+    assert entry in ("memory", "api", "cli") and type(digest) is bool
+    assert entry != "memory" or not digest
+    source = json.loads(original)
+    identity = doc["input_identity"]
+    expected = None
+    if entry == "memory":
+        label = "In-process input has no raw file digest; no canonical object fingerprint is invented."
+    elif digest:
+        label = "The digest identifies the captured bytes, not their authenticity."
+        expected = {"algorithm": "sha256", "value": hashlib.sha256(original).hexdigest(),
+                    "covered_material": "Complete original input file bytes, including whitespace."}
+    else:
+        label = "No raw file digest was requested."
+    for key in ("bundle_id", "snapshot_id"):
+        assert identity[key] == source[key]
+    assert identity["source_mode"] == ("in_process" if entry == "memory" else "local_file")
+    assert identity["raw_file_digest"] == expected and identity["qualifications"] == [label]
+    semantic = {k: v for k, v in identity.items()
+                if k not in ("source_mode", "raw_file_digest", "qualifications")}
+    return hashlib.sha256(case._compact(dict(doc, input_identity=semantic))).hexdigest()

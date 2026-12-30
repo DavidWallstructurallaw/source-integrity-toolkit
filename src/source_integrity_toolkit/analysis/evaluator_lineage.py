@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from ..contracts.bundle import _require, _Array, _freeze_object, _lookup_pair
 from ..contracts import results as _r
+from ..contracts.evidence import _Node
 from ..contracts.report import (
     _charge_scope, _charge_input_ref, _charge_link, _charge_frozen,
     _ScopeCheckFact, _scope_check, _PopulationCompletion, _ComponentCompletion,
@@ -20,7 +21,7 @@ from ..validation.semantics import (
     _analysis_start, _analysis_port, _analysis_lookup, _analysis_contains,
     _analysis_text, _analysis_ids, _analysis_address, _analysis_codes, _analysis_subset,
     _analysis_unique_addresses, _analysis_scope, _qualify_identity,
-    _qualify_coverage, _profile_ref,
+    _qualify_coverage, _profile_ref, _compare_times,
 )
 from ..graph.projections import (
     _Projection, _GraphEdge, _project, _check_projection, _check_edge_eligibility,
@@ -230,6 +231,11 @@ def _evaluator_lineage_facts(prepared, context, ledger, port):
     native = _field(data, 'role_bindings', port).items
     bindings, sides, problems, role_supports = [], [], [], []
     complete, role_time_codes = _record_time(prepared, evaluation, context, port)
+    if context.temporal_basis == 'snapshot_structural' and context.requested_time is not None:
+        port.charge(6)
+        occurred = _Node('TimeValue', _field(data, 'occurred_at', port))
+        if _compare_times(occurred, context.requested_time, port).comparison not in ('before', 'equal'):
+            complete, role_time_codes = False, ('time_applicability_unknown',)
     for code in role_time_codes:
         _problem(problems, code, evaluation, port)
     for role in roles:

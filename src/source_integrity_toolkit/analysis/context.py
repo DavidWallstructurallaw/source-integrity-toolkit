@@ -104,42 +104,49 @@ def _native_scope(entity, context, port):
     return False
 
 
-def _connected_context(prepared, sources, documentary_links, port):
-    # Object identity comes from this admitted bundle, not caller identifiers.
-    # Each native source is visited once. Documentary references never become
-    # affirmative graph edges or introduce a second selected cohort.
-    port.charge(len(sources) * 2 + 2)
-    retained, frontier = set(sources), set(sources)
-    while frontier:
-        additions = set()
-        for link in prepared.links:
-            port.charge(3)
-            if link.owner not in frontier or link.target.collection == 'inquiries':
-                continue
-            port.charge(40)
-            # Preserve the original coverage assertion, without traversing its
-            # declared member universe as another source's original context.
-            if (link.selector.startswith('data.details.member_refs[')
-                    or link.selector.startswith('data.details.omitted_refs[')):
-                continue
-            if link.target not in retained:
-                port.charge(1)
-                additions.add(link.target)
-        for candidate, start in documentary_links:
-            port.charge(3)
-            if start in frontier and candidate not in retained:
-                port.charge(1)
-                additions.add(candidate)
-        port.charge(len(additions) + 1)
-        retained.update(additions)
-        frontier = additions
+def _context_links(prepared, documentary_links, port):
+    # Only current-job, admitted entity identities. Retain each source
+    # occurrence, including the reverse traversal of documentary evidence.
+    port.charge(1)
+    outgoing = {}
+    for link in prepared.links:
+        port.charge(3)
+        if link.target.collection == 'inquiries':
+            continue
+        port.charge(40)
+        if (link.selector.startswith('data.details.member_refs[')
+                or link.selector.startswith('data.details.omitted_refs[')):
+            continue
+        port.charge(5)
+        outgoing.setdefault(link.owner, []).append(link.target)
+    for candidate, start in documentary_links:
+        port.charge(7)
+        outgoing.setdefault(start, []).append(candidate)
+    return outgoing
+
+
+def _connected_context(prepared, sources, outgoing, port):
+    # Reachability remains separate for every native record. Work depends
+    # on reached links, not repeated sweeps of every link at every depth.
+    port.charge(2 * len(sources) + 3)
+    retained, pending = set(sources), list(sources)
+    while pending:
+        port.charge(3)
+        entity = pending.pop()
+        for target in outgoing.get(entity, ()):
+            port.charge(2)
+            if target not in retained:
+                port.charge(2)
+                retained.add(target)
+                pending.append(target)
+    # The admission index is already unique in scalar ID order.
     ordered = []
     for entity in prepared.entities:
-        port.charge(1)
+        port.charge(2)
         if entity in retained:
             port.charge(1)
             ordered.append(entity)
-    return _o._unique_entities(prepared, ordered, port)
+    return _o._tuple(ordered, port)
 
 
 def _record_context(facts, entity, port):
@@ -223,8 +230,12 @@ def _context_facts(prepared, context, ledger, port, *, stage_requests=()):
                 port.charge(1)
                 documentary_links.append((entity, start))
     documentary_links = _o._tuple(documentary_links, port)
+    outgoing = None
     port.charge(len(anomalies) + len(contestation))
-    context_entities = _connected_context(prepared, anomalies + contestation, documentary_links, port)
+    context_entities = ()
+    if anomalies or contestation:
+        outgoing = _context_links(prepared, documentary_links, port)
+        context_entities = _connected_context(prepared, anomalies + contestation, outgoing, port)
     contextual = []
     known_ids = _ids(context_entities, port)
     for assessment in contextual_assessments:
@@ -241,13 +252,15 @@ def _context_facts(prepared, context, ledger, port, *, stage_requests=()):
     contestation = _o._unique_entities(prepared, contestation + _o._tuple(contextual, port), port)
     if contextual:
         port.charge(len(anomalies) + len(contestation))
-        context_entities = _connected_context(prepared, anomalies + contestation, documentary_links, port)
+        if outgoing is None:
+            outgoing = _context_links(prepared, documentary_links, port)
+        context_entities = _connected_context(prepared, anomalies + contestation, outgoing, port)
     record_contexts = []
     port.charge(len(anomalies) + len(contestation) + 1)
     primary = anomalies + contestation
     for entity in primary:
         retained = context_entities if len(primary) == 1 else _connected_context(
-            prepared, (entity,), documentary_links, port)
+            prepared, (entity,), outgoing, port)
         port.charge(1)
         record_contexts.append((entity, retained))
     native_records = []

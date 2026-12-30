@@ -150,6 +150,17 @@ def _new_budget() -> _PreparationBudget:
 
 _JOB_WORK_LIMIT = 1_000_000
 
+# C3: one fixed offline profile, explicitly requested by trusted invocation
+# only. All ceilings include prior work. Unaccepted inputs never use them.
+_LARGE_ANALYSIS_LIMIT = 260_000_000
+_LARGE_WORK_LIMIT = 2_400_000_000
+_LARGE_DEADLINE_NS = 2_700_000_000_000
+_LARGE_CONTEXT_LIMIT = 1_650_000
+_LARGE_PROVENANCE_LIMIT = 7_600_000
+_LARGE_MARKDOWN_LIMIT = 83_886_080
+_LARGE_JOB_COUNT = 352
+_LARGE_CELL_COUNT = 5_376
+
 
 @dataclass(slots=True, repr=False, eq=False)
 class _AnalyticalJob:
@@ -157,6 +168,7 @@ class _AnalyticalJob:
     _owner: object
     _used: int = field(default=0, init=False)
     _committed: object = field(default=None, init=False)
+    _ceiling: int = field(default=_JOB_WORK_LIMIT, init=False)
 
     @property
     def used(self) -> int:
@@ -265,12 +277,30 @@ class _AnalysisBudget(_PreparationBudget):
     _diagnostic_finalization: bool = field(default=False, init=False)
     _report_delivery_cause: object = field(default=None, init=False)
 
+    _large_requested: bool = field(default=False, init=False)
+    _large: bool = field(default=False, init=False)
+    _held_cells: int = field(default=0, init=False)
+
+    def request_large_audit(self) -> None:
+        self.check()
+        if self._phase != "admission" or self._large_requested:
+            self.fail()
+        self.charge(2)
+        self._large_requested = True
+
+    @property
+    def remaining(self) -> int:
+        if self._large:
+            limit = _LARGE_ANALYSIS_LIMIT if self._phase == "analysis" else _LARGE_WORK_LIMIT
+            return limit - self._used
+        return _WORK_LIMIT - self._used
+
     def _clock_check(self) -> None:
         now = self._now()
         if now < self._last:
             self.fail()
         self._last = now
-        if now - self._start > _DEADLINE_NS:
+        if now - self._start > (_LARGE_DEADLINE_NS if self._large else _DEADLINE_NS):
             self._stop("time", "WU9-L12")
 
     def check(self) -> None:
@@ -283,9 +313,9 @@ class _AnalysisBudget(_PreparationBudget):
         self.check()
         if type(units) is not int or units < 0:
             self.fail()
-        if units > _WORK_LIMIT - self._used:
+        if units > self.remaining:
             self._stop("global", "WU9-L11")
-        if self._job is not None and units > _JOB_WORK_LIMIT - self._job._used:
+        if self._job is not None and units > self._job._ceiling - self._job._used:
             self._stop("job", "WU9-L11")
         self._used += units
         if self._job is not None:
@@ -341,13 +371,39 @@ class _AnalysisBudget(_PreparationBudget):
     def record_input_acceptance(self) -> None:
         _PreparationBudget.record_input_acceptance(self)
         self._phase = "analysis"
+        self._large = self._large_requested
 
-    def start_job(self) -> _AnalyticalJob:
+    def check_schedule(self, jobs: int) -> None:
+        if self._large:
+            self.charge(2)
+            if type(jobs) is not int or jobs < 0:
+                self.fail()
+            if jobs > _LARGE_JOB_COUNT:
+                self._stop("global", "WU9-L11")
+
+    def retain_cells(self, count: int) -> None:
+        if self._large:
+            self.charge(3)
+            if type(count) is not int or count < 0 or self._job is None:
+                self.fail()
+            if count > _LARGE_CELL_COUNT - self._held_cells:
+                self._stop("global", "WU9-L11")
+            self._held_cells += count
+
+    def start_job(self, family=None) -> _AnalyticalJob:
         self.check()
         if self._state != "accepted" or self._phase != "analysis" or self._job is not None:
             self.fail()
         self.charge(1)
         job = _AnalyticalJob(self)
+        if self._large:
+            self.charge(4)
+            if type(family) is not str:
+                self.fail()
+            if family == "SIT-M014":
+                job._ceiling = _LARGE_CONTEXT_LIMIT
+            elif family == "SIT-M015":
+                job._ceiling = _LARGE_PROVENANCE_LIMIT
         self._job = job
         return job
 
@@ -443,7 +499,7 @@ class _AnalysisBudget(_PreparationBudget):
         self._finalization_check(port)
         if type(units) is not int or units < 0:
             self.fail()
-        if units > _WORK_LIMIT - self._used:
+        if units > self.remaining:
             self._stop("global", "WU9-L11")
         self._used += units
 
@@ -481,7 +537,8 @@ class _AnalysisBudget(_PreparationBudget):
         # The renderer separately charges its byte visits, encoding and copies.
         self._finalization_charge(self._finalizer, 3)
         used = self._json_output_bytes if encoding == "json" else self._markdown_output_bytes
-        if byte_count > _REPORT_OUTPUT_LIMIT - used:
+        ceiling = _LARGE_MARKDOWN_LIMIT if self._large and encoding == "markdown" else _REPORT_OUTPUT_LIMIT
+        if byte_count > ceiling - used:
             self._finalization_blocked = True
             self._record_rejected_delivery("interrupted", "resource_limit_reached", "WU9-L14")
             self._raise_existing()

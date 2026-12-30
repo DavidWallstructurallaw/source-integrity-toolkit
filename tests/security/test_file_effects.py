@@ -149,3 +149,62 @@ def test_drive_paths_never_start_a_file_transaction(monkeypatch, capsys):
                 boundary._capture_file(*paths)
     assert not effects
     assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("fault", ["markdown", "race", "after_commit"])
+def test_p6_large_publication_faults(monkeypatch, record_testsuite_property, fault):
+    import sys
+    from pathlib import Path
+    from source_integrity_toolkit import audit_file
+    from source_integrity_toolkit.io import platform_linux as linux
+
+    with _capture_root(record_testsuite_property, "large-" + fault) as root:
+        if root is None:
+            assert sys.platform != "linux"
+            with pytest.raises(AuditAbort) as failure:
+                audit_file(r"C:\synthetic\in", r"C:\synthetic\out", options={"large_audit": True})
+            assert failure.value.publication_state == "not_published"
+            return
+        fixture = Path(__file__).parents[1] / "fixtures/micro/phase5_file_cases.json"
+        raw = json.dumps(json.loads(fixture.read_bytes())["example"]).encode()
+        source, dest = root / "in", root / "out"
+        writes, commits = [], []
+        write, rename = linux._write_child, linux._rename_once
+
+        def write_part(stage, name, data, port):
+            if name == "report.md" and fault == "markdown":
+                raise OSError("second format")
+            write(stage, name, data, port)
+            writes.append((name, data))
+
+        def commit(stage, target, port):
+            commits.append(target)
+            if fault == "race":
+                dest.mkdir()
+                (dest / "marker").write_bytes(b"other")
+            rename(stage, target, port)
+            raise KeyboardInterrupt()
+
+        monkeypatch.setattr(linux, "_write_child", write_part)
+        monkeypatch.setattr(linux, "_rename_once", commit)
+        source.write_bytes(raw)
+        try:
+            with pytest.raises(AuditCancelled if fault == "after_commit" else AuditAbort) as failure:
+                audit_file(str(source), str(dest), options={"large_audit": True})
+            assert failure.value.input_validation_state == "accepted"
+            expected = "published" if fault == "after_commit" else "not_published"
+            assert failure.value.publication_state == expected
+            assert source.read_bytes() == raw and not list(root.glob(".sit-stage-*"))
+            assert [name for name, _ in writes] == ["report.json", "report.md"][:1 if fault == "markdown" else 2]
+            assert len(commits) == int(fault != "markdown")
+            if fault == "markdown":
+                assert not dest.exists()
+            else:
+                contents = {p.name: p.read_bytes() for p in dest.iterdir()}
+                assert contents == ({"marker": b"other"} if fault == "race" else dict(writes))
+        finally:
+            source.unlink()
+            if dest.is_dir():
+                for name in ("report.json", "report.md", "marker"):
+                    (dest / name).unlink(missing_ok=True)
+                dest.rmdir()

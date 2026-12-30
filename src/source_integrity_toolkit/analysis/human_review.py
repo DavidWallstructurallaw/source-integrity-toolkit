@@ -486,6 +486,17 @@ def _checks(facts, ref, field, reasons, port):
             port.charge(1)
             if key == check_id:
                 state, inputs = value, _refs(entities, port)
+        if (check_id == 'PC11' and field == _FIELDS[0] and
+                (facts.subjects or facts.witnesses[0].examined_assessments)):
+            # Keep the finite search inputs attached to this check only.
+            # Unmatched candidates never qualify as corrective comparisons.
+            selection = facts.witnesses[0]
+            port.charge(3)
+            _require(type(selection) is _ReviewWitness and selection.job_port is port)
+            examined = _refs(selection.examined_assessments, port)
+            target = _source_ref(selection.source_refs[0], port)
+            port.charge(len(examined) + 2)
+            inputs = (target,) + examined
         for source in inputs:
             _charge_input_ref(source, port, repeats=len(inputs) + 3)
         _charge_link(ref, port)

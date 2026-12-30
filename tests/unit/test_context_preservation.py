@@ -542,17 +542,44 @@ def test_budget_interruption_never_publishes_partial_context_or_empty_success(st
 def test_two_real_h7_stage_requests_stop_atomically_at_original_job_budget(monkeypatch):
     monkeypatch.setattr(resources, 'monotonic_ns', lambda: 100)
     source = h.hero(); original = copy.deepcopy(source)
-    prepared = h.admit(source); owner, job = h.job_pair()
+    requests = (request(), request('influence'))
+    # Both real stages now fit. Check the two distinct six-member universes
+    # and every native link before testing the same request one unit short.
+    out, prepared, paid, complete = run(source, subject_refs=('H7-EF',), stage_requests=requests)
+    assert len(assert_stage_links(out)) == 9
+    assert set(assert_native(out, source, ('H7-ST-F',), FIELDS[1])) == {'H7-ST-F'}
+    selection, influence = out.facts.stage_profiles
+    stages.assert_partition(stages.partition(selection), stages.MEMBERS, stages.MEMBERS[:5], ('H7-EF',), ())
+    stages.assert_scalar(stages.scalar(selection), (5, 6))
+    stages.assert_interval(stages.interval(selection), state='not_applicable',
+                           reasons=('completion_interval_not_needed',))
+    stages.assert_partition(stages.partition(influence), stages.MEMBERS,
+                            ('H7-EA', 'H7-EB', 'H7-ED'), ('H7-EC', 'H7-EF'), ('H7-EE',))
+    stages.assert_scalar(stages.scalar(influence), state='unavailable',
+                         reasons=('stage_classification_unresolved',))
+    stages.assert_interval(stages.interval(influence), ((3, 6), (4, 6)),
+                           reasons=('stage_classification_unresolved',))
+    cost = complete.used
+    paid.finish_job(complete)
+    assert paid._cause is None and 0 < cost < resources._JOB_WORK_LIMIT == 1_000_000
+    owner, job = h.job_pair()
+    assert owner is not paid and job is not complete
+    job.charge(1_000_000 - cost + 1)
     ctx = context(source, subject_refs=('H7-EF',))
     with pytest.raises(_AnalysisAborted) as stopped:
         preservation._context_preservation(prepared, ctx, owner.witnesses, job,
-                                             stage_requests=(request(), request('influence')))
+                                             stage_requests=requests)
     assert stopped.value.limit_id == 'WU9-L11'
     assert stopped.value.stop.input_state == 'accepted'
     assert source == original
+    assert owner._stop_kind == 'job' and owner._cause is stopped.value
+    assert job._committed is None
+    assert 0 < job.used <= resources._JOB_WORK_LIMIT == 1_000_000
+    before_retry = (job.used, owner.used, job._committed)
     with pytest.raises(_AnalysisAborted) as again:
         preservation._context_preservation(prepared, ctx, owner.witnesses, job)
     assert again.value is stopped.value
+    assert (job.used, owner.used, job._committed) == before_retry
 
 
 def test_witness_limit_aborts_before_completed_context_profile(monkeypatch):

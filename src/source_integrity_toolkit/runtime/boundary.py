@@ -247,7 +247,8 @@ def _plan_context(inquiry, claims, port, *, subjects=(), dimension=None,
         for value in values:
             if type(value) is str:
                 _analysis_text(value, port)
-    # The Inquiry supplies an as-of request; no runtime timestamp is invented.
+    # Retain a known cutoff verbatim. The operation decides whether it is
+    # an instant of applicability or the upper bound of a structural scope.
     at = _field(inquiry.node.fields, 'as_of', port)
     known = _field(at, 'state', port) == 'known'
     if known:
@@ -307,7 +308,7 @@ def _plan_analysis(prepared, budget):
         dimensions = _ordered_text(_field(inquiry.node.fields, 'dependency_dimensions', budget).items, budget)
         object_ids = _field(inquiry.node.fields, 'target_object_refs', budget).items
         records, assertions, coverages, externalities, comparisons, stages, anomalies, stances = [], [], [], [], [], [], [], []
-        inquiry_members = claims + object_ids + _field(inquiry.node.fields, 'seed_artifact_refs', budget).items + _field(inquiry.node.fields, 'seed_evidence_refs', budget).items
+        inquiry_members = relevant = claims + object_ids + _field(inquiry.node.fields, 'seed_artifact_refs', budget).items + _field(inquiry.node.fields, 'seed_evidence_refs', budget).items
         for entity in prepared.entities:
             budget.charge(1)
             if entity.kind == 'anomaly' and _analysis_contains(_field(_field(entity.node.fields, 'data', budget), 'inquiry_refs', budget).items, inquiry.identifier, budget):
@@ -347,6 +348,26 @@ def _plan_analysis(prepared, budget):
             budget.charge(len(parameters) + len(key) + 20)
             fields = next(row[1] for row in FAMILY_PREPARATION_BINDINGS if row[0] == family)
             budget.charge(15 + len(fields))
+            # Structural operations inspect the supplied snapshot, not the
+            # state of every source at the Inquiry cutoff. M014's actual stage
+            # helpers must inherit the same basis as their M010 counterparts.
+            budget.charge(11)
+            # A Claim-origin graph request supplies independently checked
+            # paths for immediate contribution traces. Their time scopes
+            # must agree; unrelated graph requests keep their own instant.
+            origin_path = False
+            if key[0] == 'graph_witness':
+                budget.charge(3)
+                origin_path = parameters[1] == 'claim_origin'
+            if family in ('SIT-M002', 'SIT-M004', 'SIT-M005', 'SIT-M006', 'SIT-M007',
+                          'SIT-M008', 'SIT-M009', 'SIT-M010') or key[0] == 'tail_stage' or origin_path:
+                if context.requested_time is not None:
+                    budget.charge(20 + len(context.claim_refs) + len(context.subject_refs)
+                                  + len(context.relation_types) + len(context.operation_anchor))
+                    context = _QualificationContext(context.inquiry_ref, context.claim_refs,
+                        context.subject_refs, context.dependency_dimension, 'snapshot_structural',
+                        context.requested_time, context.coverage_kind, context.relation_types,
+                        context.graph_view, context.operation_anchor)
             jobs.append(_AnalyticalJobSpec(inquiry.identifier, family, key, context, parameters))
         review_bindings = []
         for entity in records:
@@ -484,6 +505,49 @@ def _plan_analysis(prepared, budget):
                     members.append(_field(_field(source.node.fields, 'data', budget), 'subject_ref', budget))
             budget.charge(len(members) + 4)
             stage_specs.append((None, anchor, claims, tuple(members)))
+        # Only submissions tied to a direct question can bind a route.
+        # Preserve case selection and the original pre-anomaly membership.
+        cases, changes = [], []
+        for event in records:
+            budget.charge(1)
+            if event.kind != 'correction_event':
+                continue
+            data = _field(event.node.fields, 'data', budget)
+            kind = _field(data, 'event_kind', budget)
+            if kind == 'submission' and any(_analysis_contains(relevant, target, budget)
+                    for target in _field(data, 'target_refs', budget).items):
+                budget.charge(2)
+                cases.append((event, data))
+            elif kind == 'change':
+                budget.charge(2)
+                changes.append((event, data))
+
+        def route_events(channel_id, target, action, unambiguous):
+            # Never infer a requested action from a free-text summary.
+            matches = []
+            for case, request in cases:
+                submitted = _field(request, 'channel_ref', budget)
+                if (submitted is None or _compare_text(submitted, channel_id, budget)
+                        or not _analysis_contains(_field(request, 'target_refs', budget).items, target, budget)):
+                    continue
+                start = len(matches)
+                for change, data in changes:
+                    owner = _field(data, 'channel_ref', budget)
+                    if (owner is None or _compare_text(owner, channel_id, budget)
+                            or _compare_text(_field(data, 'case_ref', budget), case.identifier, budget)):
+                        continue
+                    detail = _field(data, 'details', budget)
+                    if (not _compare_text(_field(detail, 'before_ref', budget), target, budget)
+                            and not _compare_text(_field(detail, 'action_type', budget), action, budget)
+                            and _analysis_contains(_field(data, 'target_refs', budget).items, target, budget)):
+                        budget.charge(1)
+                        matches.append(change.identifier)
+                budget.charge(2)
+                if unambiguous and len(matches) == start:
+                    matches.append(case.identifier)
+            return _ordered_text(matches, budget)
+
+        systems = _field(_field(inquiry.node.fields, 'boundary', budget), 'system_refs', budget).items
         # Native channel target/action tuples and structurally reachable supplied
         # propagation records define a finite request set. No dossier all-pairs.
         for channel in records:
@@ -515,24 +579,50 @@ def _plan_analysis(prepared, budget):
                             targets.append(destination)
                             frontier.append(destination)
                 for identifier in _ordered_text(tuple(targets), budget):
-                    if not _analysis_contains(inquiry_members, identifier, budget):
+                    original = _analysis_contains(inquiry_members, identifier, budget)
+                    if not original and not _analysis_contains(systems, identifier, budget):
+                        continue
+                    events = route_events(channel.identifier, identifier, action, len(actions) == 1)
+                    if not original and not events:
                         continue
                     target = _analysis_lookup(prepared, identifier, budget)
                     if target.kind not in _route_owner._TARGETS and target.collection != 'assertions':
                         continue
-                    add('SIT-M011', ('route', channel.identifier, identifier, action),
-                        _plan_context(inquiry, claims, budget, subjects=(channel.identifier, identifier),
-                            view='correction_routing', coverage='correction_routes', predicates=('propagates_to',), anchor=(action,)))
-        # Cases are selected by an actual Inquiry Claim/object/seed binding.
-        relevant = claims + object_ids + _field(inquiry.node.fields, 'seed_artifact_refs', budget).items + _field(inquiry.node.fields, 'seed_evidence_refs', budget).items
-        for case in records:
-            if case.kind != 'correction_event':
-                continue
-            data = _field(case.node.fields, 'data', budget)
-            if (_field(data, 'event_kind', budget) == 'submission' and
-                    any(_analysis_contains(relevant, target, budget) for target in _field(data, 'target_refs', budget).items)):
-                add('SIT-M012', ('case', case.identifier), _plan_context(inquiry, claims, budget,
-                    subjects=(case.identifier,), view='correction_outcomes'))
+                    # An unknown time creates no distinct instant. Group only
+                    # undated events, retaining each ID; even equal known
+                    # instants remain independent requests or changes.
+                    questions, undated = [], []
+                    for ref in events:
+                        event = _analysis_lookup(prepared, ref, budget)
+                        at = _field(_field(event.node.fields, 'data', budget), 'occurred_at', budget)
+                        budget.charge(4)
+                        if _field(at, 'state', budget) == 'known':
+                            questions.append(((ref,), 'time_specific', at))
+                        else:
+                            undated.append((ref, at))
+                    if undated:
+                        budget.charge(2 * len(undated) + 5)
+                        refs = tuple(pair[0] for pair in undated)
+                        questions.append((refs, 'snapshot_structural', undated[0][1] if len(refs) == 1 else None))
+                    for index, (refs, basis, at) in enumerate(questions or (((), None, None),)):
+                        budget.charge(16 + len(refs))
+                        key = ('route', channel.identifier, identifier, action)
+                        anchor = (action,) + refs
+                        context = _plan_context(inquiry, claims, budget, subjects=(channel.identifier, identifier),
+                            view='correction_routing', coverage='correction_routes',
+                            predicates=('propagates_to',), anchor=anchor)
+                        if refs:
+                            if at is not None:
+                                _charge_frozen(at, budget)
+                            budget.charge(25 + len(claims) + len(anchor))
+                            context = _QualificationContext(inquiry.identifier, claims, context.subject_refs,
+                                None, basis, _Node('TimeValue', at) if at is not None else None,
+                                context.coverage_kind, context.relation_types, context.graph_view, anchor)
+                        add('SIT-M011', key if not index else key + refs, context)
+        for case, unused in cases:
+            budget.charge(1)
+            add('SIT-M012', ('case', case.identifier), _plan_context(inquiry, claims, budget,
+                subjects=(case.identifier,), view='correction_outcomes'))
         for selected_claim in claims:
             add('SIT-M014', ('native_context', selected_claim), _plan_context(inquiry, (selected_claim,), budget,
                 view='stance_contestation', anchor=('native_context', selected_claim)), ())
@@ -947,6 +1037,7 @@ def _commit_job(port, results, findings, witnesses):
     for result in results:
         _charge_link(result.ref, port)
     port.charge(len(results) + len(findings) + len(witnesses) + 4)
+    port._owner.retain_cells(len(results) + len(findings) + len(witnesses))
     previous = port._committed
     if previous is None:
         previous = ((), (), ())
@@ -1106,8 +1197,9 @@ def _complete_analysis(prepared, plan, budget):
     """
     results, findings, witnesses, job_outcomes = [], [], [], []
     interrupted = None
+    budget.check_schedule(len(plan.jobs))
     for index, spec in enumerate(plan.jobs):
-        job = budget.start_job()
+        job = budget.start_job(spec.family) if budget._large else budget.start_job()
         try:
             _execute_job(prepared, spec, budget.witnesses, job)
             budget.finish_job(job)
@@ -1217,10 +1309,10 @@ def _stopped_report(budget, cause, prepared, *, file_identity=None):
     raise _emergency_report_abort(budget) from None
 
 
-def _audit_value(value: object):
+def _audit_value(value: object, *, large_audit=False):
     """Internal complete in-process report invocation with one fixed budget.
 
-    No options, caller port, callbacks, files or network are accepted. The
+    Only the trusted profile flag is accepted; no caller port or callback. The
     returned report owns only the frozen selected document and complete bytes.
     Preparation, every analytical job, disclosure, assembly and both renderers
     retain one ledger, start time and reserve through the last delivery check.
@@ -1236,6 +1328,8 @@ def _audit_value(value: object):
     prepared = None
     try:
         try:
+            if large_audit:
+                budget.request_large_audit()
             prepared = _admit(value, supplied_utf8=False, budget=budget)
             plan = _plan_analysis(prepared, budget)
             budget.record_input_acceptance()
@@ -1277,15 +1371,23 @@ def _file_options(options, budget):
     budget.charge(1)
     if options is None:
         return False
-    if type(options) is not dict or len(options) > 1:
+    if type(options) is not dict or len(options) > 2:
         raise AuditUsageError()
     # Do not query the table by name: a colliding key can execute __eq__.
+    digest = large = False
     for key, value in options.items():
         budget.charge(4)
-        if type(key) is not str or type(value) is not bool or key != "raw_file_digest":
+        if type(key) is not str or type(value) is not bool:
             raise AuditUsageError()
-        return value
-    return False
+        if key == "raw_file_digest":
+            digest = value
+        elif key == "large_audit":
+            large = value
+        else:
+            raise AuditUsageError()
+    if large:
+        budget.request_large_audit()
+    return digest
 
 
 def _device(stem):

@@ -40,7 +40,66 @@ Check the report states before interpreting results. A delivered report may desc
 
 The 16 report roots are read-only named attributes, nested objects are immutable mappings, and arrays are tuples. Both byte methods return the encodings completed during that same call; reading them performs no new analysis, encoding or I/O. The in-memory call does not write those bytes. Report fields can remain identifying, so successful delivery provides no anonymization or permission-to-publish guarantee.
 
-`options=None`, `options={}` and `options={"raw_file_digest": False}` are equivalent. No other option is supported for in-memory input. `True`, unknown keys, custom mappings, non-boolean values and caller callbacks raise `AuditUsageError` before the dossier is accessed. Input records cannot configure budgets, clocks or execution policy.
+`options=None`, `options={}` and `options={"raw_file_digest": False}` are equivalent. In memory, `raw_file_digest=True`, unknown keys, custom mappings, non-boolean values and callbacks raise `AuditUsageError` before input access.
+
+## Large offline audits
+
+For a controlled, longer run use `audit_bundle(dossier, options={"large_audit": True})`
+or the same flag in `audit_file` options. On supported Linux hosts:
+
+```sh
+sit audit /absolute/dossier.json --output /private/new-report --large-audit
+```
+
+The optional `--raw-file-digest` also works with this mode. Use a private
+output parent with space for both files. Allow at least 2 GiB of free
+memory for one run. The four original H7 sizing trials took about 31 to
+33 minutes each, with up to 792 MiB observed process RSS on this host.
+Time and memory depend on the input and host.
+
+Default calls keep the 60-second and 10-million-unit limits. Even in
+large mode those limits apply through admission and planning. After
+acceptance the same clock and ledger allow 45 minutes and 2.4 billion
+units in total, including a 260-million-unit analysis ceiling. JSON stays
+at 64 MiB; Markdown can reach 80 MiB. The dossier cannot select this
+profile. See the [limits and evidence](phase6/boundary_review.md#measured-ceilings).
+
+### Reading a full H7 example
+
+From a clean source checkout, with the development environment active and `src` on `PYTHONPATH`:
+
+```python
+import json
+from pathlib import Path
+from source_integrity_toolkit import audit_bundle
+
+raw = Path("tests/fixtures/hero/H7-01.bundle.json").read_bytes()
+report = audit_bundle(json.loads(raw), options={"large_audit": True})
+data = json.loads(report.to_json_bytes())
+markdown = report.to_markdown_bytes().decode("utf-8")
+scopes = {s["id"]: s for s in data["scopes"]}
+reasons = {r["id"]: r["code"] for r in data["reasons"]}
+for row in data["results"]:
+    if (row["diagnostic_id"] == "SIT-M005"
+            and scopes[row["scope_ref"]]["dependency_dimension"] == "acquisition"):
+        print(row["result_state"], row["value"], [reasons[k] for k in row["reason_refs"]])
+```
+
+For H7-01, five of six contributions lead to one recorded origin and one
+to the other. The concentration is (5² + 1²) / 6² = 26/36. JSON preserves
+both integers; search Markdown for `Decimal display: 26/36 = 0.722222`.
+H7-V01 has 25/25. In H7-V02 the upstream record is incomplete
+(`unknown_endpoint`, `upstream_coverage_incomplete`); in H7-V03 a
+contribution reaches two origins without an allocation
+(`multi_origin_unallocated`). Both give `unavailable` with a null value
+for this metric even when the audit completed. Never substitute zero.
+
+On supported Linux, use a fresh destination for each call. See the private
+directory requirements below. After exit 0, read `report.json` and
+`report.md` in that destination. With `--raw-file-digest`, the value at
+`input_identity.raw_file_digest.value` covers every original byte,
+including trailing whitespace. This identifies bytes without verifying
+authenticity.
 
 ## File audit on Linux
 
@@ -128,12 +187,14 @@ W01 established the ten work units' closed path and activation policy. W02 throu
 
 Phase 4 was accepted at `30647e1942fed19841347b24ad695dd1e328c09c` ([four-profile run](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51677057657)). The [merge](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/commit/6a7241a27047edd74e66efaaba36c9d2f5d08388) retained the exact tested tree and [main verification](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51682705566) passed all four profiles. The pending status in the historical completion record predates acceptance.
 
-The [Phase 5 candidate](PHASE_5_COMPLETION.md) implements the Linux file
+The accepted [Phase 5 implementation](PHASE_5_COMPLETION.md) implements the Linux file
 API and command line. See the [plan](PHASE_5_PLAN.md), [scope amendment](phase5/boundary_review.md#active-scope-amendment-linux-file-auditing-only-2026-12-25-pacific),
 [file obligations](phase5/file_contract_coverage.json) and [checkpoint evidence](phase5/implementation_evidence.json).
 All four large original H7 dossiers reached the work ceiling after acceptance
 in development file tests. Those runs returned exit 3 without a pair. The
 smaller examples and coverage cases do not establish H7 completion.
+
+[PR #37](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/pull/37) merged the accepted Phase 5 tree at `42a7cfe8743afbc95795040384aa93c7a5573207`. All four [main checks](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/51893227094) passed. The [Phase 6 plan](PHASE_6_PLAN.md) and [approval record](phase6/boundary_review.md) define the next steps for the four H7 originals.
 
 ## Developer installation and checks
 
@@ -141,10 +202,10 @@ Use a complete Git checkout and a clean CPython 3.11 or 3.13 development environ
 
 ```sh
 python -m pip install -r requirements-dev.txt
-python -B tests/scaffold/test_ci_contract.py --local --evidence-dir ../sit-p5-local-001
+python -B tests/scaffold/test_ci_contract.py --local --evidence-dir ../sit-p6-local-001
 ```
 
-Choose a new evidence directory for each attempt. The entry verifies the actual tool versions, current module/workflow boundaries and frozen Phase 0 baseline, explicitly collects all five directories (scaffold, security, contract, unit and integration), runs the complete suite with third-party pytest plugin autoload disabled, and reconciles exact collected identities with JUnit. Successful subtest events are counted separately. It checks tracked bytes before/after and retains raw logs, failure records, distribution inventories and available installed-runtime evidence. Missing directories, an empty collection, failure/error/skip outcomes or incomplete evidence fail the command. The contract process and the process for the other four directories share a single 2,400-second deadline.
+Choose a new evidence directory for each attempt. The entry verifies the actual tool versions, current module/workflow boundaries and frozen Phase 0 baseline, explicitly collects all five directories (scaffold, security, contract, unit and integration), runs the complete suite with third-party pytest plugin autoload disabled, and reconciles exact collected identities with JUnit. Successful subtest events are counted separately. It checks tracked bytes before/after and retains raw logs, failure records, distribution inventories and available installed-runtime evidence. Missing directories, an empty collection, failure/error/skip outcomes or incomplete evidence fail the command. The contract group and the other four directories share a single 2,400-second deadline. Locally the contract group runs as two concurrent, contiguous file lists, split after `test_file_report_obligations.py`. Integration tests also run separately from scaffold, security and unit tests. Allow four local pytest workspaces. Each worker retains its own logs, exit status and JUnit; each pair must reproduce its group's original order.
 
 This local command requires no `SIT_PHASE_UNIT` or fabricated GitHub event. It requires a clean committed working tree and records its source hashes. It cannot attest hosted context, authorize a checkout or replace the four required hosted profiles. Installed-runtime receipts record the actual tested distribution, module hashes, inputs, independent expectations and execution scope. Use the resulting `summary.json` and raw logs to inspect the attempt, including a failed or timed-out attempt.
 
@@ -152,23 +213,44 @@ Dependency installation is a developer operation and may access the package inde
 
 Bare `pytest` retains its older scaffold-only configuration. Use the current entry above for complete local verification. Existing targeted pytest invocations are useful diagnostics and must be reported with their actual selected scope.
 
+### Separate H7 verification batches
+
+Use the same clean commit and interpreter for all cells in one external
+directory. Each command below creates a new subdirectory exclusively:
+
+```sh
+python -B tests/scaffold/test_ci_contract.py --h7-cell H7-01 memory --evidence-dir ../h7-local
+python -B tests/scaffold/test_ci_contract.py --h7-cell H7-01 api-digest --evidence-dir ../h7-local
+```
+
+Run each of `memory`, `api`, `cli`, `api-digest`, `cli-digest` once per
+H7-01, H7-V01, H7-V02 and H7-V03. Add `repeat` and `permuted` for
+H7-01 to exercise fresh processes, distinct hash seeds and entity order.
+Then run `python -B tests/scaffold/test_ci_contract.py --h7-review --evidence-dir ../h7-local`.
+The review requires all 22 cells, independently parses both saved encodings
+and checks same-mode byte stability. Windows Server must refuse file calls.
+Keep failed attempts outside the next fresh set. These developer-only checks
+use the fixed offline profile; they do not replace current verification.
+A local receipt cannot establish either hosted operating system or Python
+version. The existing CI workflow runs the regular suite only.
+
 ## CI and evidence
 
 [Current verification](.github/workflows/phase1-ci.yml) keeps Ubuntu 24.04 and Windows Server 2025, each with Python 3.11 and 3.13, immutable Action pins, read-only permissions, no stored checkout credentials, a 50-minute job budget and the 2,400-second suite budget. The seven existing workflow stages remain visible. Evidence reconciliation and artifact upload run with `always()`; the existing fourteen-day retention and `sit-p3/evidence` receipt destination remain intact.
 
-CI resolves the actual GitHub event, base and checked-out head. Phase 5 uses the same-repository `phase5/file-audit` branch targeting `main`, with one exact `SIT-Phase-Unit: P5-Wnn` footer identifying a real approved work unit. The accepted PR #36 merge, exact approved plan, every post-anchor commit and parent edge, stage activation and actual index/worktree must independently pass. Footer text, dossier extensions and candidate records cannot grant authority. Missing or inconsistent external context fails closed; prior phase and VC labels cannot authorize Phase 5 work.
+CI resolves the actual GitHub event, base and checked-out head. Phase 6 uses the same-repository `phase6/h7-delivery` branch targeting `main`, with one exact `SIT-Phase-Unit: P6-Wnn` footer identifying a real approved work unit. The accepted PR #37 merge, exact approved plan, every post-anchor commit and parent edge, stage activation and actual index/worktree must independently pass. Footer text, dossier extensions and candidate records cannot grant authority. Missing or inconsistent external context fails closed; prior phase and VC labels cannot authorize Phase 6 work.
 
-Risk routing uses every parent edge in the actual event change interval, including intermediate edits restored before the final head and merge sides. After verified activation reaches W12, only changes confined to the two exact non-executable Phase 5 records, `PHASE_5_COMPLETION.md` and `phase5/implementation_evidence.json`, can use the explicit documentation scope. That scope still checks current authority, complete history, checkout, frozen bytes, module boundaries and workflow policy, and reports that no full suite was run. It does not acquire test tools or claim package/installed-runtime execution. Empty, unknown or mixed changes require the full scope. README changes also require the full scope because README is package metadata. File suffixes and candidate declarations cannot select the reduced route.
+Risk routing uses every parent edge in the actual event change interval, including intermediate edits restored before the final head and merge sides. After verified activation reaches W10, only isolated non-candidate changes confined to the two exact non-executable Phase 6 records, `PHASE_6_COMPLETION.md` and `phase6/implementation_evidence.json`, can use the explicit documentation scope. That scope still checks current authority, complete history, checkout, frozen bytes, module boundaries and workflow policy, and reports that no full suite was run. It does not acquire test tools or claim package/installed-runtime execution. Empty, unknown or mixed changes require the full scope. README changes also require the full scope because README is package metadata. File suffixes and candidate declarations cannot select the reduced route.
 
 Full scope requires all five test directories, exact collection/JUnit identity reconciliation, separately observed subtests, unchanged tracked bytes, pinned installed tools, package inventories and both current-head installed receipts. Each attempt binds evidence to its actual head, event, run/attempt and matrix profile. Raw partial output and failure records remain evidence of failure. A successful documentation check or local check is never reported as full-matrix acceptance.
 
 The accepted Phase 3 anchor was `2413a29b839b7e1de8f76a449762f031de19d52b`, with the same tree as directly tested head `90684996eac568af6129973764fe40f3b666a15f`. [Run 36736103966, attempt 1](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/36736103966) passed all four original profiles with 3,963 tests and 428 separate subtest events each. The later VC candidate `ce05c5dda9368182dbee074253d3a7c829af7719` passed [run 38128491330, attempt 1](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/38128491330), with 3,724 tests and 431 separate successful subtest events per profile; raw evidence was reviewed and the owner accepted VC-06. [Main-push run 38164028893, attempt 1](https://github.com/DavidWallstructurallaw/source-integrity-toolkit/actions/runs/38164028893) also passed all four profiles after PR #35 merged. These are accepted baseline results, not Phase 4 implementation evidence or a test-count floor.
 
-Phase 5 records each current candidate's actual collection and result. Its final executable candidate requires all four hosted profiles, native Linux evidence on both Python versions and Windows refusal checks and raw-evidence review. Local checks and documentation-only checks retain their limited meaning. CI success does not automatically authorize owner acceptance, merge, another work unit or release.
+Phase 6 records each current candidate's actual collection and result. Its final executable candidate requires all four hosted profiles, native Linux evidence on both Python versions, Windows file refusal checks and raw-evidence review. Local checks and documentation-only checks retain their limited meaning. CI success does not automatically authorize owner acceptance, merge, another work unit or release.
 
 Historical Phase 4 checkpoints are in [phase4/implementation_evidence.json](phase4/implementation_evidence.json); the scoped verification and toolchain review is in [phase4/ci_review.md](phase4/ci_review.md). [VERIFICATION_CONSOLIDATION_COMPLETION.md](VERIFICATION_CONSOLIDATION_COMPLETION.md) and the one-time [consolidation map](verification/consolidation_map.json) preserve their original checkpoint wording; later PR acceptance and merge records establish VC completion. These maps are review artifacts, never product input or an approval switch for current verification. Historical stage evidence remains in [PHASE_3_COMPLETION.md](PHASE_3_COMPLETION.md), [phase3/implementation_evidence.json](phase3/implementation_evidence.json) and their immutable Git history. The complete pre-retirement test implementation is available at `3ac5128e4744e2d3708400e3cb1875a9cd4ed0e1`; inspect any historical replay in an isolated checkout with its original tooling and label it as historical investigation. Earlier failed attempts and missing W01-W07 raw ZIPs and some W08 profile artifacts remain disclosed. Existing CI artifacts contain JSON/XML/log records, not the wheel/sdist archive bytes or original GitHub event payloads. W08 temporary-archive member corroboration and W14 exact archive records have different evidence scope; no whole-archive reproducibility claim is made. The different VC event digests between runner groups have no established byte-level explanation.
 
-Windows Server checks unsupported file calls and the portable API. Final acceptance and release are separate. The product's 60-second cooperative deadline and existing work quotas are unchanged; a safe resource interruption is not certification of unperformed analysis.
+Windows Server checks unsupported file calls and the portable API. Final acceptance and release are separate. The default 60-second cooperative deadline and work quotas are unchanged; a safe resource interruption is not certification of unperformed analysis.
 
 ## Specifications, security and rights
 
